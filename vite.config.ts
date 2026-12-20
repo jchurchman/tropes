@@ -12,6 +12,7 @@ export default defineConfig({
         "list-detail/index": "../src/list-detail/index.ts",
         "table/index": "../src/table/index.ts",
         "shell/index": "../src/shell/index.ts",
+        "command/index": "../src/command/index.ts",
         "dialog/index": "../src/dialog/index.ts",
         "form/index": "../src/form/index.ts",
         "query/index": "../src/query/index.ts",

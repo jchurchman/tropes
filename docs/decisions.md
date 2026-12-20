@@ -296,3 +296,12 @@ answers once; its errors reopen the step holding the first bad field, shown thro
 controller method, `showErrors`, which fills the summary as a failed submit would. Focus goes to
 the step heading (which includes "Step n of m") on every change. Agents get the whole wizard as
 one `submit_<name>` tool: steps are for people. No URL state.
+
+## 28. Command palette: a modal over the combobox, and a tool list
+
+`setupCommandPalette` puts a labelled search box in a native modal `<dialog>` and drives it with
+the form's combobox in a new inline mode (list always open, best match highlighted so Enter
+runs it, Escape left to the dialog). Opened by ⌘K/Ctrl+K and by visible trigger buttons, because
+a shortcut alone isn't discoverable. Focus returns where it was unless the command moved it.
+The same commands become one `run_command` agent tool whose enum is the commands available
+right now (`when()`).

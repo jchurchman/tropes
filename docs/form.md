@@ -119,7 +119,9 @@ listbox popup. Focus never leaves the input; the highlighted option is announced
 | Tab | close the list and move on; options are never tab stops |
 
 The number of matches is announced in a status region ("2 results available"). Typing an
-option's label exactly counts as picking it. `attachCombobox` is exported for use outside forms.
+option's label exactly counts as picking it. `attachCombobox` is exported for use outside forms,
+with a `mode: "inline"` (list always shown, best match highlighted, Escape left to the
+container) that the [command palette](command.md) uses.
 
 ## Events
 

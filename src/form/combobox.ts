@@ -13,11 +13,19 @@ export interface ComboboxSetup {
   labels: { noResults: string; results: (n: number) => string };
   /** Wait this long after typing before asking an async source. Default 150ms. */
   debounce?: number;
+  /**
+   * "popup" (default): the list opens while you search and closes when you pick or leave.
+   * "inline": the list is always shown and the best match is highlighted, so Enter picks it at
+   * once; Escape is left to whatever holds the input (a command palette's dialog).
+   */
+  mode?: "popup" | "inline";
 }
 
 export interface Combobox {
   /** The wrapper to insert where the input was; it holds the input, the listbox and a status region. */
   element: HTMLElement;
+  /** Search again for the input's current text now (e.g. after the options changed). */
+  refresh(): Promise<void>;
   close(): void;
   destroy(): void;
 }
@@ -51,6 +59,7 @@ export function attachCombobox(setup: ComboboxSetup): Combobox {
 
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
+  const inline = setup.mode === "inline";
   input.setAttribute("aria-expanded", "false");
   input.setAttribute("aria-controls", listbox.id);
   input.autocomplete ||= "off";
@@ -85,13 +94,14 @@ export function attachCombobox(setup: ComboboxSetup): Combobox {
   }
 
   function close() {
+    if (inline) return setActive(options.length ? 0 : -1);
     listbox.hidden = true;
     input.setAttribute("aria-expanded", "false");
     setActive(-1);
   }
 
   function select(option: Option) {
-    input.value = option.label;
+    if (!inline) input.value = option.label;
     setup.onSelect(option);
     close();
   }
@@ -109,6 +119,7 @@ export function attachCombobox(setup: ComboboxSetup): Combobox {
       listbox.replaceChildren(
         ...found.map((option, i) => {
           const item = el("li", { id: `${id}-option-${i}`, className: "trope-combobox__option" }, option.label);
+          if (option.hint) item.append(" ", el("span", { className: "trope-combobox__hint" }, option.hint));
           item.setAttribute("role", "option");
           item.setAttribute("aria-selected", "false");
           // Keep focus in the input while clicking.
@@ -119,6 +130,7 @@ export function attachCombobox(setup: ComboboxSetup): Combobox {
       );
     }
     status.textContent = found.length ? labels.results(found.length) : labels.noResults;
+    if (inline && found.length) setActive(0);
   }
 
   async function search(query: string, then?: (found: Option[]) => void) {
@@ -132,7 +144,7 @@ export function attachCombobox(setup: ComboboxSetup): Combobox {
   input.addEventListener("input", () => {
     setup.onText(input.value);
     clearTimeout(timer);
-    timer = setTimeout(() => void search(input.value, () => open()), setup.debounce ?? 150);
+    timer = setTimeout(() => void search(input.value, () => open()), inline ? 0 : (setup.debounce ?? 150));
   });
 
   input.addEventListener("keydown", (event) => {
@@ -169,6 +181,7 @@ export function attachCombobox(setup: ComboboxSetup): Combobox {
         break;
       }
       case "Escape":
+        if (inline) break; // the container (a dialog) handles Escape
         if (isOpen()) {
           event.preventDefault();
           event.stopPropagation(); // don't also close a dialog the form sits in
@@ -187,8 +200,14 @@ export function attachCombobox(setup: ComboboxSetup): Combobox {
 
   input.addEventListener("blur", () => close());
 
+  if (inline) {
+    open();
+    void search(input.value);
+  }
+
   return {
     element,
+    refresh: () => search(input.value),
     close,
     destroy() {
       clearTimeout(timer);

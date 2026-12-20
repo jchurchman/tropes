@@ -44,6 +44,10 @@
     "./wizard": {
       "types": "./dist/wizard/index.d.ts",
       "import": "./dist/wizard/index.js"
+    },
+    "./command": {
+      "types": "./dist/command/index.d.ts",
+      "import": "./dist/command/index.js"
     }
   },
   "files": [

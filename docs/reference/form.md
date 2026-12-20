@@ -351,6 +351,16 @@ The wrapper to insert where the input was; it holds the input, the listbox and a
 
 `void`
 
+##### refresh()
+
+> **refresh**(): `Promise`\<`void`\>
+
+Search again for the input's current text now (e.g. after the options changed).
+
+###### Returns
+
+`Promise`\<`void`\>
+
 ***
 
 ### ComboboxField
@@ -510,6 +520,14 @@ A labelled text input. The combobox takes it over; focus never leaves it.
 ###### Returns
 
 `string`
+
+##### mode?
+
+> `optional` **mode?**: `"popup"` \| `"inline"`
+
+"popup" (default): the list opens while you search and closes when you pick or leave.
+"inline": the list is always shown and the best match is highlighted, so Enter picks it at
+once; Escape is left to whatever holds the input (a command palette's dialog).
 
 ##### onSelect
 
@@ -1197,6 +1215,12 @@ Extra check after the built-in ones. Return an error message, or nothing.
 ### Option
 
 #### Properties
+
+##### hint?
+
+> `optional` **hint?**: `string`
+
+Extra text shown after the label in a combobox list, e.g. a group or a shortcut.
 
 ##### label
 
