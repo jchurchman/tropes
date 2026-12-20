@@ -202,3 +202,17 @@ headings get GitHub-style ids so the same `#anchors` work on GitHub and on the s
 For agents, the build also writes `llms.txt` and a plain-markdown copy of every page under
 `md/`, with links rewritten between the copies. Set `SITE_URL` when building for a real host;
 it defaults to the local preview address.
+
+## 20. What we're taking from the Refine comparison
+
+Decided after [tropes and Refine](refine.md):
+
+- **Yes: more auth screens.** A set-a-new-password screen (what a reset link opens) and
+  optional third-party sign-in buttons. Session handling stays with the app.
+- **Yes: a form trope.** General-purpose, config-driven forms, with accessibility as the main
+  point. Big; designed before it's built. Editing an item could become a mode of
+  list-detail's detail view.
+- **Narrowly: query functions.** `items` stays an array or a function returning an array. How
+  much of the query (search, filters, sort) that function receives is still open.
+- **No: routing, data fetching, access control.** Confirms decision 2: tropes is UI only.
+- Shared labels / i18n: not decided.
