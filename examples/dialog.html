@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tropes · dialog example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
+      .demo { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      button { font: inherit; padding: 0.4rem 0.8rem; }
+      #log { background: #f4f4f4; padding: 0.75rem; white-space: pre-wrap; min-height: 3rem; }
+      /* Host-page styling of the unstyled semantic output. */
+      html:has(.trope-dialog[open]) { overflow: hidden; }
+      .trope-dialog { border: 0; border-radius: 10px; padding: 1.25rem 1.5rem; max-width: min(28rem, 90vw); box-shadow: 0 10px 40px rgb(0 0 0 / 0.25); }
+      .trope-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+      .trope-dialog__title { margin: 0 0 0.5rem; font-size: 1.2rem; }
+      .trope-dialog__field { display: grid; gap: 0.25rem; margin: 0.75rem 0; }
+      .trope-dialog__field input { font: inherit; padding: 0.4rem; }
+      .trope-dialog__error { color: #b00020; margin: 0; font-size: 0.9rem; }
+      .trope-dialog__actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+      .trope-dialog__action[data-variant="primary"] { background: #1a4fd6; color: #fff; border: 0; border-radius: 6px; }
+      .trope-dialog__action[data-variant="danger"] { background: #b00020; color: #fff; border: 0; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <h1>Dialogs</h1>
+    <p>Each button awaits a dialog and logs what it resolved to.</p>
+    <div class="demo">
+      <button id="confirm">Confirm</button>
+      <button id="delete">Destructive confirm</button>
+      <button id="alert">Alert</button>
+      <button id="prompt">Prompt</button>
+    </div>
+    <h2>Log</h2>
+    <pre id="log"></pre>
+    <script type="module" src="./dialog.ts"></script>
+  </body>
+</html>

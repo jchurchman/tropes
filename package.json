@@ -12,6 +12,10 @@
     "./list-detail": {
       "types": "./dist/list-detail/index.d.ts",
       "import": "./dist/list-detail/index.js"
+    },
+    "./dialog": {
+      "types": "./dist/dialog/index.d.ts",
+      "import": "./dist/dialog/index.js"
     }
   },
   "files": [
