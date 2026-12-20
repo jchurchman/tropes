@@ -1,5 +1,7 @@
 # Writing a renderer
 
+Draw any trope with your own UI kit by giving it a different renderer.
+
 Each trope is split in three ([decision 5](decisions.md#5-three-layers-core-renderer-delivery)):
 
 - a **core**: plain TypeScript with no DOM, holding state, validation and logic;

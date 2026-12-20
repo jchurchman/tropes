@@ -1,6 +1,7 @@
 # Prior art
 
-Searched 2026-12-20. Nothing matches the whole idea; pieces of it exist.
+What already exists that resembles tropes, and how tropes differs. Searched 2026-12-20:
+nothing matches the whole idea, but pieces of it exist.
 
 ## Auth as web components
 

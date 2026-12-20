@@ -186,3 +186,17 @@ dialog's own padding) when dismissable, returns focus to the opener, and removes
 
 No agent surface: a dialog is a moment in a human flow. Browser agents get a real modal
 `<dialog>` with a labelled title and buttons.
+
+## 19. The docs site is built with tropes
+
+`site/` renders the repo's markdown (README, `docs/`, the generated reference) as a single
+page: `<trope-shell>` for the header, sidebar and footer, `<trope-list-detail>` with one item
+per doc page. The list view is the docs index, with search and a section filter for free.
+Building it drove three list-detail additions that any content site needs: a field `render`
+hook, `detail.body` for unlabelled main content, and dropping one item's `#anchor` when moving
+to another. `marked` turns markdown into HTML; links between docs become `?page=` links, and
+headings get GitHub-style ids so the same `#anchors` work on GitHub and on the site.
+
+For agents, the build also writes `llms.txt` and a plain-markdown copy of every page under
+`md/`, with links rewritten between the copies. Set `SITE_URL` when building for a real host;
+it defaults to the local preview address.
