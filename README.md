@@ -53,3 +53,8 @@ npm run typecheck
 npm run docs       # regenerate docs/reference
 npm run build      # dist/ (git-ignored); also runs automatically before npm pack/publish
 ```
+
+`npm run docs` fetches TypeDoc with its own TypeScript 6 through `npx` instead of installing it:
+TypeDoc 0.28 doesn't support TypeScript 7, which the project uses. Versions are pinned in the
+script so the reference stays reproducible. Switch to a normal dev dependency once TypeDoc
+supports TypeScript 7.

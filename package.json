@@ -34,7 +34,7 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "docs": "typedoc",
+    "docs": "npx --yes -p typescript@6.0.3 -p typedoc@0.28.20 -p typedoc-plugin-markdown@4.14.1 typedoc",
     "prepack": "npm run build"
   },
   "devDependencies": {
