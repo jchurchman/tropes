@@ -268,3 +268,11 @@ Found while building it: errors from `onSubmit` or a schema were cleared when th
 focus, because blur re-ran only the built-in checks, and a failed submit moves focus to the
 error summary. Such errors now stay until that field's value changes. Errors for fields a form
 doesn't show are moved into the summary instead of dropped.
+
+## 25. Tabs: progressive, one tab stop
+
+There's no native tabs element, and the keyboard model (roving tabindex, arrows, Home/End,
+automatic vs manual activation) is easy to get wrong, so it earns a trope. `<trope-tabs>` builds
+from children marked `data-tab` (or holding a heading), so without JavaScript the page is plain
+sections. Panels are focusable so the open panel is the next Tab stop. Authored sections move
+into their panels at once; only function content is lazy. No URL state (no routing).
