@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createAgentTools } from "./agent";
-import { defineListDetail } from "./config";
+import { createAgentTools } from "../list-detail/agent";
+import { defineListDetail } from "../list-detail/config";
+import { collectionAgentTools } from "./agent";
 
 const config = defineListDetail({
   name: { singular: "project" },
@@ -17,7 +18,9 @@ const config = defineListDetail({
     { key: "started", type: "date" },
     { key: "stack", type: "tags", description: "Languages used." },
   ],
-  list: { title: "name", meta: ["status"], search: ["name"], filters: ["status", "stack"] },
+  search: ["name"],
+  filters: ["status", "stack"],
+  list: { title: "name", meta: ["status"] },
 });
 
 describe("createAgentTools", () => {
@@ -58,6 +61,12 @@ describe("createAgentTools", () => {
       stack: ["Markdown"],
     });
     expect(await agent.call("get_project", { id: "x" })).toEqual({ error: 'No project with id "x".' });
+  });
+
+  it("defaults list summaries to every field for a plain collection", async () => {
+    const plain = collectionAgentTools({ ...config, filters: undefined });
+    const result = (await plain.call("list_projects", { limit: 1 })) as { items: object[] };
+    expect(Object.keys(result.items[0]!)).toEqual(["slug", "name", "status", "started", "stack"]);
   });
 
   it("rejects unknown tools", async () => {

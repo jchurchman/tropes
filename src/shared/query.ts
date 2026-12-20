@@ -1,0 +1,75 @@
+import type { CollectionConfig, ResolvedCollection, ResolvedField } from "./collection";
+
+export interface Sort {
+  key: string;
+  direction?: "asc" | "desc";
+}
+
+export interface Query {
+  text?: string;
+  /** field key → required value. Empty strings are ignored. */
+  filters?: Record<string, string>;
+  sort?: Sort;
+}
+
+/** A field's value as a list of strings, for searching and filtering. */
+function asStrings(value: unknown): string[] {
+  if (value === undefined || value === null || value === "") return [];
+  if (Array.isArray(value)) return value.flatMap(asStrings);
+  if (value instanceof Date) return [value.toISOString()];
+  return [String(value)];
+}
+
+function compare(a: unknown, b: unknown): number {
+  if (a === b) return 0;
+  if (a === undefined || a === null) return 1;
+  if (b === undefined || b === null) return -1;
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  const da = a instanceof Date ? a.getTime() : NaN;
+  const db = b instanceof Date ? b.getTime() : NaN;
+  if (!Number.isNaN(da) && !Number.isNaN(db)) return da - db;
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+}
+
+/**
+ * Search, filter and sort. Shared by every data trope's UI and by the agent tools, so a person
+ * and an agent asking the same question get the same answer.
+ */
+export function queryItems<Item>(
+  config: CollectionConfig<Item>,
+  resolved: ResolvedCollection<Item>,
+  items: readonly Item[],
+  query: Query,
+): Item[] {
+  const text = query.text?.trim().toLowerCase() ?? "";
+  const searchFields = (config.search ?? []).map(resolved.field);
+  const filters = Object.entries(query.filters ?? {})
+    .filter(([, value]) => value !== "")
+    .map(([key, value]) => [resolved.field(key), value] as const);
+
+  const matches = items.filter((item) => {
+    if (
+      text &&
+      !searchFields.some((f) => asStrings(f.read(item)).some((s) => s.toLowerCase().includes(text)))
+    ) {
+      return false;
+    }
+    return filters.every(([f, value]) => asStrings(f.read(item)).includes(value));
+  });
+
+  if (query.sort) {
+    const by = resolved.field(query.sort.key);
+    const sign = query.sort.direction === "desc" ? -1 : 1;
+    matches.sort((a, b) => sign * compare(by.read(a), by.read(b)));
+  }
+  return matches;
+}
+
+export function distinctValues<Item>(field: ResolvedField<Item>, items: readonly Item[]): string[] {
+  const values = new Set(items.flatMap((item) => asStrings(field.read(item))));
+  return [...values].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+export async function loadItems<Item>(config: CollectionConfig<Item>): Promise<readonly Item[]> {
+  return typeof config.items === "function" ? await config.items() : config.items;
+}

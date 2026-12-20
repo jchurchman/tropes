@@ -10,19 +10,20 @@ export {
 } from "./config";
 export {
   createListDetailController,
-  distinctValues,
-  queryItems,
   type ListDetailController,
   type ListDetailState,
   type LoadStatus,
-  type Query,
 } from "./core";
+export { distinctValues, queryItems, type Query, type Sort } from "../shared/query";
+export type { CollectionConfig } from "../shared/collection";
 export type { ListDetailRenderer, Navigation } from "./renderer";
-export { htmlRenderer, renderValue } from "./html-renderer";
+export { htmlRenderer } from "./html-renderer";
+export { renderValue } from "../shared/render-value";
 export { createRouter, type Router } from "./routing";
 export {
   TropeListDetailElement,
   defineListDetailElement,
   type SelectEventDetail,
 } from "./element";
-export { createAgentTools, type AgentTools, type JsonSchema, type ToolDefinition } from "./agent";
+export { createAgentTools } from "./agent";
+export type { AgentTools, JsonSchema, ToolDefinition } from "../shared/agent";
