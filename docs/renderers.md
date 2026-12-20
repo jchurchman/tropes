@@ -27,6 +27,7 @@ controller, calls the controller's methods, and redraws when the controller noti
 | Trope | Renderer type | `mount(...)` | Returns |
 |---|---|---|---|
 | auth | `AuthRenderer` | `(host, controller)` | `unmount()` |
+| form | `FormRenderer` | `(host, controller)` | `unmount()` |
 | list-detail | `ListDetailRenderer` | `(host, controller, nav)` | `unmount()` |
 | table | `TableRenderer` | `(host, controller)` | `unmount()` |
 | shell | `ShellRenderer` | `(host, config, content)` | `{ refresh(), unmount() }` |
@@ -41,6 +42,11 @@ change, and `subscribe` returns a function that stops listening. Beyond that:
 - **auth:** `fields` (what to draw, with label, input kind, `autocomplete`, required, min
   length), `labels`, `setValue(name, value)`, `touch(name)` (on blur), `submit()`. State holds
   `values`, `errors`, `formError` and `status`.
+- **form:** `fields` (each with its `spec` and `group`), `labels`, `isVisible(field)`,
+  `setValue(name, value)`, `touch(name)`, `rememberOptions(name, options)` and
+  `optionLabel(name, value)` for comboboxes, `submit()`. State holds `values`, `errors`,
+  `formError`, `status` and `failedSubmits` (move focus to the summary when it goes up).
+  `attachCombobox` gives a renderer the keyboard-complete combobox.
 - **list-detail:** `visible()`, `selected()`, `options(key)`, `idOf(item)`, `setText`,
   `setFilter`, `select(id | null)`. `resolved` holds labels and resolved fields (each field has
   a `read(item)`). `nav.hrefFor(id)` gives the URL for an item, so rows can be real links.

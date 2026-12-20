@@ -1,0 +1,260 @@
+import { firstPathKey } from "../schema/standard-schema";
+import {
+  isGroup,
+  normalizeOptions,
+  resolveLabels,
+  resolveMessages,
+  type FieldGroup,
+  type FieldSpec,
+  type FormConfig,
+  type FormLabels,
+  type Option,
+  type Values,
+} from "./config";
+
+export interface ResolvedField {
+  spec: FieldSpec;
+  /** The group it sits in, if any. */
+  group?: FieldGroup;
+}
+
+export type SubmitStatus = "idle" | "submitting" | "success" | "error";
+
+export interface FormState {
+  /** What's in each input: strings, booleans for checkboxes, string arrays for checkbox groups. */
+  values: Values;
+  errors: Record<string, string>;
+  /** Shown in the error summary along with the field errors. */
+  formError?: string;
+  status: SubmitStatus;
+  /** Increases on every failed submit, so renderers know to move focus to the summary. */
+  failedSubmits: number;
+}
+
+export interface FormController {
+  readonly config: FormConfig;
+  readonly fields: readonly ResolvedField[];
+  readonly labels: FormLabels;
+  getState(): FormState;
+  isVisible(field: ResolvedField): boolean;
+  setValue(name: string, value: unknown): void;
+  /** Validate one field, e.g. when the person leaves it. */
+  touch(name: string): void;
+  /** Tell the core about options a combobox has shown, so it can check the value is one of them. */
+  rememberOptions(name: string, options: Option[]): void;
+  /** The label for a combobox value, if the core has seen it. */
+  optionLabel(name: string, value: string): string | undefined;
+  /** Validate, then call onSubmit. Resolves true on success. */
+  submit(): Promise<boolean>;
+  /** The values onSubmit would receive: visible fields only, numbers as numbers. */
+  output(): Values;
+  reset(): void;
+  subscribe(listener: (state: FormState) => void): () => void;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function emptyValue(spec: FieldSpec): unknown {
+  if (spec.kind === "checkbox") return false;
+  if (spec.kind === "checkboxes") return [];
+  return "";
+}
+
+function isEmpty(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === "boolean") return !value;
+  return value === undefined || value === null || String(value).trim() === "";
+}
+
+export function flattenFields(config: FormConfig): ResolvedField[] {
+  const names = new Set<string>();
+  const out: ResolvedField[] = [];
+  for (const item of config.fields) {
+    const entries = isGroup(item) ? item.fields.map((spec) => ({ spec, group: item })) : [{ spec: item }];
+    for (const entry of entries) {
+      if (names.has(entry.spec.name)) throw new Error(`tropes/form: duplicate field "${entry.spec.name}"`);
+      if (!/^[A-Za-z][\w-]*$/.test(entry.spec.name)) {
+        throw new Error(`tropes/form: field name "${entry.spec.name}" must start with a letter and use only letters, digits, - and _`);
+      }
+      names.add(entry.spec.name);
+      out.push(entry);
+    }
+  }
+  return out;
+}
+
+export function createFormController(config: FormConfig): FormController {
+  const fields = flattenFields(config);
+  const labels = resolveLabels(config);
+  const messages = resolveMessages(config);
+  const listeners = new Set<(state: FormState) => void>();
+  const knownOptions = new Map<string, Map<string, string>>();
+
+  for (const { spec } of fields) {
+    if ((spec.kind === "combobox" && Array.isArray(spec.options)) || spec.kind === "select" || spec.kind === "radio" || spec.kind === "checkboxes") {
+      const options = normalizeOptions(spec.options as (Option | string)[]);
+      knownOptions.set(spec.name, new Map(options.map((o) => [o.value, o.label])));
+    }
+  }
+
+  const initial = (): Values =>
+    Object.fromEntries(fields.map(({ spec }) => [spec.name, config.initialValues?.[spec.name] ?? emptyValue(spec)]));
+
+  let state: FormState = { values: initial(), errors: {}, status: "idle", failedSubmits: 0 };
+
+  function update(patch: Partial<FormState>) {
+    state = { ...state, ...patch };
+    for (const listener of listeners) listener(state);
+  }
+
+  const isVisible = ({ spec, group }: ResolvedField, values = state.values) =>
+    (group?.showWhen?.(values) ?? true) && (spec.showWhen?.(values) ?? true);
+
+  function check({ spec }: ResolvedField, values: Values): string | undefined {
+    const value = values[spec.name];
+    const label = spec.label;
+    if (isEmpty(value)) {
+      if (!spec.required) return undefined;
+      if (spec.kind === "checkbox") return messages.checkRequired(label);
+      const choose = ["select", "radio", "checkboxes", "combobox"].includes(spec.kind);
+      return choose ? messages.chooseRequired(label) : messages.required(label);
+    }
+    const text = String(value);
+    switch (spec.kind) {
+      case "email":
+        if (!EMAIL.test(text.trim())) return messages.invalidEmail;
+        break;
+      case "url":
+        if (!/^https?:\/\/\S+\.\S+/.test(text.trim())) return messages.invalidUrl;
+        break;
+      case "number": {
+        const n = Number(text);
+        if (Number.isNaN(n)) return messages.invalidNumber(label);
+        if (spec.min !== undefined && n < spec.min) return messages.tooSmall(label, spec.min);
+        if (spec.max !== undefined && n > spec.max) return messages.tooLarge(label, spec.max);
+        break;
+      }
+      case "date":
+        if (spec.min && text < spec.min) return messages.tooSmall(label, spec.min);
+        if (spec.max && text > spec.max) return messages.tooLarge(label, spec.max);
+        break;
+      case "combobox":
+        if (!spec.allowCustom && !knownOptions.get(spec.name)?.has(text)) return messages.notAnOption(label);
+        break;
+    }
+    if ("minLength" in spec && spec.minLength && text.length < spec.minLength) return messages.tooShort(label, spec.minLength);
+    if ("maxLength" in spec && spec.maxLength && text.length > spec.maxLength) return messages.tooLong(label, spec.maxLength);
+    if ("pattern" in spec && spec.pattern && !spec.pattern.test(text)) return spec.patternMessage ?? messages.pattern(label);
+    return spec.validate?.(value, values);
+  }
+
+  function output(values = state.values): Values {
+    const out: Values = {};
+    for (const field of fields) {
+      if (!isVisible(field, values)) continue;
+      const { spec } = field;
+      const value = values[spec.name];
+      if (spec.kind === "number") out[spec.name] = isEmpty(value) ? undefined : Number(value);
+      else out[spec.name] = value;
+    }
+    return out;
+  }
+
+  const withError = (name: string, error: string | undefined) => {
+    const errors = { ...state.errors };
+    if (error) errors[name] = error;
+    else delete errors[name];
+    return errors;
+  };
+
+  return {
+    config,
+    fields,
+    labels,
+    getState: () => state,
+    isVisible: (field) => isVisible(field),
+    output: () => output(),
+
+    setValue(name, value) {
+      const values = { ...state.values, [name]: value };
+      // Re-check any field that's already showing an error (this one, or one that depends on
+      // it, like a confirm field), so errors clear the moment they're fixed.
+      let errors = state.errors;
+      for (const field of fields) {
+        if (errors[field.spec.name] === undefined) continue;
+        errors = { ...errors };
+        const error = isVisible(field, values) ? check(field, values) : undefined;
+        if (error) errors[field.spec.name] = error;
+        else delete errors[field.spec.name];
+      }
+      update({ values, errors });
+    },
+
+    touch(name) {
+      const field = fields.find((f) => f.spec.name === name);
+      if (!field || !isVisible(field)) return;
+      update({ errors: withError(name, check(field, state.values)) });
+    },
+
+    rememberOptions(name, options) {
+      const known = knownOptions.get(name) ?? new Map<string, string>();
+      for (const o of options) known.set(o.value, o.label);
+      knownOptions.set(name, known);
+    },
+
+    optionLabel: (name, value) => knownOptions.get(name)?.get(value),
+
+    async submit() {
+      if (state.status === "submitting") return false;
+      const values = state.values;
+      const errors: Record<string, string> = {};
+      for (const field of fields) {
+        if (!isVisible(field, values)) continue;
+        const error = check(field, values);
+        if (error) errors[field.spec.name] = error;
+      }
+      const fail = (patch: Partial<FormState>) => {
+        update({ formError: undefined, ...patch, status: "error", failedSubmits: state.failedSubmits + 1 });
+        return false;
+      };
+      if (Object.keys(errors).length) return fail({ errors });
+
+      const out = output(values);
+      update({ errors: {}, formError: undefined, status: "submitting" });
+
+      if (config.schema) {
+        const result = await config.schema["~standard"].validate(out);
+        if (result.issues?.length) {
+          const schemaErrors: Record<string, string> = {};
+          let formError: string | undefined;
+          for (const issue of result.issues) {
+            const key = String(firstPathKey(issue) ?? "");
+            if (fields.some((f) => f.spec.name === key)) schemaErrors[key] ??= issue.message;
+            else formError ??= issue.message;
+          }
+          return fail({ errors: schemaErrors, formError });
+        }
+      }
+
+      try {
+        const result = await config.onSubmit(out);
+        if (result && (result.error || (result.fieldErrors && Object.keys(result.fieldErrors).length))) {
+          return fail({ errors: result.fieldErrors ?? {}, formError: result.error });
+        }
+        update({ status: "success" });
+        return true;
+      } catch {
+        return fail({ errors: {}, formError: messages.submitFailed });
+      }
+    },
+
+    reset() {
+      update({ values: initial(), errors: {}, formError: undefined, status: "idle" });
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

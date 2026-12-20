@@ -216,3 +216,29 @@ Decided after [tropes and Refine](refine.md):
   much of the query (search, filters, sort) that function receives is still open.
 - **No: routing, data fetching, access control.** Confirms decision 2: tropes is UI only.
 - Shared labels / i18n: not decided.
+
+## 21. Form: accessibility is the feature
+
+`tropes/form` builds forms from a list of typed fields (text kinds, number, date, select,
+radio, checkboxes, checkbox, combobox), with groups and conditional fields. What it
+guarantees is the reason it exists: real labels, fieldsets for groups, hints and errors linked
+with `aria-describedby`, optional fields marked in words, an error summary that takes focus and
+links to each field (the GOV.UK Design System pattern), no positive `tabindex`, a submit button
+that's never disabled, and hidden conditional fields made `inert` so page CSS can't make them
+focusable. Number fields are text inputs with a numeric keyboard, not `type=number`.
+
+The combobox follows the ARIA combobox-with-listbox pattern: focus stays in the input,
+`aria-activedescendant` names the highlighted option, the match count is announced.
+
+Agent surface: `createFormTool(config)` gives a `submit_<name>` tool whose schema comes from the
+fields and whose calls run the same validation and `onSubmit` as a person's submit.
+
+Next: auth gets rebuilt on the form core, which also brings the new-password screen and
+sign-in provider buttons (decision 20).
+
+## 22. Search and filtering: built in, and a standalone utility
+
+The search/filter/sort function list-detail and table share will also be exported on its own as
+`tropes/query`, so the same matching can run in a consumer's query function or on a server.
+When `items` is a function, it will receive the current query; a config switch says whether
+tropes filters the result or trusts it as already filtered. Lands with list-detail's edit mode.
