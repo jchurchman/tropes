@@ -16,6 +16,7 @@ config that draws the UI also produces tools and an `llms.txt` that agents can u
 | [Table](docs/table.md) | `tropes/table` | `<trope-table>`: sortable, searchable, paged table from the same collection config. |
 | [Query](docs/query.md) | `tropes/query` | The search, filter and sort list-detail and table use, as plain functions for servers and tests. |
 | [Shell](docs/shell.md) | `tropes/shell` | `<trope-shell>`: skip link, header, menu, sidebar and footer from one nav config, plus `llms.txt`. |
+| [Command palette](docs/command.md) | `tropes/command` | ⌘K search over your app's commands in a modal, plus a `run_command` agent tool. |
 | [Toast](docs/toast.md) | `tropes/toast` | `await toast("Saved.")`: announced, pausable, never steals focus. |
 | [Tabs](docs/tabs.md) | `tropes/tabs` | `<trope-tabs>`: ARIA tabs built from plain sections, one tab stop, arrow keys. |
 | [Dialog](docs/dialog.md) | `tropes/dialog` | `await confirm()`, `alert()`, `prompt()` on native `<dialog>`. |
@@ -56,7 +57,7 @@ Status: early. Local only, not published.
 
 ```sh
 npm install
-npm run dev        # examples: auth.html, form.html, list-detail.html, table.html, shell.html, dialog.html, tabs.html, toast.html, wizard.html
+npm run dev        # examples: auth.html, form.html, list-detail.html, table.html, shell.html, dialog.html, tabs.html, toast.html, wizard.html, palette.html
 npm test
 npm run typecheck
 npm run docs       # regenerate docs/reference

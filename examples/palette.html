@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tropes · command palette example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
+      body.dark { background: #111; color: #eee; }
+      button, input { font: inherit; padding: 0.4rem 0.8rem; }
+      kbd { border: 1px solid #aaa; border-radius: 4px; padding: 0 0.3rem; font-size: 0.85em; }
+      /* Host-page styling of the unstyled semantic output. */
+      .trope-palette { width: min(34rem, 92vw); padding: 0; border: 0; border-radius: 12px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); margin-top: 12vh; }
+      .trope-palette::backdrop { background: rgb(0 0 0 / 0.35); }
+      .trope-palette__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .trope-palette__label { display: block; padding: 0.75rem 1rem 0; font-size: 0.85rem; color: #555; }
+      .trope-palette__input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid #ddd; padding: 0.5rem 1rem 0.75rem; font-size: 1.1rem; outline: none; }
+      .trope-combobox__listbox { list-style: none; margin: 0; padding: 0.4rem; max-height: 50vh; overflow: auto; }
+      .trope-combobox__option, .trope-combobox__empty { padding: 0.5rem 0.75rem; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; }
+      .trope-combobox__option[aria-selected="true"] { background: #1a4fd6; color: #fff; }
+      .trope-combobox__hint { color: inherit; opacity: 0.7; font-size: 0.85rem; }
+      .trope-combobox__empty { color: #555; }
+    </style>
+  </head>
+  <body>
+    <h1>Command palette</h1>
+    <p>Press <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd>, or use the button. Type, then Enter; arrows move; Escape closes.</p>
+    <p><button id="open-palette">Commands</button></p>
+    <p><label>Search the docs <input id="search" type="search" /></label></p>
+    <script type="module" src="./palette.ts"></script>
+  </body>
+</html>

@@ -20,6 +20,8 @@ export type FieldKind =
 export interface Option {
   value: string;
   label: string;
+  /** Extra text shown after the label in a combobox list, e.g. a group or a shortcut. */
+  hint?: string;
 }
 
 interface FieldBase {
