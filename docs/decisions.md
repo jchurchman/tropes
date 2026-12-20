@@ -276,3 +276,13 @@ automatic vs manual activation) is easy to get wrong, so it earns a trope. `<tro
 from children marked `data-tab` (or holding a heading), so without JavaScript the page is plain
 sections. Panels are focusable so the open panel is the next Tab stop. Authored sections move
 into their panels at once; only function content is lazy. No URL state (no routing).
+
+## 26. Toasts: announced text, pausable time, no focus theft
+
+`toast(message, options)` returns a promise of how it closed. The visible stack is not a live
+region; only message text goes into pre-existing hidden live regions (polite for info/success,
+assertive for errors), so screen readers hear the message without the buttons. Countdowns pause
+on hover, focus and hidden pages; errors and action toasts persist (WCAG 2.2.1). Toasts never
+take focus; if one closes while focused, focus returns to where it came from. No keyboard
+shortcut by default: browser and OS shortcuts collide too easily; the region is last in the tab
+order and a named landmark.
