@@ -16,6 +16,7 @@ export default defineConfig({
         "form/index": "../src/form/index.ts",
         "query/index": "../src/query/index.ts",
         "tabs/index": "../src/tabs/index.ts",
+        "toast/index": "../src/toast/index.ts",
       },
       formats: ["es"],
     },

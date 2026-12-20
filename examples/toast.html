@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tropes · toast example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
+      .demo { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      button { font: inherit; padding: 0.4rem 0.8rem; }
+      #log { background: #f4f4f4; padding: 0.75rem; white-space: pre-wrap; min-height: 3rem; }
+      /* Host-page styling of the unstyled semantic output. */
+      .trope-toasts__list { position: fixed; right: 1rem; bottom: 1rem; display: grid; gap: 0.5rem; list-style: none; margin: 0; padding: 0; width: min(24rem, calc(100vw - 2rem)); }
+      .trope-toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.9rem; border-radius: 8px; background: #1d1d1f; color: #fff; box-shadow: 0 6px 24px rgb(0 0 0 / 0.25); }
+      .trope-toast[data-kind="success"] { background: #1a6b3a; }
+      .trope-toast[data-kind="error"] { background: #b00020; }
+      .trope-toast__message { margin: 0; flex: 1; }
+      .trope-toast button { color: inherit; background: none; border: 1px solid rgb(255 255 255 / 0.6); border-radius: 4px; }
+      .trope-toast button:focus-visible { outline: 3px solid #fd0; }
+      @media (prefers-reduced-motion: no-preference) { .trope-toast { animation: in 0.2s ease-out; } }
+      @keyframes in { from { opacity: 0; transform: translateY(0.5rem); } }
+    </style>
+  </head>
+  <body>
+    <h1>Toasts</h1>
+    <p>Toasts never take focus. Ones with an action stay until handled; reach them with Tab (they're last on the page) and press Escape to dismiss.</p>
+    <div class="demo">
+      <button id="saved">Save</button>
+      <button id="trash">Move to trash</button>
+      <button id="fail">Fail</button>
+      <button id="many">Five at once</button>
+    </div>
+    <h2>Log</h2>
+    <pre id="log"></pre>
+    <script type="module" src="./toast.ts"></script>
+  </body>
+</html>
