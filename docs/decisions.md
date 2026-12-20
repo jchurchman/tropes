@@ -125,6 +125,8 @@ possible later module.
 
 ## Open questions (for the Refine comparison)
 
+Compared in [tropes and Refine](refine.md#what-to-borrow), which proposes an answer to each.
+
 - Paging and server-side search: when the list is too big to load whole, does `items` become
   a `query(params)` function the core calls, as Refine's data providers do?
 - Actions on items (create, edit, delete) — Refine's core strength. In scope, or a separate

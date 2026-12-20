@@ -39,7 +39,8 @@ UI kit, see [Writing a renderer](docs/renderers.md).
 - [API reference](docs/reference/index.md): every exported type and option, generated from
   the source by TypeDoc. Don't edit it by hand; run `npm run docs`.
 - [Decisions](docs/decisions.md): why each trope exists and what it leaves out.
-- [Prior art](docs/prior-art.md): what already exists and how tropes differs.
+- [Prior art](docs/prior-art.md): what already exists and how tropes differs; [tropes and
+  Refine](docs/refine.md) compares the closest project in depth.
 - **Docs site:** the same pages as a site built with tropes' own shell and list-detail, plus
   `llms.txt` and markdown copies for agents. `npm run site:dev` to browse; `npm run
   site:build` writes `dist-site/` (set `SITE_URL` to the address you'll host it at).

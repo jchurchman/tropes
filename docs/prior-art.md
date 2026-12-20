@@ -48,4 +48,5 @@ All React-only.
 - The adapter pattern (headless core, many UI kits) is proven, but in React land.
 - Auth web components exist, but each sells a backend. A backend-agnostic, UI-only one with
   good autofill/accessibility defaults looks like a real gap.
-- Worth reading Refine's architecture before designing list-detail.
+- Refine is the closest project overall; see [tropes and Refine](refine.md) for a full
+  comparison and what to borrow.
