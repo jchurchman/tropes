@@ -1,0 +1,91 @@
+// Placeholder portfolio data for the example. Swap in real write-ups when the portfolio site exists.
+import { defineListDetail } from "../src/list-detail";
+
+export interface Project {
+  slug: string;
+  name: string;
+  tagline: string;
+  description: string;
+  status: "Active" | "Planning" | "Paused";
+  started: string;
+  stack: string[];
+  repo?: string;
+}
+
+export const projects: Project[] = [
+  {
+    slug: "tropes",
+    name: "tropes",
+    tagline: "Config-driven UI flows as Web Components, for people and agents.",
+    description:
+      "Reusable flows — auth, list → detail — that you configure instead of rebuilding. Each module has a headless core, swappable renderers, and an agent surface generated from the same config.\n\nYes, this list is rendered by it.",
+    status: "Active",
+    started: "2026-12-20",
+    stack: ["TypeScript", "Web Components"],
+  },
+  {
+    slug: "xwa-squad-builder",
+    name: "XWA Squad Builder",
+    tagline: "A squad builder for X-Wing.",
+    description: "Pick a faction, pick ships and pilots, stay under the points limit.",
+    status: "Active",
+    started: "2026-01-01",
+    stack: ["TypeScript"],
+  },
+  {
+    slug: "pious-guy-puzzle",
+    name: "Pious Guy Puzzle",
+    tagline: "A pixel-art puzzle game drawn on canvas.",
+    description: "Placeholder write-up.",
+    status: "Active",
+    started: "2026-01-01",
+    stack: ["TypeScript", "Canvas"],
+  },
+  {
+    slug: "adjunct-brewing",
+    name: "Adjunct Brewing",
+    tagline: "Personal and portfolio site.",
+    description: "The site this list will eventually live on.",
+    status: "Planning",
+    started: "2026-12-20",
+    stack: ["Web"],
+  },
+  {
+    slug: "setup-notes",
+    name: "Setup notes",
+    tagline: "Notes on how my machine and tools are set up.",
+    description: "Placeholder write-up.",
+    status: "Paused",
+    started: "2026-01-01",
+    stack: ["Markdown"],
+  },
+];
+
+export const projectsConfig = defineListDetail<Project>({
+  name: { singular: "project" },
+  description: "Software projects in Joe's portfolio.",
+  items: async () => {
+    await new Promise((r) => setTimeout(r, 300)); // pretend it's a fetch
+    return projects;
+  },
+  id: "slug",
+  fields: [
+    { key: "slug", label: "ID" },
+    { key: "name", label: "Name" },
+    { key: "tagline", label: "Summary" },
+    { key: "description", type: "longtext", description: "A longer write-up of the project." },
+    { key: "status", description: "Active, Planning or Paused." },
+    { key: "started", type: "date", description: "When work began (YYYY-MM-DD)." },
+    { key: "stack", type: "tags", description: "Main languages and technologies." },
+    { key: "repo", label: "Repository", type: "url" },
+  ],
+  list: {
+    title: "name",
+    subtitle: "tagline",
+    meta: ["status", "stack"],
+    search: ["name", "tagline", "description"],
+    filters: ["status", "stack"],
+    sort: { key: "started", direction: "desc" },
+  },
+  detail: { fields: ["tagline", "description", "status", "started", "stack", "repo"] },
+});

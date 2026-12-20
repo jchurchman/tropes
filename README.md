@@ -6,7 +6,9 @@ libraries) that a consuming project instantiates and configures instead of hand-
 Modules:
 - **Auth** (`tropes/auth`): sign-in, sign-up, and reset-request forms as a
   `<trope-auth>` Web Component. UI only: you supply `onSubmit`.
-- **List → detail**: next.
+- **List → detail** (`tropes/list-detail`): a searchable, filterable list whose rows open a
+  detail view, as a `<trope-list-detail>` Web Component, plus agent tool definitions generated
+  from the same config.
 
 Built for humans on the web first, with AI agents as a second first-class consumer.
 See [docs/decisions.md](docs/decisions.md) and [docs/prior-art.md](docs/prior-art.md).
@@ -39,11 +41,41 @@ document.querySelector("trope-auth").config = defineAuth({
 - Renders plain, unstyled semantic HTML in light DOM; style it with the `trope-auth*` classes.
 - The element fires `trope-auth:success` and `trope-auth:error` after each submit.
 
+## List → detail
+
+```ts
+import { createAgentTools, defineListDetail, defineListDetailElement } from "tropes/list-detail";
+
+const projects = defineListDetail({
+  name: { singular: "project" },
+  items: () => fetch("/projects.json").then((r) => r.json()),
+  id: "slug",
+  fields: [
+    { key: "slug" },
+    { key: "name" },
+    { key: "summary" },
+    { key: "started", type: "date" },
+    { key: "stack", type: "tags" },
+  ],
+  list: { title: "name", subtitle: "summary", search: ["name"], filters: ["stack"] },
+});
+
+defineListDetailElement(); // registers <trope-list-detail>
+document.querySelector("trope-list-detail").config = projects;
+
+// For agents: list_projects / get_project definitions and a handler, from the same config.
+const { tools, call } = createAgentTools(projects);
+```
+
+- The open item lives in the URL (`?project=tropes`), so details can be linked and shared.
+- Rows are real links; style everything with the `trope-ld*` classes.
+- Fires `trope-list-detail:select` when the open item changes.
+
 ## Development
 
 ```sh
 npm install
-npm run dev        # example page at examples/index.html
+npm run dev        # examples: auth.html, list-detail.html
 npm test
 npm run typecheck
 ```

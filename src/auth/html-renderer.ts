@@ -1,18 +1,9 @@
 import type { FieldName } from "./config";
 import type { AuthController, AuthState, FieldSpec } from "./core";
 import type { AuthRenderer } from "./renderer";
+import { el } from "../shared/dom";
 
 let instanceCount = 0;
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
 
 interface FieldParts {
   input: HTMLInputElement;

@@ -3,35 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>tropes · auth examples</title>
-    <style>
-      body { font-family: system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem; }
-      section { border: 1px solid #ccc; border-radius: 8px; padding: 1rem 1.25rem; }
-      h2 { margin-top: 0; font-size: 1.1rem; }
-      /* Host-page styling of the unstyled semantic output. */
-      .trope-auth { display: grid; gap: 0.75rem; }
-      .trope-auth__field { display: grid; gap: 0.25rem; }
-      .trope-auth__field--checkbox { display: flex; align-items: center; gap: 0.5rem; }
-      .trope-auth input:not([type="checkbox"]) { padding: 0.5rem; font: inherit; }
-      .trope-auth input[aria-invalid="true"] { border-color: #b00020; outline-color: #b00020; }
-      .trope-auth__error, .trope-auth__form-error { color: #b00020; margin: 0; font-size: 0.9rem; }
-      .trope-auth__submit { padding: 0.6rem; font: inherit; }
-      .trope-auth__links { list-style: none; padding: 0; margin: 0; font-size: 0.9rem; }
-      #log { background: #f4f4f4; padding: 0.75rem; white-space: pre-wrap; min-height: 3rem; }
-    </style>
+    <title>tropes · examples</title>
+    <style>body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }</style>
   </head>
   <body>
-    <h1>tropes · auth</h1>
-    <p>Try <code>taken@example.com</code> on sign-up to see a server-side field error, and
-      <code>fail@example.com</code> on sign-in to see a thrown error.</p>
-    <div class="grid">
-      <section><h2>Sign in</h2><trope-auth id="sign-in"></trope-auth></section>
-      <section><h2>Sign up</h2><trope-auth id="sign-up"></trope-auth></section>
-      <section><h2>Reset password</h2><trope-auth id="reset"></trope-auth></section>
-    </div>
-    <h2>Event log</h2>
-    <pre id="log"></pre>
-    <script type="module" src="./main.ts"></script>
+    <h1>tropes · examples</h1>
+    <ul>
+      <li><a href="./auth.html">Auth</a>: sign-in, sign-up and reset forms</li>
+      <li><a href="./list-detail.html">List → detail</a>: a portfolio project list, plus what an agent sees</li>
+    </ul>
   </body>
 </html>

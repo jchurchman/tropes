@@ -7,7 +7,10 @@ export default defineConfig({
     outDir: "../dist",
     emptyOutDir: true,
     lib: {
-      entry: { "auth/index": "../src/auth/index.ts" },
+      entry: {
+        "auth/index": "../src/auth/index.ts",
+        "list-detail/index": "../src/list-detail/index.ts",
+      },
       formats: ["es"],
     },
   },

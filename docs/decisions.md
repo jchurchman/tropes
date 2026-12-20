@@ -88,3 +88,48 @@ module is one UI trope (the auth trope, the list-detail trope). Imports read as
 `tropes/auth`. Custom elements, events and CSS classes use the singular `trope-` prefix
 (`<trope-auth>`, `trope-auth:success`, `.trope-auth__field`). Runner-up: dryui.
 `tropes` was unclaimed on npm as of 2026-12-20; nothing reserves it until first publish.
+
+## 11. list-detail config is mostly data
+
+`defineListDetail` takes field definitions (`key`, `label`, `type`, optional `description`)
+and refers to them by key everywhere else (`list.title`, `list.filters`, `detail.fields`...).
+Only `items` (a loader) and a field's optional `value` are functions. Unknown keys throw at
+setup with a clear message.
+
+**Why:** keys-as-data keeps most of the config serializable, which is what the JSON/YAML
+question (decision 4) and the agent surface both need. Field `type` (text, longtext, number,
+date, url, image, tags, boolean) drives both how a value renders and its JSON Schema.
+
+## 12. One query function for people and agents
+
+Search, filtering and sorting live in `queryItems`, used by both the UI controller and the agent
+tools. A person filtering by "TypeScript" and an agent calling `list_projects({stack:
+"TypeScript"})` get the same answer by construction. v1 loads all items and works in memory;
+server-side paging/filtering is a later option.
+
+## 13. The open item lives in the URL, rows are real links
+
+Default routing is `?<singular>=<id>` (also `hash` or `none`). Rows are `<a href>` links, so
+they open in new tabs, can be bookmarked and shared, and are followable by crawlers and
+browser agents; plain left-clicks are intercepted for in-page navigation. Back/forward work.
+Focus moves to the detail heading on open and back to the row on close.
+
+## 14. Agent surface: generated tool definitions, no server
+
+`createAgentTools(config)` returns `list_<plural>` and `get_<singular>` tool definitions
+(name, description, JSON Schema input; MCP's shape) plus a `call(name, args)` handler. List
+results carry `facets` (valid filter values) so an agent can discover what to filter by.
+Tropes stays UI only: the consumer exposes these through whatever they run (an MCP server, an
+API route, an in-app chat). Exposing them as an MCP server or WebMCP-style in-page tools is a
+possible later module.
+
+## Open questions (for the Refine comparison)
+
+- Paging and server-side search: when the list is too big to load whole, does `items` become
+  a `query(params)` function the core calls, as Refine's data providers do?
+- Actions on items (create, edit, delete) — Refine's core strength. In scope, or a separate
+  trope?
+- Nested and related collections (the X-Wing ships → pilots case).
+- Side-by-side vs replace layout: currently the detail replaces the list; a two-pane layout is
+  CSS-only today but might want first-class support.
+- Should the detail emit JSON-LD (schema.org) for search engines and agents that read pages?
