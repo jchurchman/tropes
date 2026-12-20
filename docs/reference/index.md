@@ -8,6 +8,7 @@
 
 - [auth](auth/index.md)
 - [command](command.md)
+- [consent](consent.md)
 - [dialog](dialog.md)
 - [form](form.md)
 - [list-detail](list-detail.md)

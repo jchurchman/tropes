@@ -48,6 +48,10 @@
     "./command": {
       "types": "./dist/command/index.d.ts",
       "import": "./dist/command/index.js"
+    },
+    "./consent": {
+      "types": "./dist/consent/index.d.ts",
+      "import": "./dist/consent/index.js"
     }
   },
   "files": [

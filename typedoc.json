@@ -6,6 +6,7 @@
     "src/table/index.ts",
     "src/shell/index.ts",
     "src/command/index.ts",
+    "src/consent/index.ts",
     "src/dialog/index.ts",
     "src/form/index.ts",
     "src/query/index.ts",
