@@ -2,7 +2,7 @@
   "name": "tropes",
   "version": "0.0.0",
   "private": true,
-  "description": "Config-driven UI flows (auth, list-detail) as Web Components, with agent tools from the same config.",
+  "description": "Config-driven UI flows (auth, list-detail, table) as Web Components, with agent tools from the same config.",
   "type": "module",
   "exports": {
     "./auth": {
@@ -12,6 +12,10 @@
     "./list-detail": {
       "types": "./dist/list-detail/index.d.ts",
       "import": "./dist/list-detail/index.js"
+    },
+    "./table": {
+      "types": "./dist/table/index.d.ts",
+      "import": "./dist/table/index.js"
     }
   },
   "files": [

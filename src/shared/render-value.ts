@@ -11,7 +11,7 @@ export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title:
     case "longtext":
       return el(
         "div",
-        { className: "trope-ld__longtext" },
+        { className: "trope-value__longtext" },
         ...String(value)
           .split(/\n\s*\n/)
           .map((para) => el("p", {}, para.trim())),
@@ -32,7 +32,7 @@ export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title:
     case "tags":
       return el(
         "ul",
-        { className: "trope-ld__tags" },
+        { className: "trope-value__tags" },
         ...(Array.isArray(value) ? value : [value]).map((tag) => el("li", {}, String(tag))),
       );
     case "boolean":

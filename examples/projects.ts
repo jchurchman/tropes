@@ -1,5 +1,5 @@
 // Placeholder portfolio data for the example. Swap in real write-ups when the portfolio site exists.
-import { defineListDetail } from "../src/list-detail";
+import { defineListDetail, type CollectionConfig } from "../src/list-detail";
 
 export interface Project {
   slug: string;
@@ -61,7 +61,8 @@ export const projects: Project[] = [
   },
 ];
 
-export const projectsConfig = defineListDetail<Project>({
+/** The collection itself, shared by the list-detail and table examples. */
+export const projectsCollection: CollectionConfig<Project> = {
   name: { singular: "project" },
   description: "Software projects in Joe's portfolio.",
   items: async () => {
@@ -81,6 +82,10 @@ export const projectsConfig = defineListDetail<Project>({
   ],
   search: ["name", "tagline", "description"],
   filters: ["status", "stack"],
+};
+
+export const projectsConfig = defineListDetail<Project>({
+  ...projectsCollection,
   list: {
     title: "name",
     subtitle: "tagline",
