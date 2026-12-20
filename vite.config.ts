@@ -10,6 +10,7 @@ export default defineConfig({
       entry: {
         "auth/index": "../src/auth/index.ts",
         "list-detail/index": "../src/list-detail/index.ts",
+        "shell/index": "../src/shell/index.ts",
       },
       formats: ["es"],
     },

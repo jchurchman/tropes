@@ -12,6 +12,10 @@
     "./list-detail": {
       "types": "./dist/list-detail/index.d.ts",
       "import": "./dist/list-detail/index.js"
+    },
+    "./shell": {
+      "types": "./dist/shell/index.d.ts",
+      "import": "./dist/shell/index.js"
     }
   },
   "files": [
