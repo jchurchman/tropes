@@ -91,4 +91,26 @@ describe("<trope-list-detail>", () => {
     const el = await mount();
     expect(el.querySelector(".trope-ld__detail")?.textContent).toContain("That project doesn't exist.");
   });
+
+  it("shows detail.body as unlabelled main content, drawn by the field's render hook", async () => {
+    history.replaceState(null, "", "/?project=a");
+    const el = await mount({
+      ...config,
+      fields: [
+        ...config.fields.filter((f) => f.key !== "blurb"),
+        { key: "blurb", render: (value) => Object.assign(document.createElement("em"), { textContent: String(value) }) },
+      ],
+      detail: { body: "blurb" },
+    });
+    const detail = el.querySelector(".trope-ld__detail")!;
+    expect(detail.querySelector(".trope-ld__body em")?.textContent).toBe("First");
+    expect([...detail.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Status"]);
+  });
+
+  it("drops the previous item's #anchor when moving to another item", async () => {
+    history.replaceState(null, "", "/?project=a#notes");
+    const el = await mount();
+    el.controller!.select("b");
+    expect(location.search + location.hash).toBe("?project=b");
+  });
 });

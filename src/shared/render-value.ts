@@ -6,6 +6,10 @@ export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title:
   const value = field.read(item);
   if (value === undefined || value === null || value === "") return null;
   if (Array.isArray(value) && value.length === 0) return null;
+  if (field.render) {
+    const drawn = field.render(value, item);
+    return typeof drawn === "string" ? document.createTextNode(drawn) : drawn;
+  }
 
   switch (field.type) {
     case "longtext":

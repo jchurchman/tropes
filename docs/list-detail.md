@@ -45,7 +45,7 @@ The base of the config is a *collection*, shared with [table](table.md) and the 
 | `description` | A sentence or two for agents. |
 | `items` | An array, or a function returning one (sync or async). You own the fetching. |
 | `id` | The field holding each item's unique, URL-safe id. |
-| `fields` | `{ key, label?, type?, value?, description? }` per field. See below. |
+| `fields` | `{ key, label?, type?, value?, render?, description? }` per field. See below. |
 | `search` | Fields the search box looks in. Omit for no search box. |
 | `filters` | Fields offered as dropdown filters; options come from the data. |
 
@@ -62,7 +62,9 @@ Field types decide both how a value is shown and how it's described to agents:
 | `tags` | `<ul>` of tags | array of strings |
 | `boolean` | Yes / No | boolean |
 
-`value: (item) => …` computes a field instead of reading `item[key]`. Labels default to the key
+`value: (item) => …` computes a field instead of reading `item[key]`. `render: (value, item)
+=> Node | string` draws it yourself (an X-Wing maneuver dial, a markdown body); `type` still
+describes it to agents. What `render` returns is inserted as-is, so only return HTML you trust. Labels default to the key
 in title case. Referring to a key that isn't a field throws at setup, naming the key.
 
 Search is case-insensitive and matches anywhere in the text. Filters match exact values; for
@@ -75,7 +77,8 @@ Search is case-insensitive and matches anywhere in the text. Filters match exact
 | `list.title` | Field shown as each row's name (required). |
 | `list.subtitle`, `list.image`, `list.meta` | Extra row content. |
 | `list.sort` | `{ key, direction? }`, fixed order of the list. |
-| `detail.fields` | Fields in the detail view, in order. Default: all except the title and id. |
+| `detail.body` | A field shown as the detail's main content, right under the heading with no label (an article's text). |
+| `detail.fields` | Fields in the detail view, in order. Default: all except the title, id and body. |
 | `routing` | `"query"` (default, `?project=slug`), `"hash"` (`#project=slug`) or `"none"`. |
 | `param` | URL parameter name. Default: the singular name. |
 | `labels` | Override any text, including the count ("5 projects"). |
@@ -97,6 +100,7 @@ Search is case-insensitive and matches anywhere in the text. Filters match exact
 | `.trope-ld__title`, `__subtitle`, `__meta` | row parts |
 | `.trope-ld__list-view`, `.trope-ld__detail` | the two views; the hidden one has `hidden` |
 | `.trope-ld__back`, `.trope-ld__heading` | back link, detail heading |
+| `.trope-ld__body` | the `detail.body` field's content |
 | `.trope-ld__fields`, `.trope-ld__field--{type}` | the `<dl>` and each field group (`data-field`) |
 | `.trope-value__tags`, `.trope-value__longtext` | shared value rendering |
 
@@ -110,8 +114,9 @@ The detail replaces the list. For a side-by-side layout, keep both visible with 
 - Search and filters are labelled and sit in a `role="search"` region.
 - The count is a `role="status"` region, so narrowing the list is announced.
 - Opening an item moves focus to its heading; going back returns focus to that row.
-- Back/forward and direct links to `?project=slug` work. An unknown id shows a "doesn't exist"
-  message.
+- Back/forward and direct links to `?project=slug` work, including `?project=slug#section`.
+  Moving to another item drops the previous item's `#section`. An unknown id shows a "doesn't
+  exist" message.
 
 ## Agent surface
 

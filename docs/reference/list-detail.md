@@ -244,6 +244,27 @@ Property name on the item, or any unique name when `value` computes it.
 
 > `optional` **label?**: `string`
 
+##### render?
+
+> `optional` **render?**: (`value`, `item`) => `string` \| `Node`
+
+Draw the value yourself instead of by `type` (which still describes it to agents). Return
+a node or text; it's inserted as-is, so only return HTML you trust.
+
+###### Parameters
+
+###### value
+
+`unknown`
+
+###### item
+
+`Item`
+
+###### Returns
+
+`string` \| `Node`
+
 ##### type?
 
 > `optional` **type?**: [`FieldType`](#fieldtype)
@@ -299,11 +320,18 @@ One or two sentences telling agents what this collection is.
 
 > `optional` **detail?**: `object`
 
+###### body?
+
+> `optional` **body?**: `string`
+
+A field shown as the detail's main content, right under the heading and without a label,
+e.g. an article's body. It's left out of the default `fields`.
+
 ###### fields?
 
 > `optional` **fields?**: `string`[]
 
-Fields shown in the detail view, in order. Default: every field except the title.
+Fields shown in the detail view, in order. Default: every field except the title and body.
 
 ##### fields
 
@@ -894,6 +922,24 @@ Look up a field by key; throws a clear error for unknown keys.
 ###### Returns
 
 `unknown`
+
+##### render?
+
+> `optional` **render?**: (`value`, `item`) => `string` \| `Node`
+
+###### Parameters
+
+###### value
+
+`unknown`
+
+###### item
+
+`Item`
+
+###### Returns
+
+`string` \| `Node`
 
 ##### type
 

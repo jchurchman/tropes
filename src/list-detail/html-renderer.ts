@@ -92,6 +92,12 @@ export const htmlRenderer: ListDetailRenderer = {
       }
       const title = String(resolved.field(list.title).read(item) ?? controller.idOf(item));
       const heading = el("h2", { className: "trope-ld__heading", tabIndex: -1 }, title);
+      const parts: Node[] = [heading];
+      const bodyKey = config.detail?.body;
+      if (bodyKey) {
+        const body = renderValue(resolved.field(bodyKey), item, title);
+        if (body) parts.push(el("div", { className: "trope-ld__body" }, body));
+      }
       const dl = el("dl", { className: "trope-ld__fields" });
       for (const field of resolved.detailFields) {
         const value = renderValue(field, item, title);
@@ -101,7 +107,8 @@ export const htmlRenderer: ListDetailRenderer = {
         group.append(el("dt", {}, field.label), el("dd", {}, value));
         dl.append(group);
       }
-      detailBody.replaceChildren(heading, dl);
+      if (dl.childElementCount) parts.push(dl);
+      detailBody.replaceChildren(...parts);
     }
 
     let lastStatus = controller.getState().status;

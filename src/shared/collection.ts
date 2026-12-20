@@ -18,6 +18,11 @@ export interface FieldDef<Item> {
   value?: (item: Item) => unknown;
   /** Explains the field to agents (goes into tool and JSON schemas). */
   description?: string;
+  /**
+   * Draw the value yourself instead of by `type` (which still describes it to agents). Return
+   * a node or text; it's inserted as-is, so only return HTML you trust.
+   */
+  render?: (value: unknown, item: Item) => Node | string;
 }
 
 /**
@@ -46,6 +51,7 @@ export interface ResolvedField<Item> {
   type: FieldType;
   description?: string;
   read: (item: Item) => unknown;
+  render?: (value: unknown, item: Item) => Node | string;
 }
 
 export interface ResolvedCollection<Item> {
@@ -79,6 +85,7 @@ export function resolveCollection<Item>(
       type: def.type ?? "text",
       description: def.description,
       read: def.value ?? ((item) => (item as Record<string, unknown>)[def.key]),
+      render: def.render,
     });
   }
 

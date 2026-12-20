@@ -29,6 +29,8 @@ export function createRouter(config: ListDetailConfig<unknown>): Router {
     if (mode === "hash") {
       const hash = params.toString();
       url.hash = hash ? `#${hash}` : "";
+    } else {
+      url.hash = ""; // an anchor in one item's page means nothing in another's
     }
     return url.pathname + url.search + url.hash;
   }

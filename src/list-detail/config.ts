@@ -30,7 +30,12 @@ export interface ListDetailConfig<Item = Record<string, unknown>> extends Collec
     sort?: Sort;
   };
   detail?: {
-    /** Fields shown in the detail view, in order. Default: every field except the title. */
+    /**
+     * A field shown as the detail's main content, right under the heading and without a label,
+     * e.g. an article's body. It's left out of the default `fields`.
+     */
+    body?: string;
+    /** Fields shown in the detail view, in order. Default: every field except the title and body. */
     fields?: string[];
   };
   /**
@@ -61,6 +66,7 @@ export function resolveConfig<Item>(config: ListDetailConfig<Item>): ResolvedCon
     list.image,
     list.sort?.key,
     ...(list.meta ?? []),
+    config.detail?.body,
     ...(config.detail?.fields ?? []),
   ]);
   const { singular, plural, fields, field } = collection;
@@ -70,7 +76,9 @@ export function resolveConfig<Item>(config: ListDetailConfig<Item>): ResolvedCon
     config,
     detailFields: config.detail?.fields
       ? config.detail.fields.map(field)
-      : [...fields.values()].filter((f) => f.key !== list.title && f.key !== config.id),
+      : [...fields.values()].filter(
+          (f) => f.key !== list.title && f.key !== config.id && f.key !== config.detail?.body,
+        ),
     labels: {
       search: `Search ${plural}`,
       allOption: "All",
