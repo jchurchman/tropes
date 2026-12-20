@@ -33,7 +33,9 @@
     "dev": "vite",
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "docs": "typedoc",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",

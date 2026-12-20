@@ -15,7 +15,7 @@ export {
   type LoadStatus,
 } from "./core";
 export { distinctValues, queryItems, type Query, type Sort } from "../shared/query";
-export type { CollectionConfig } from "../shared/collection";
+export type { CollectionConfig, ResolvedCollection } from "../shared/collection";
 export type { ListDetailRenderer, Navigation } from "./renderer";
 export { htmlRenderer } from "./html-renderer";
 export { renderValue } from "../shared/render-value";

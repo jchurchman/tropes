@@ -1,0 +1,817 @@
+[**tropes**](index.md)
+
+***
+
+[tropes](index.md) / table
+
+# table
+
+## Classes
+
+### TropeTableElement
+
+<trope-table>: give it a config (and optionally a renderer) as properties. Light DOM.
+
+#### Extends
+
+- `HTMLElement`
+
+#### Constructors
+
+##### Constructor
+
+> **new TropeTableElement**(): [`TropeTableElement`](#tropetableelement)
+
+###### Returns
+
+[`TropeTableElement`](#tropetableelement)
+
+###### Inherited from
+
+`HTMLElement.constructor`
+
+#### Accessors
+
+##### config
+
+###### Get Signature
+
+> **get** **config**(): [`TableConfig`](#tableconfig)\<`any`\> \| `undefined`
+
+###### Returns
+
+[`TableConfig`](#tableconfig)\<`any`\> \| `undefined`
+
+###### Set Signature
+
+> **set** **config**(`config`): `void`
+
+###### Parameters
+
+###### config
+
+[`TableConfig`](#tableconfig)\<`any`\> \| `undefined`
+
+###### Returns
+
+`void`
+
+##### controller
+
+###### Get Signature
+
+> **get** **controller**(): [`TableController`](#tablecontroller)\<`any`\> \| `undefined`
+
+###### Returns
+
+[`TableController`](#tablecontroller)\<`any`\> \| `undefined`
+
+##### renderer
+
+###### Get Signature
+
+> **get** **renderer**(): [`TableRenderer`](#tablerenderer)
+
+###### Returns
+
+[`TableRenderer`](#tablerenderer)
+
+###### Set Signature
+
+> **set** **renderer**(`renderer`): `void`
+
+###### Parameters
+
+###### renderer
+
+[`TableRenderer`](#tablerenderer)
+
+###### Returns
+
+`void`
+
+#### Methods
+
+##### connectedCallback()
+
+> **connectedCallback**(): `void`
+
+###### Returns
+
+`void`
+
+##### disconnectedCallback()
+
+> **disconnectedCallback**(): `void`
+
+###### Returns
+
+`void`
+
+## Interfaces
+
+### ResolvedTable
+
+#### Extends
+
+- [`ResolvedCollection`](list-detail.md#resolvedcollection)\<`Item`\>
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+#### Properties
+
+##### columns
+
+> **columns**: [`ResolvedField`](list-detail.md#resolvedfield)\<`Item`\>[]
+
+##### config
+
+> **config**: [`TableConfig`](#tableconfig)\<`Item`\>
+
+##### fields
+
+> **fields**: `Map`\<`string`, [`ResolvedField`](list-detail.md#resolvedfield)\<`Item`\>\>
+
+###### Inherited from
+
+[`ResolvedCollection`](list-detail.md#resolvedcollection).[`fields`](list-detail.md#fields-2)
+
+##### labels
+
+> **labels**: [`TableLabels`](#tablelabels)
+
+##### plural
+
+> **plural**: `string`
+
+###### Inherited from
+
+[`ResolvedCollection`](list-detail.md#resolvedcollection).[`plural`](list-detail.md#plural)
+
+##### rowHeader
+
+> **rowHeader**: [`ResolvedField`](list-detail.md#resolvedfield)\<`Item`\>
+
+##### singular
+
+> **singular**: `string`
+
+###### Inherited from
+
+[`ResolvedCollection`](list-detail.md#resolvedcollection).[`singular`](list-detail.md#singular)
+
+##### sortable
+
+> **sortable**: `Set`\<`string`\>
+
+#### Methods
+
+##### field()
+
+> **field**(`key`): [`ResolvedField`](list-detail.md#resolvedfield)\<`Item`\>
+
+Look up a field by key; throws a clear error for unknown keys.
+
+###### Parameters
+
+###### key
+
+`string`
+
+###### Returns
+
+[`ResolvedField`](list-detail.md#resolvedfield)\<`Item`\>
+
+###### Inherited from
+
+[`ResolvedCollection`](list-detail.md#resolvedcollection).[`field`](list-detail.md#field)
+
+***
+
+### TableConfig
+
+A described set of items. The base every data trope (list-detail, table) builds on, and what
+the agent tools read.
+
+#### Extends
+
+- [`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`\>
+
+#### Type Parameters
+
+##### Item
+
+`Item` = `Record`\<`string`, `unknown`\>
+
+#### Properties
+
+##### columns?
+
+> `optional` **columns?**: `string`[]
+
+Field keys shown as columns, in order. Default: every field except the id.
+
+##### description?
+
+> `optional` **description?**: `string`
+
+One or two sentences telling agents what this collection is.
+
+###### Inherited from
+
+[`CollectionConfig`](list-detail.md#collectionconfig).[`description`](list-detail.md#description)
+
+##### fields
+
+> **fields**: [`FieldDef`](list-detail.md#fielddef)\<`Item`\>[]
+
+###### Inherited from
+
+[`CollectionConfig`](list-detail.md#collectionconfig).[`fields`](list-detail.md#fields)
+
+##### filters?
+
+> `optional` **filters?**: `string`[]
+
+Fields offered as dropdown filters.
+
+###### Inherited from
+
+[`CollectionConfig`](list-detail.md#collectionconfig).[`filters`](list-detail.md#filters)
+
+##### id
+
+> **id**: `string`
+
+Key of the field holding each item's unique, URL-safe id.
+
+###### Inherited from
+
+[`CollectionConfig`](list-detail.md#collectionconfig).[`id`](list-detail.md#id)
+
+##### items
+
+> **items**: readonly `Item`[] \| (() => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
+
+The items, or a function that loads them. Tropes is UI only: you own the fetching.
+
+###### Inherited from
+
+[`CollectionConfig`](list-detail.md#collectionconfig).[`items`](list-detail.md#items)
+
+##### labels?
+
+> `optional` **labels?**: `Partial`\<[`TableLabels`](#tablelabels)\>
+
+##### name
+
+> **name**: `object`
+
+What the items are called, e.g. { singular: "project" }. Plural defaults to singular + "s".
+
+###### plural?
+
+> `optional` **plural?**: `string`
+
+###### singular
+
+> **singular**: `string`
+
+###### Inherited from
+
+[`CollectionConfig`](list-detail.md#collectionconfig).[`name`](list-detail.md#name)
+
+##### pageSize?
+
+> `optional` **pageSize?**: `number`
+
+Rows per page. Default: no paging.
+
+##### rowHeader?
+
+> `optional` **rowHeader?**: `string`
+
+Column whose cell names the row (a <th scope="row">). Default: the first column.
+
+##### rowHref?
+
+> `optional` **rowHref?**: (`id`) => `string`
+
+Turns the row header into a link, e.g. to the item's list-detail page.
+
+###### Parameters
+
+###### id
+
+`string`
+
+###### Returns
+
+`string`
+
+##### search?
+
+> `optional` **search?**: `string`[]
+
+Fields the search box looks in. Omit for no search box.
+
+###### Inherited from
+
+[`CollectionConfig`](list-detail.md#collectionconfig).[`search`](list-detail.md#search)
+
+##### sort?
+
+> `optional` **sort?**: [`Sort`](list-detail.md#sort-1)
+
+Initial sort.
+
+##### sortable?
+
+> `optional` **sortable?**: `string`[]
+
+Columns the user can sort by clicking their header. Default: all of them.
+
+***
+
+### TableController
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+#### Properties
+
+##### resolved
+
+> `readonly` **resolved**: [`ResolvedTable`](#resolvedtable)\<`Item`\>
+
+#### Methods
+
+##### getState()
+
+> **getState**(): [`TableState`](#tablestate)\<`Item`\>
+
+###### Returns
+
+[`TableState`](#tablestate)\<`Item`\>
+
+##### idOf()
+
+> **idOf**(`item`): `string`
+
+###### Parameters
+
+###### item
+
+`Item`
+
+###### Returns
+
+`string`
+
+##### load()
+
+> **load**(): `Promise`\<`void`\>
+
+###### Returns
+
+`Promise`\<`void`\>
+
+##### options()
+
+> **options**(`key`): `string`[]
+
+###### Parameters
+
+###### key
+
+`string`
+
+###### Returns
+
+`string`[]
+
+##### pageCount()
+
+> **pageCount**(): `number`
+
+###### Returns
+
+`number`
+
+##### pageRows()
+
+> **pageRows**(): `Item`[]
+
+The rows on the current page.
+
+###### Returns
+
+`Item`[]
+
+##### rows()
+
+> **rows**(): `Item`[]
+
+All rows after search, filters and sort.
+
+###### Returns
+
+`Item`[]
+
+##### setFilter()
+
+> **setFilter**(`key`, `value`): `void`
+
+###### Parameters
+
+###### key
+
+`string`
+
+###### value
+
+`string`
+
+###### Returns
+
+`void`
+
+##### setPage()
+
+> **setPage**(`page`): `void`
+
+###### Parameters
+
+###### page
+
+`number`
+
+###### Returns
+
+`void`
+
+##### setText()
+
+> **setText**(`text`): `void`
+
+###### Parameters
+
+###### text
+
+`string`
+
+###### Returns
+
+`void`
+
+##### subscribe()
+
+> **subscribe**(`listener`): () => `void`
+
+###### Parameters
+
+###### listener
+
+(`state`) => `void`
+
+###### Returns
+
+() => `void`
+
+##### toggleSort()
+
+> **toggleSort**(`key`): `void`
+
+Sort by a column: ascending first, then flips direction on each call.
+
+###### Parameters
+
+###### key
+
+`string`
+
+###### Returns
+
+`void`
+
+***
+
+### TableLabels
+
+#### Properties
+
+##### allOption
+
+> **allOption**: `string`
+
+##### caption
+
+> **caption**: `string`
+
+##### count
+
+> **count**: (`n`, `singular`, `plural`) => `string`
+
+###### Parameters
+
+###### n
+
+`number`
+
+###### singular
+
+`string`
+
+###### plural
+
+`string`
+
+###### Returns
+
+`string`
+
+##### empty
+
+> **empty**: `string`
+
+##### loadFailed
+
+> **loadFailed**: `string`
+
+##### loading
+
+> **loading**: `string`
+
+##### next
+
+> **next**: `string`
+
+##### page
+
+> **page**: (`page`, `pages`) => `string`
+
+###### Parameters
+
+###### page
+
+`number`
+
+###### pages
+
+`number`
+
+###### Returns
+
+`string`
+
+##### pagination
+
+> **pagination**: `string`
+
+##### previous
+
+> **previous**: `string`
+
+##### search
+
+> **search**: `string`
+
+***
+
+### TableRenderer
+
+#### Methods
+
+##### mount()
+
+> **mount**\<`Item`\>(`host`, `controller`): () => `void`
+
+###### Type Parameters
+
+###### Item
+
+`Item`
+
+###### Parameters
+
+###### host
+
+`HTMLElement`
+
+###### controller
+
+[`TableController`](#tablecontroller)\<`Item`\>
+
+###### Returns
+
+() => `void`
+
+***
+
+### TableState
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+#### Properties
+
+##### filters
+
+> **filters**: `Record`\<`string`, `string`\>
+
+##### items
+
+> **items**: readonly `Item`[]
+
+##### page
+
+> **page**: `number`
+
+1-based.
+
+##### sort
+
+> **sort**: [`Sort`](list-detail.md#sort-1) \| `undefined`
+
+##### status
+
+> **status**: [`LoadStatus`](#loadstatus)
+
+##### text
+
+> **text**: `string`
+
+## Type Aliases
+
+### LoadStatus
+
+> **LoadStatus** = `"idle"` \| `"loading"` \| `"ready"` \| `"error"`
+
+## Variables
+
+### htmlRenderer
+
+> `const` **htmlRenderer**: [`TableRenderer`](#tablerenderer)
+
+A real <table> with a <caption>, column headers and a row header per row. Sortable headers
+are buttons and the sorted column carries aria-sort. The table sits in a focusable,
+labelled scroll region so wide tables can be scrolled by keyboard. Unstyled except for
+trope-table* class names.
+
+## Functions
+
+### createAgentTools()
+
+> **createAgentTools**\<`Item`\>(`config`): [`AgentTools`](list-detail.md#agenttools)
+
+Agent tools for a table config; list results carry the table's columns.
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+#### Parameters
+
+##### config
+
+[`TableConfig`](#tableconfig)\<`Item`\>
+
+#### Returns
+
+[`AgentTools`](list-detail.md#agenttools)
+
+***
+
+### createTableController()
+
+> **createTableController**\<`Item`\>(`config`): [`TableController`](#tablecontroller)\<`Item`\>
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+#### Parameters
+
+##### config
+
+[`TableConfig`](#tableconfig)\<`Item`\>
+
+#### Returns
+
+[`TableController`](#tablecontroller)\<`Item`\>
+
+***
+
+### defineTable()
+
+> **defineTable**\<`Item`\>(`config`): [`TableConfig`](#tableconfig)\<`Item`\>
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+#### Parameters
+
+##### config
+
+[`TableConfig`](#tableconfig)\<`Item`\>
+
+#### Returns
+
+[`TableConfig`](#tableconfig)\<`Item`\>
+
+***
+
+### defineTableElement()
+
+> **defineTableElement**(`tagName?`): `void`
+
+#### Parameters
+
+##### tagName?
+
+`string` = `"trope-table"`
+
+#### Returns
+
+`void`
+
+***
+
+### resolveTable()
+
+> **resolveTable**\<`Item`\>(`config`): [`ResolvedTable`](#resolvedtable)\<`Item`\>
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+#### Parameters
+
+##### config
+
+[`TableConfig`](#tableconfig)\<`Item`\>
+
+#### Returns
+
+[`ResolvedTable`](#resolvedtable)\<`Item`\>
+
+## References
+
+### AgentTools
+
+Re-exports [AgentTools](list-detail.md#agenttools)
+
+***
+
+### CollectionConfig
+
+Re-exports [CollectionConfig](list-detail.md#collectionconfig)
+
+***
+
+### FieldDef
+
+Re-exports [FieldDef](list-detail.md#fielddef)
+
+***
+
+### FieldType
+
+Re-exports [FieldType](list-detail.md#fieldtype)
+
+***
+
+### JsonSchema
+
+Re-exports [JsonSchema](list-detail.md#jsonschema)
+
+***
+
+### Sort
+
+Re-exports [Sort](list-detail.md#sort-1)
+
+***
+
+### ToolDefinition
+
+Re-exports [ToolDefinition](list-detail.md#tooldefinition)

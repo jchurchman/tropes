@@ -1,81 +1,47 @@
 # tropes
 
-A utility that exports multiple config-driven modules: reusable *flows* (not component
-libraries) that a consuming project instantiates and configures instead of hand-building.
+Config-driven UI flows as Web Components. A trope is a pattern every app rebuilds: the sign-in
+form, the list you click into, the sortable table, the header and footer, the "are you sure?"
+dialog. Configure one instead of hand-building it again.
 
-Modules:
-- **Auth** (`tropes/auth`): sign-in, sign-up, and reset-request forms as a
-  `<trope-auth>` Web Component. UI only: you supply `onSubmit`.
-- **List → detail** (`tropes/list-detail`): a searchable, filterable list whose rows open a
-  detail view, as a `<trope-list-detail>` Web Component, plus agent tool definitions generated
-  from the same config.
-- **Table** (`tropes/table`): a sortable, searchable, paged `<trope-table>` built on the same
-  collection config as list-detail, so one collection can be shown both ways.
-- **Shell** (`tropes/shell`): skip link, header with nav and menu button, optional sidebar,
-  and footer around your page content, from one nav config, plus an `llms.txt` for agents.
-- **Dialog** (`tropes/dialog`): `await confirm(...)`, `alert(...)`, `prompt(...)` and
-  `openDialog(...)` on native `<dialog>`.
+Built for people on the web first, with AI agents as a second first-class consumer: the same
+config that draws the UI also produces tools and an `llms.txt` that agents can use.
 
-Built for humans on the web first, with AI agents as a second first-class consumer.
-See [docs/decisions.md](docs/decisions.md) and [docs/prior-art.md](docs/prior-art.md).
-
-Status: early. Local only (no remote yet).
-
-## Auth
+| Trope | Import | What it is |
+|---|---|---|
+| [Auth](docs/auth.md) | `tropes/auth` | `<trope-auth>`: sign-in, sign-up and reset forms. You supply `onSubmit`. |
+| [List → detail](docs/list-detail.md) | `tropes/list-detail` | `<trope-list-detail>`: a searchable, filterable list whose rows open a detail view in the URL, plus agent tools. |
+| [Table](docs/table.md) | `tropes/table` | `<trope-table>`: sortable, searchable, paged table from the same collection config. |
+| [Shell](docs/shell.md) | `tropes/shell` | `<trope-shell>`: skip link, header, menu, sidebar and footer from one nav config, plus `llms.txt`. |
+| [Dialog](docs/dialog.md) | `tropes/dialog` | `await confirm()`, `alert()`, `prompt()` on native `<dialog>`. |
 
 ```ts
 import { defineAuth, defineAuthElement } from "tropes/auth";
 
-defineAuthElement(); // registers <trope-auth>
-
+defineAuthElement();
 document.querySelector("trope-auth").config = defineAuth({
-  mode: "sign-in",              // "sign-in" | "sign-up" | "reset"
-  identifier: "email",          // or "username"
-  rememberMe: true,
-  links: { forgotPassword: "/reset", signUp: "/join" },
+  mode: "sign-in",
   onSubmit: async ({ email, password }) => {
-    const ok = await myApi.login(email, password);
-    if (!ok) return { error: "Wrong email or password." };
+    if (!(await myApi.login(email, password))) return { error: "Wrong email or password." };
   },
 });
 ```
 
-- Returning `{ error, fieldErrors }` from `onSubmit` shows those errors; throwing shows a
-  generic message.
-- `schema` accepts any [Standard Schema](https://standardschema.dev) (Zod, Valibot, ArkType…)
-  for extra rules.
-- Renders plain, unstyled semantic HTML in light DOM; style it with the `trope-auth*` classes.
-- The element fires `trope-auth:success` and `trope-auth:error` after each submit.
+Every trope renders plain, unstyled semantic HTML into light DOM, so your CSS styles it and
+password managers, screen readers and browser agents can read it. To draw a trope with another
+UI kit, see [Writing a renderer](docs/renderers.md).
 
-## List → detail
+## Docs
 
-```ts
-import { createAgentTools, defineListDetail, defineListDetailElement } from "tropes/list-detail";
+- One page per trope (linked above): quick start, options, events, styling hooks,
+  accessibility, agent surface.
+- [Writing a renderer](docs/renderers.md): the adapter contract.
+- [API reference](docs/reference/index.md): every exported type and option, generated from
+  the source by TypeDoc. Don't edit it by hand; run `npm run docs`.
+- [Decisions](docs/decisions.md): why each trope exists and what it leaves out.
+- [Prior art](docs/prior-art.md): what already exists and how tropes differs.
 
-const projects = defineListDetail({
-  name: { singular: "project" },
-  items: () => fetch("/projects.json").then((r) => r.json()),
-  id: "slug",
-  fields: [
-    { key: "slug" },
-    { key: "name" },
-    { key: "summary" },
-    { key: "started", type: "date" },
-    { key: "stack", type: "tags" },
-  ],
-  list: { title: "name", subtitle: "summary", search: ["name"], filters: ["stack"] },
-});
-
-defineListDetailElement(); // registers <trope-list-detail>
-document.querySelector("trope-list-detail").config = projects;
-
-// For agents: list_projects / get_project definitions and a handler, from the same config.
-const { tools, call } = createAgentTools(projects);
-```
-
-- The open item lives in the URL (`?project=tropes`), so details can be linked and shared.
-- Rows are real links; style everything with the `trope-ld*` classes.
-- Fires `trope-list-detail:select` when the open item changes.
+Status: early. Local only, not published.
 
 ## Development
 
@@ -84,4 +50,6 @@ npm install
 npm run dev        # examples: auth.html, list-detail.html, table.html, shell.html, dialog.html
 npm test
 npm run typecheck
+npm run docs       # regenerate docs/reference
+npm run build      # dist/ (git-ignored); also runs automatically before npm pack/publish
 ```
