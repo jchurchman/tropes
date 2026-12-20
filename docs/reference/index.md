@@ -13,3 +13,4 @@
 - [query](query.md)
 - [shell](shell.md)
 - [table](table.md)
+- [tabs](tabs.md)

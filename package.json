@@ -32,6 +32,10 @@
     "./query": {
       "types": "./dist/query/index.d.ts",
       "import": "./dist/query/index.js"
+    },
+    "./tabs": {
+      "types": "./dist/tabs/index.d.ts",
+      "import": "./dist/tabs/index.js"
     }
   },
   "files": [

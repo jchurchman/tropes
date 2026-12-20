@@ -7,7 +7,8 @@
     "src/shell/index.ts",
     "src/dialog/index.ts",
     "src/form/index.ts",
-    "src/query/index.ts"
+    "src/query/index.ts",
+    "src/tabs/index.ts"
   ],
   "tsconfig": "tsconfig.build.json",
   "plugin": ["typedoc-plugin-markdown"],
