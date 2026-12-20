@@ -170,3 +170,19 @@ Agent surface: `llmsTxt(config, baseUrl)` turns the same nav into an
 [llms.txt](https://llmstxt.org) file for the site.
 
 Not in v1: dropdown submenus, sticky/hiding headers (CSS), theme/dark-mode toggles.
+
+## 18. Modal: thin, awaitable, on native <dialog>
+
+`<dialog>` with `showModal()` already does the hard parts (focus containment, Escape, inert
+background, top layer), so tropes doesn't rebuild them and doesn't ship a `<trope-dialog>`
+element: native `<dialog>` is already declarative. What repeats in every app is the
+imperative flow around it, so `tropes/dialog` exports awaitable functions:
+`openDialog({ title, body, actions, dismissValue })` resolves with the chosen action's value;
+`confirm` resolves a boolean, `alert` resolves when closed, `prompt` resolves a string or
+`null` and can validate before closing. Each wires `aria-labelledby`/`aria-describedby`,
+picks safe initial focus (Cancel for destructive confirms, the field for prompts), makes only
+the primary action a submit button so Enter picks it, closes on a backdrop click (not on the
+dialog's own padding) when dismissable, returns focus to the opener, and removes itself.
+
+No agent surface: a dialog is a moment in a human flow. Browser agents get a real modal
+`<dialog>` with a labelled title and buttons.

@@ -13,6 +13,8 @@ Modules:
   collection config as list-detail, so one collection can be shown both ways.
 - **Shell** (`tropes/shell`): skip link, header with nav and menu button, optional sidebar,
   and footer around your page content, from one nav config, plus an `llms.txt` for agents.
+- **Dialog** (`tropes/dialog`): `await confirm(...)`, `alert(...)`, `prompt(...)` and
+  `openDialog(...)` on native `<dialog>`.
 
 Built for humans on the web first, with AI agents as a second first-class consumer.
 See [docs/decisions.md](docs/decisions.md) and [docs/prior-art.md](docs/prior-art.md).
@@ -79,7 +81,7 @@ const { tools, call } = createAgentTools(projects);
 
 ```sh
 npm install
-npm run dev        # examples: auth.html, list-detail.html, table.html, shell.html
+npm run dev        # examples: auth.html, list-detail.html, table.html, shell.html, dialog.html
 npm test
 npm run typecheck
 ```
