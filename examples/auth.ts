@@ -15,6 +15,13 @@ document.querySelector<TropeAuthElement>("#sign-in")!.config = defineAuth({
   mode: "sign-in",
   rememberMe: true,
   links: { forgotPassword: "#reset", signUp: "#sign-up" },
+  providers: [
+    { id: "github", label: "GitHub" },
+    { id: "google", label: "Google" },
+  ],
+  onProvider: (id) => {
+    write(`sign-in provider → ${id}`);
+  },
   onSubmit: async (values) => {
     write(`sign-in onSubmit ${JSON.stringify(redact(values))}`);
     await wait(600);
@@ -40,6 +47,16 @@ document.querySelector<TropeAuthElement>("#reset")!.config = defineAuth({
   links: { signIn: "#sign-in" },
   onSubmit: async (values) => {
     write(`reset onSubmit ${JSON.stringify(values)}`);
+    await wait(600);
+  },
+});
+
+document.querySelector<TropeAuthElement>("#new-password")!.config = defineAuth({
+  mode: "new-password",
+  password: { minLength: 12 },
+  links: { signIn: "#sign-in" },
+  onSubmit: async (values) => {
+    write(`new-password onSubmit ${JSON.stringify(redact(values))}`);
     await wait(600);
   },
 });

@@ -143,7 +143,7 @@ The input's visible label.
 
 ##### type?
 
-> `optional` **type?**: `"number"` \| `"email"` \| `"password"` \| `"text"` \| `"url"`
+> `optional` **type?**: `"number"` \| `"text"` \| `"email"` \| `"url"` \| `"password"`
 
 ##### validate?
 

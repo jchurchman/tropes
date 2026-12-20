@@ -61,21 +61,21 @@
 
 ###### Get Signature
 
-> **get** **controller**(): [`FormController`](#formcontroller) \| `undefined`
+> **get** **controller**(): [`FormController`](auth/index.md#formcontroller) \| `undefined`
 
 ###### Returns
 
-[`FormController`](#formcontroller) \| `undefined`
+[`FormController`](auth/index.md#formcontroller) \| `undefined`
 
 ##### renderer
 
 ###### Get Signature
 
-> **get** **renderer**(): [`FormRenderer`](#formrenderer)
+> **get** **renderer**(): [`FormRenderer`](auth/index.md#formrenderer)
 
 ###### Returns
 
-[`FormRenderer`](#formrenderer)
+[`FormRenderer`](auth/index.md#formrenderer)
 
 ###### Set Signature
 
@@ -85,7 +85,7 @@
 
 ###### renderer
 
-[`FormRenderer`](#formrenderer)
+[`FormRenderer`](auth/index.md#formrenderer)
 
 ###### Returns
 
@@ -179,7 +179,7 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -203,7 +203,7 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -287,7 +287,7 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -311,7 +311,7 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -437,7 +437,7 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -461,7 +461,7 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -643,7 +643,7 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -667,7 +667,7 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -705,7 +705,7 @@ Fields grouped under a heading, drawn as a <fieldset> with a <legend>.
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -729,7 +729,7 @@ What the form does, for agents (and as the form's accessible description if `tit
 
 ##### initialValues?
 
-> `optional` **initialValues?**: [`Values`](#values-2)
+> `optional` **initialValues?**: [`Values`](#values-1)
 
 ##### labels?
 
@@ -769,7 +769,7 @@ Adds a Cancel button.
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -789,171 +789,13 @@ Accessible name for the form. Usually the page's heading text.
 
 ***
 
-### FormController
-
-#### Properties
-
-##### config
-
-> `readonly` **config**: [`FormConfig`](#formconfig)
-
-##### fields
-
-> `readonly` **fields**: readonly [`ResolvedField`](#resolvedfield)[]
-
-##### labels
-
-> `readonly` **labels**: [`FormLabels`](#formlabels)
-
-#### Methods
-
-##### getState()
-
-> **getState**(): [`FormState`](#formstate)
-
-###### Returns
-
-[`FormState`](#formstate)
-
-##### isVisible()
-
-> **isVisible**(`field`): `boolean`
-
-###### Parameters
-
-###### field
-
-[`ResolvedField`](#resolvedfield)
-
-###### Returns
-
-`boolean`
-
-##### optionLabel()
-
-> **optionLabel**(`name`, `value`): `string` \| `undefined`
-
-The label for a combobox value, if the core has seen it.
-
-###### Parameters
-
-###### name
-
-`string`
-
-###### value
-
-`string`
-
-###### Returns
-
-`string` \| `undefined`
-
-##### output()
-
-> **output**(): [`Values`](#values-2)
-
-The values onSubmit would receive: visible fields only, numbers as numbers.
-
-###### Returns
-
-[`Values`](#values-2)
-
-##### rememberOptions()
-
-> **rememberOptions**(`name`, `options`): `void`
-
-Tell the core about options a combobox has shown, so it can check the value is one of them.
-
-###### Parameters
-
-###### name
-
-`string`
-
-###### options
-
-[`Option`](#option)[]
-
-###### Returns
-
-`void`
-
-##### reset()
-
-> **reset**(): `void`
-
-###### Returns
-
-`void`
-
-##### setValue()
-
-> **setValue**(`name`, `value`): `void`
-
-###### Parameters
-
-###### name
-
-`string`
-
-###### value
-
-`unknown`
-
-###### Returns
-
-`void`
-
-##### submit()
-
-> **submit**(): `Promise`\<`boolean`\>
-
-Validate, then call onSubmit. Resolves true on success.
-
-###### Returns
-
-`Promise`\<`boolean`\>
-
-##### subscribe()
-
-> **subscribe**(`listener`): () => `void`
-
-###### Parameters
-
-###### listener
-
-(`state`) => `void`
-
-###### Returns
-
-() => `void`
-
-##### touch()
-
-> **touch**(`name`): `void`
-
-Validate one field, e.g. when the person leaves it.
-
-###### Parameters
-
-###### name
-
-`string`
-
-###### Returns
-
-`void`
-
-***
-
 ### FormEventDetail
 
 #### Properties
 
 ##### state
 
-> **state**: [`FormState`](#formstate)
+> **state**: [`FormState`](auth/index.md#formstate)
 
 ##### values
 
@@ -1024,6 +866,10 @@ Read before each error message, for screen readers.
 ***
 
 ### FormMessages
+
+#### Extended by
+
+- [`AuthMessages`](auth/index.md#authmessages)
 
 #### Properties
 
@@ -1199,62 +1045,6 @@ A required single checkbox, such as agreeing to terms.
 
 ***
 
-### FormRenderer
-
-#### Methods
-
-##### mount()
-
-> **mount**(`host`, `controller`): () => `void`
-
-###### Parameters
-
-###### host
-
-`HTMLElement`
-
-###### controller
-
-[`FormController`](#formcontroller)
-
-###### Returns
-
-() => `void`
-
-***
-
-### FormState
-
-#### Properties
-
-##### errors
-
-> **errors**: `Record`\<`string`, `string`\>
-
-##### failedSubmits
-
-> **failedSubmits**: `number`
-
-Increases on every failed submit, so renderers know to move focus to the summary.
-
-##### formError?
-
-> `optional` **formError?**: `string`
-
-Shown in the error summary along with the field errors.
-
-##### status
-
-> **status**: [`SubmitStatus`](#submitstatus)
-
-##### values
-
-> **values**: [`Values`](#values-2)
-
-What's in each input: strings, booleans for checkboxes, string arrays for checkbox groups.
-
-***
-
 ### FormTool
 
 #### Properties
@@ -1364,7 +1154,7 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -1392,7 +1182,7 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -1486,7 +1276,7 @@ Help text under the label, read out with the field.
 
 ##### kind
 
-> **kind**: `"email"` \| `"password"` \| `"text"` \| `"textarea"` \| `"tel"` \| `"url"`
+> **kind**: `"text"` \| `"email"` \| `"url"` \| `"tel"` \| `"password"` \| `"textarea"`
 
 ##### label
 
@@ -1548,7 +1338,7 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -1572,7 +1362,7 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ###### values
 
-[`Values`](#values-2)
+[`Values`](#values-1)
 
 ###### Returns
 
@@ -1610,7 +1400,7 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ### htmlRenderer
 
-> `const` **htmlRenderer**: [`FormRenderer`](#formrenderer)
+> `const` **htmlRenderer**: [`FormRenderer`](auth/index.md#formrenderer)
 
 Semantic HTML built for accessibility first:
 - every control has a real <label>; radio and checkbox groups are a <fieldset> with a <legend>;
@@ -1650,7 +1440,7 @@ stops. The number of matches is announced in a status region.
 
 ### createFormController()
 
-> **createFormController**(`config`): [`FormController`](#formcontroller)
+> **createFormController**(`config`): [`FormController`](auth/index.md#formcontroller)
 
 #### Parameters
 
@@ -1660,7 +1450,7 @@ stops. The number of matches is announced in a status region.
 
 #### Returns
 
-[`FormController`](#formcontroller)
+[`FormController`](auth/index.md#formcontroller)
 
 ***
 
@@ -1731,6 +1521,24 @@ A source over a fixed list: options whose label contains the text, case-insensit
 (`query`) => [`Option`](#option)[]
 
 ## References
+
+### FormController
+
+Re-exports [FormController](auth/index.md#formcontroller)
+
+***
+
+### FormRenderer
+
+Re-exports [FormRenderer](auth/index.md#formrenderer)
+
+***
+
+### FormState
+
+Re-exports [FormState](auth/index.md#formstate)
+
+***
 
 ### JsonSchema
 

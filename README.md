@@ -9,7 +9,7 @@ config that draws the UI also produces tools and an `llms.txt` that agents can u
 
 | Trope | Import | What it is |
 |---|---|---|
-| [Auth](docs/auth.md) | `tropes/auth` | `<trope-auth>`: sign-in, sign-up and reset forms. You supply `onSubmit`. |
+| [Auth](docs/auth.md) | `tropes/auth` | `<trope-auth>`: sign-in, sign-up, reset and new-password screens, with optional provider buttons. You supply `onSubmit`. |
 | [Form](docs/form.md) | `tropes/form` | `<trope-form>`: accessible config-driven forms with an error summary and combobox, plus an agent tool. |
 | [List → detail](docs/list-detail.md) | `tropes/list-detail` | `<trope-list-detail>`: a searchable, filterable list whose rows open a detail view in the URL, plus agent tools. |
 | [Table](docs/table.md) | `tropes/table` | `<trope-table>`: sortable, searchable, paged table from the same collection config. |

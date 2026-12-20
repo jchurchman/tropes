@@ -242,3 +242,13 @@ The search/filter/sort function list-detail and table share will also be exporte
 `tropes/query`, so the same matching can run in a consumer's query function or on a server.
 When `items` is a function, it will receive the current query; a config switch says whether
 tropes filters the result or trusts it as already filtered. Lands with list-detail's edit mode.
+
+## 23. Auth is a preset of the form trope
+
+`authForm(config)` turns an auth config into a form config, and `<trope-auth>` draws it with the
+form trope's renderer. Auth therefore shares the form's validation, error summary (replacing
+auth's old "focus the first bad field"), messages and CSS hooks; its own renderer and core are
+gone. Added with the move: a `"new-password"` mode (the page a reset link opens) and optional
+provider buttons (`providers`, `onProvider`), per decision 20. The email field now uses
+`autocomplete="username"`, since it is the account name, so password managers pair it with the
+password.
