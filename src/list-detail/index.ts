@@ -1,6 +1,7 @@
 export {
   defineListDetail,
   resolveConfig,
+  type EditConfig,
   type FieldDef,
   type FieldType,
   type ListDetailConfig,

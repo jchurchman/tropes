@@ -1,5 +1,6 @@
 import { resolveConfig, type ListDetailConfig, type ResolvedConfig } from "./config";
-import { distinctValues, loadItems, queryItems } from "../shared/query";
+import type { SubmitResult } from "../form/config";
+import { createItemSource, distinctValues } from "../shared/query";
 
 export type { Query } from "../shared/query";
 
@@ -7,9 +8,14 @@ export type LoadStatus = "idle" | "loading" | "ready" | "error";
 
 export interface ListDetailState<Item> {
   status: LoadStatus;
+  /** What `items` last returned. */
   items: readonly Item[];
   query: { text: string; filters: Record<string, string> };
   selectedId: string | null;
+  /** The open item is being edited. */
+  editing: boolean;
+  /** A short message about the last action, e.g. "Saved.", for a status region. */
+  notice?: string;
 }
 
 export interface ListDetailController<Item> {
@@ -19,21 +25,33 @@ export interface ListDetailController<Item> {
   visible(): Item[];
   /** The open item, or undefined if none is open or the id matches nothing. */
   selected(): Item | undefined;
-  /** Distinct values of a field across all items, for filter dropdowns. */
+  /** Distinct values of a field, for filter dropdowns. With filtering "source", from the unfiltered list. */
   options(key: string): string[];
   idOf(item: Item): string;
   load(): Promise<void>;
   setText(text: string): void;
   setFilter(key: string, value: string): void;
   select(id: string | null): void;
+  /** Start editing the open item (needs config.edit). */
+  edit(): void;
+  stopEditing(): void;
+  /**
+   * Save the edit form's values through config.edit.onSave. Errors it returns are handed back for
+   * the form to show; otherwise editing ends and the list updates.
+   */
+  save(values: Record<string, unknown>): Promise<SubmitResult | void>;
   subscribe(listener: (state: ListDetailState<Item>) => void): () => void;
 }
+
+/** How long to wait after typing before asking a "source" items function again. */
+const SEARCH_DELAY = 250;
 
 export function createListDetailController<Item>(
   config: ListDetailConfig<Item>,
 ): ListDetailController<Item> {
   const resolved = resolveConfig(config);
   const idField = resolved.field(config.id);
+  const source = createItemSource(config, resolved);
   const listeners = new Set<(state: ListDetailState<Item>) => void>();
 
   let state: ListDetailState<Item> = {
@@ -41,8 +59,12 @@ export function createListDetailController<Item>(
     items: [],
     query: { text: "", filters: {} },
     selectedId: null,
+    editing: false,
   };
   let visibleCache: Item[] | undefined;
+  // With filtering "source", filter dropdowns offer the values from the unfiltered list.
+  let unfiltered: readonly Item[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   function update(patch: Partial<ListDetailState<Item>>) {
     state = { ...state, ...patch };
@@ -51,6 +73,27 @@ export function createListDetailController<Item>(
   }
 
   const idOf = (item: Item) => String(idField.read(item));
+  const selected = () =>
+    state.selectedId === null
+      ? undefined
+      : (state.items.find((item) => idOf(item) === state.selectedId) ??
+        unfiltered.find((item) => idOf(item) === state.selectedId));
+  const currentQuery = () => ({ ...state.query, sort: config.list.sort });
+
+  async function fetchNow() {
+    const query = currentQuery();
+    const items = await source.fetch(query);
+    if (!items) return; // a newer request is on its way
+    if (!query.text && !Object.values(query.filters).some(Boolean)) unfiltered = items;
+    update({ status: "ready", items });
+  }
+
+  function queryChanged(query: ListDetailState<Item>["query"], wait: number) {
+    update({ query });
+    if (!source.source) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => void fetchNow().catch(() => update({ status: "error" })), wait);
+  }
 
   return {
     resolved,
@@ -58,42 +101,63 @@ export function createListDetailController<Item>(
     idOf,
 
     visible() {
-      visibleCache ??= queryItems(config, resolved, state.items, {
-        ...state.query,
-        sort: config.list.sort,
-      });
+      visibleCache ??= source.apply(state.items, currentQuery());
       return visibleCache;
     },
 
-    selected() {
-      if (state.selectedId === null) return undefined;
-      return state.items.find((item) => idOf(item) === state.selectedId);
-    },
+    selected,
 
     options(key) {
-      return distinctValues(resolved.field(key), state.items);
+      return distinctValues(resolved.field(key), source.source ? unfiltered : state.items);
     },
 
     async load() {
       update({ status: "loading" });
       try {
-        update({ status: "ready", items: await loadItems(config) });
+        await fetchNow();
       } catch {
         update({ status: "error" });
       }
     },
 
     setText(text) {
-      update({ query: { ...state.query, text } });
+      queryChanged({ ...state.query, text }, SEARCH_DELAY);
     },
 
     setFilter(key, value) {
       resolved.field(key);
-      update({ query: { ...state.query, filters: { ...state.query.filters, [key]: value } } });
+      queryChanged({ ...state.query, filters: { ...state.query.filters, [key]: value } }, 0);
     },
 
     select(id) {
-      if (id !== state.selectedId) update({ selectedId: id });
+      if (id !== state.selectedId) update({ selectedId: id, editing: false, notice: undefined });
+    },
+
+    edit() {
+      if (config.edit && selected()) update({ editing: true, notice: undefined });
+    },
+
+    stopEditing() {
+      if (state.editing) update({ editing: false });
+    },
+
+    async save(values) {
+      const item = selected();
+      if (!item || !config.edit) return;
+      const result = await config.edit.onSave(item, values);
+      if (result && ("error" in result || "fieldErrors" in result) && (result.error || result.fieldErrors)) {
+        return result as SubmitResult;
+      }
+      const updated = result && "item" in result ? result.item : undefined;
+      if (updated !== undefined) {
+        const id = idOf(item);
+        const swap = (list: readonly Item[]) => list.map((i) => (idOf(i) === id ? updated : i));
+        unfiltered = swap(unfiltered);
+        update({ items: swap(state.items), editing: false, notice: resolved.labels.saved, selectedId: idOf(updated) });
+      } else {
+        update({ editing: false, notice: resolved.labels.saved });
+        await fetchNow().catch(() => update({ status: "error" }));
+      }
     },
 
     subscribe(listener) {

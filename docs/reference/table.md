@@ -138,7 +138,7 @@
 
 ###### Inherited from
 
-[`ResolvedCollection`](list-detail.md#resolvedcollection).[`fields`](list-detail.md#fields-2)
+[`ResolvedCollection`](list-detail.md#resolvedcollection).[`fields`](list-detail.md#fields-3)
 
 ##### labels
 
@@ -233,6 +233,18 @@ One or two sentences telling agents what this collection is.
 
 [`CollectionConfig`](list-detail.md#collectionconfig).[`fields`](list-detail.md#fields)
 
+##### filtering?
+
+> `optional` **filtering?**: `"source"` \| `"local"`
+
+Who searches, filters and sorts. "local" (default): tropes does, in the browser, on whatever
+`items` returns. "source": your `items` function already did, so tropes shows its results as
+they are and asks again whenever the query changes.
+
+###### Inherited from
+
+[`CollectionConfig`](list-detail.md#collectionconfig).[`filtering`](list-detail.md#filtering)
+
 ##### filters?
 
 > `optional` **filters?**: `string`[]
@@ -255,9 +267,10 @@ Key of the field holding each item's unique, URL-safe id.
 
 ##### items
 
-> **items**: readonly `Item`[] \| (() => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
+> **items**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
 
-The items, or a function that loads them. Tropes is UI only: you own the fetching.
+The items, or a function that returns them for a query ({ text, filters, sort }). Tropes is
+UI only: you own the fetching. See `filtering` for who applies the query.
 
 ###### Inherited from
 

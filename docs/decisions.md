@@ -238,10 +238,12 @@ sign-in provider buttons (decision 20).
 
 ## 22. Search and filtering: built in, and a standalone utility
 
-The search/filter/sort function list-detail and table share will also be exported on its own as
-`tropes/query`, so the same matching can run in a consumer's query function or on a server.
-When `items` is a function, it will receive the current query; a config switch says whether
-tropes filters the result or trusts it as already filtered. Lands with list-detail's edit mode.
+The search/filter/sort function list-detail and table share is also exported on its own as
+`tropes/query` (`searchItems`, `filterValues`), so the same matching can run in a consumer's
+query function or on a server. When `items` is a function it receives the current query, and
+`filtering: "local" | "source"` says whether tropes applies it or trusts the result as already
+filtered. In "source" mode a changed query is a new request (typing debounced), stale answers
+are ignored, and filter choices come from the unfiltered list. No paging at the source yet.
 
 ## 23. Auth is a preset of the form trope
 
@@ -252,3 +254,17 @@ gone. Added with the move: a `"new-password"` mode (the page a reset link opens)
 provider buttons (`providers`, `onProvider`), per decision 20. The email field now uses
 `autocomplete="username"`, since it is the account name, so password managers pair it with the
 password.
+
+## 24. Editing is a mode of list-detail's detail view
+
+`edit: { onSave, fields?, schema? }` adds an Edit button that swaps the detail's fields for a
+form-trope form prefilled with the item. tropes doesn't save: `onSave` returns errors (shown in
+the form), `{ item }` (shown at once), or nothing (tropes asks `items` again). Default fields come
+from the field types; the title is included and the id never is. Focus goes to the first field
+on open and back to the Edit button on cancel or save, with "Saved." announced. Edit mode stays
+out of the URL (no new routing).
+
+Found while building it: errors from `onSubmit` or a schema were cleared when the field lost
+focus, because blur re-ran only the built-in checks, and a failed submit moves focus to the
+error summary. Such errors now stay until that field's value changes. Errors for fields a form
+doesn't show are moved into the summary instead of dropped.

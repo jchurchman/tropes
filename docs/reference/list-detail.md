@@ -178,6 +178,14 @@ One or two sentences telling agents what this collection is.
 
 > **fields**: [`FieldDef`](#fielddef)\<`Item`\>[]
 
+##### filtering?
+
+> `optional` **filtering?**: `"source"` \| `"local"`
+
+Who searches, filters and sorts. "local" (default): tropes does, in the browser, on whatever
+`items` returns. "source": your `items` function already did, so tropes shows its results as
+they are and asks again whenever the query changes.
+
 ##### filters?
 
 > `optional` **filters?**: `string`[]
@@ -192,9 +200,10 @@ Key of the field holding each item's unique, URL-safe id.
 
 ##### items
 
-> **items**: readonly `Item`[] \| (() => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
+> **items**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
 
-The items, or a function that loads them. Tropes is UI only: you own the fetching.
+The items, or a function that returns them for a query ({ text, filters, sort }). Tropes is
+UI only: you own the fetching. See `filtering` for who applies the query.
 
 ##### name
 
@@ -215,6 +224,54 @@ What the items are called, e.g. { singular: "project" }. Plural defaults to sing
 > `optional` **search?**: `string`[]
 
 Fields the search box looks in. Omit for no search box.
+
+***
+
+### EditConfig
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+#### Properties
+
+##### fields?
+
+> `optional` **fields?**: ([`FieldSpec`](form.md#fieldspec) \| [`FieldGroup`](form.md#fieldgroup))[]
+
+The edit form's fields (the form trope's field specs; names match item fields). Default: the
+title, the body, then each detail field (never the id), by type: text, textarea for longtext, number, date, url for
+url and image, checkbox for boolean, and comma-separated text for tags.
+
+##### onSave
+
+> **onSave**: (`item`, `values`) => `void` \| [`SubmitResult`](form.md#submitresult) \| \{ `item`: `Item`; \} \| `Promise`\<`void` \| [`SubmitResult`](form.md#submitresult) \| \{ `item`: `Item`; \}\>
+
+Save the changes: tropes doesn't. Return errors to show them in the form; return
+`{ item }` with the updated item to show it at once; return nothing and tropes asks
+`items` again.
+
+###### Parameters
+
+###### item
+
+`Item`
+
+###### values
+
+[`Values`](form.md#values-1)
+
+###### Returns
+
+`void` \| [`SubmitResult`](form.md#submitresult) \| \{ `item`: `Item`; \} \| `Promise`\<`void` \| [`SubmitResult`](form.md#submitresult) \| \{ `item`: `Item`; \}\>
+
+##### schema?
+
+> `optional` **schema?**: [`StandardSchemaV1`](auth/index.md#standardschemav1)\<`unknown`, `unknown`\>
+
+Extra validation over the form's values.
 
 ***
 
@@ -333,6 +390,12 @@ e.g. an article's body. It's left out of the default `fields`.
 
 Fields shown in the detail view, in order. Default: every field except the title and body.
 
+##### edit?
+
+> `optional` **edit?**: [`EditConfig`](#editconfig)\<`Item`\>
+
+Adds an Edit button to the detail view that swaps the fields for a form.
+
 ##### fields
 
 > **fields**: [`FieldDef`](#fielddef)\<`Item`\>[]
@@ -340,6 +403,18 @@ Fields shown in the detail view, in order. Default: every field except the title
 ###### Inherited from
 
 [`CollectionConfig`](#collectionconfig).[`fields`](#fields)
+
+##### filtering?
+
+> `optional` **filtering?**: `"source"` \| `"local"`
+
+Who searches, filters and sorts. "local" (default): tropes does, in the browser, on whatever
+`items` returns. "source": your `items` function already did, so tropes shows its results as
+they are and asks again whenever the query changes.
+
+###### Inherited from
+
+[`CollectionConfig`](#collectionconfig).[`filtering`](#filtering)
 
 ##### filters?
 
@@ -363,9 +438,10 @@ Key of the field holding each item's unique, URL-safe id.
 
 ##### items
 
-> **items**: readonly `Item`[] \| (() => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
+> **items**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
 
-The items, or a function that loads them. Tropes is UI only: you own the fetching.
+The items, or a function that returns them for a query ({ text, filters, sort }). Tropes is
+UI only: you own the fetching. See `filtering` for who applies the query.
 
 ###### Inherited from
 
@@ -462,6 +538,16 @@ Fields the search box looks in. Omit for no search box.
 
 #### Methods
 
+##### edit()
+
+> **edit**(): `void`
+
+Start editing the open item (needs config.edit).
+
+###### Returns
+
+`void`
+
 ##### getState()
 
 > **getState**(): [`ListDetailState`](#listdetailstate)\<`Item`\>
@@ -496,7 +582,7 @@ Fields the search box looks in. Omit for no search box.
 
 > **options**(`key`): `string`[]
 
-Distinct values of a field across all items, for filter dropdowns.
+Distinct values of a field, for filter dropdowns. With filtering "source", from the unfiltered list.
 
 ###### Parameters
 
@@ -507,6 +593,23 @@ Distinct values of a field across all items, for filter dropdowns.
 ###### Returns
 
 `string`[]
+
+##### save()
+
+> **save**(`values`): `Promise`\<`void` \| [`SubmitResult`](form.md#submitresult)\>
+
+Save the edit form's values through config.edit.onSave. Errors it returns are handed back for
+the form to show; otherwise editing ends and the list updates.
+
+###### Parameters
+
+###### values
+
+`Record`\<`string`, `unknown`\>
+
+###### Returns
+
+`Promise`\<`void` \| [`SubmitResult`](form.md#submitresult)\>
 
 ##### select()
 
@@ -559,6 +662,14 @@ The open item, or undefined if none is open or the id matches nothing.
 ###### text
 
 `string`
+
+###### Returns
+
+`void`
+
+##### stopEditing()
+
+> **stopEditing**(): `void`
 
 ###### Returns
 
@@ -624,6 +735,10 @@ Items after search, filters and sort.
 
 `string`
 
+##### edit
+
+> **edit**: `string`
+
 ##### empty
 
 > **empty**: `string`
@@ -639,6 +754,14 @@ Items after search, filters and sort.
 ##### notFound
 
 > **notFound**: `string`
+
+##### save
+
+> **save**: `string`
+
+##### saved
+
+> **saved**: `string`
 
 ##### search
 
@@ -694,9 +817,23 @@ same shape.
 
 #### Properties
 
+##### editing
+
+> **editing**: `boolean`
+
+The open item is being edited.
+
 ##### items
 
 > **items**: readonly `Item`[]
+
+What `items` last returned.
+
+##### notice?
+
+> `optional` **notice?**: `string`
+
+A short message about the last action, e.g. "Saved.", for a status region.
 
 ##### query
 
@@ -841,7 +978,7 @@ Look up a field by key; throws a clear error for unknown keys.
 
 ###### Inherited from
 
-[`ResolvedCollection`](#resolvedcollection).[`fields`](#fields-2)
+[`ResolvedCollection`](#resolvedcollection).[`fields`](#fields-3)
 
 ##### labels
 

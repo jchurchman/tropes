@@ -14,6 +14,7 @@ export default defineConfig({
         "shell/index": "../src/shell/index.ts",
         "dialog/index": "../src/dialog/index.ts",
         "form/index": "../src/form/index.ts",
+        "query/index": "../src/query/index.ts",
       },
       formats: ["es"],
     },
