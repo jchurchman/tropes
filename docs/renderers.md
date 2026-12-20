@@ -28,6 +28,7 @@ controller, calls the controller's methods, and redraws when the controller noti
 |---|---|---|---|
 | form | `FormRenderer` | `(host, controller)` | `unmount()` |
 | auth | `FormRenderer` (auth is a form preset) | `(host, controller)` | `unmount()` |
+| wizard | `WizardRenderer` | `(host, wizard)` | `unmount()` |
 | list-detail | `ListDetailRenderer` | `(host, controller, nav)` | `unmount()` |
 | table | `TableRenderer` | `(host, controller)` | `unmount()` |
 | shell | `ShellRenderer` | `(host, config, content)` | `{ refresh(), unmount() }` |

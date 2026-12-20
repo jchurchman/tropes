@@ -15,3 +15,4 @@
 - [table](table.md)
 - [tabs](tabs.md)
 - [toast](toast.md)
+- [wizard](wizard.md)
