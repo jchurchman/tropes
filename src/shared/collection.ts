@@ -1,3 +1,5 @@
+import type { Query } from "./query";
+
 export type FieldType =
   | "text"
   | "longtext"
@@ -34,8 +36,17 @@ export interface CollectionConfig<Item = Record<string, unknown>> {
   name: { singular: string; plural?: string };
   /** One or two sentences telling agents what this collection is. */
   description?: string;
-  /** The items, or a function that loads them. Tropes is UI only: you own the fetching. */
-  items: readonly Item[] | (() => readonly Item[] | Promise<readonly Item[]>);
+  /**
+   * The items, or a function that returns them for a query ({ text, filters, sort }). Tropes is
+   * UI only: you own the fetching. See `filtering` for who applies the query.
+   */
+  items: readonly Item[] | ((query: Query) => readonly Item[] | Promise<readonly Item[]>);
+  /**
+   * Who searches, filters and sorts. "local" (default): tropes does, in the browser, on whatever
+   * `items` returns. "source": your `items` function already did, so tropes shows its results as
+   * they are and asks again whenever the query changes.
+   */
+  filtering?: "local" | "source";
   /** Key of the field holding each item's unique, URL-safe id. */
   id: string;
   fields: FieldDef<Item>[];

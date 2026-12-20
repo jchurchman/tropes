@@ -70,6 +70,29 @@ export function distinctValues<Item>(field: ResolvedField<Item>, items: readonly
   return [...values].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
-export async function loadItems<Item>(config: CollectionConfig<Item>): Promise<readonly Item[]> {
-  return typeof config.items === "function" ? await config.items() : config.items;
+export async function loadItems<Item>(config: CollectionConfig<Item>, query: Query = {}): Promise<readonly Item[]> {
+  return typeof config.items === "function" ? await config.items(query) : config.items;
+}
+
+/**
+ * Asks `items` for a query and applies it the way the config says: filtered here for "local",
+ * as returned for "source". Ignores answers that arrive after a newer request.
+ */
+export function createItemSource<Item>(config: CollectionConfig<Item>, resolved: ResolvedCollection<Item>) {
+  const source = config.filtering === "source";
+  let request = 0;
+  return {
+    /** True when the items function does the searching, so a new query means a new request. */
+    source,
+    /** Resolves undefined if a newer fetch started meanwhile. */
+    async fetch(query: Query): Promise<readonly Item[] | undefined> {
+      const mine = ++request;
+      const items = await loadItems(config, query);
+      return mine === request ? items : undefined;
+    },
+    /** The rows to show for a query, given what fetch returned. */
+    apply(items: readonly Item[], query: Query): Item[] {
+      return source ? [...items] : queryItems(config, resolved, items, query);
+    },
+  };
 }

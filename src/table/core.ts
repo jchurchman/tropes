@@ -1,4 +1,4 @@
-import { distinctValues, loadItems, queryItems, type Sort } from "../shared/query";
+import { createItemSource, distinctValues, type Sort } from "../shared/query";
 import { resolveTable, type ResolvedTable, type TableConfig } from "./config";
 
 export type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -36,6 +36,9 @@ export function createTableController<Item>(config: TableConfig<Item>): TableCon
   const resolved = resolveTable(config);
   const idField = resolved.field(config.id);
   const listeners = new Set<(state: TableState<Item>) => void>();
+  const source = createItemSource(config, resolved);
+  let unfiltered: readonly Item[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   let state: TableState<Item> = {
     status: "idle",
@@ -53,12 +56,23 @@ export function createTableController<Item>(config: TableConfig<Item>): TableCon
     for (const listener of listeners) listener(state);
   }
 
-  const rows = () =>
-    (rowsCache ??= queryItems(config, resolved, state.items, {
-      text: state.text,
-      filters: state.filters,
-      sort: state.sort,
-    }));
+  const query = () => ({ text: state.text, filters: state.filters, sort: state.sort });
+  const rows = () => (rowsCache ??= source.apply(state.items, query()));
+
+  async function fetchNow() {
+    const q = query();
+    const items = await source.fetch(q);
+    if (!items) return;
+    if (!q.text && !Object.values(q.filters).some(Boolean)) unfiltered = items;
+    update({ status: "ready", items });
+  }
+
+  /** With filtering "source", a changed query is a new request (typing waits a moment first). */
+  function refetch(wait: number) {
+    if (!source.source) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => void fetchNow().catch(() => update({ status: "error" })), wait);
+  }
   const pageCount = () =>
     config.pageSize ? Math.max(1, Math.ceil(rows().length / config.pageSize)) : 1;
 
@@ -75,28 +89,33 @@ export function createTableController<Item>(config: TableConfig<Item>): TableCon
       return rows().slice(start, start + config.pageSize);
     },
 
-    options: (key) => distinctValues(resolved.field(key), state.items),
+    options: (key) => distinctValues(resolved.field(key), source.source ? unfiltered : state.items),
 
     async load() {
       update({ status: "loading" });
       try {
-        update({ status: "ready", items: await loadItems(config) });
+        await fetchNow();
       } catch {
         update({ status: "error" });
       }
     },
 
     // Narrowing or reordering the rows sends you back to page 1.
-    setText: (text) => update({ text, page: 1 }),
+    setText(text) {
+      update({ text, page: 1 });
+      refetch(250);
+    },
     setFilter(key, value) {
       resolved.field(key);
       update({ filters: { ...state.filters, [key]: value }, page: 1 });
+      refetch(0);
     },
     toggleSort(key) {
       if (!resolved.sortable.has(key)) return;
       const direction =
         state.sort?.key === key && (state.sort.direction ?? "asc") === "asc" ? "desc" : "asc";
       update({ sort: { key, direction }, page: 1 });
+      refetch(0);
     },
     setPage(page) {
       update({ page: Math.min(Math.max(1, Math.round(page)), pageCount()) });

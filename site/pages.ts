@@ -16,7 +16,7 @@ export interface Page {
 }
 
 const tropes = ["auth", "form", "list-detail", "table", "shell", "dialog"];
-const guides = ["renderers", "decisions", "prior-art", "refine"];
+const guides = ["query", "renderers", "decisions", "prior-art", "refine"];
 const sections: Section[] = ["Start", "Tropes", "Guides", "Reference"];
 
 export function slugForPath(path: string): string {

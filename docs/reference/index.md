@@ -10,5 +10,6 @@
 - [dialog](dialog.md)
 - [form](form.md)
 - [list-detail](list-detail.md)
+- [query](query.md)
 - [shell](shell.md)
 - [table](table.md)

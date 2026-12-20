@@ -43,7 +43,8 @@ The base of the config is a *collection*, shared with [table](table.md) and the 
 |---|---|
 | `name` | `{ singular, plural? }`. Plural defaults to singular + "s". Used in labels and tool names. |
 | `description` | A sentence or two for agents. |
-| `items` | An array, or a function returning one (sync or async). You own the fetching. |
+| `items` | An array, or a function that gets the query (`{ text, filters, sort }`) and returns one (sync or async). You own the fetching. |
+| `filtering` | Who applies the query: `"local"` (default, tropes does, in the browser) or `"source"` (your `items` function did). See [Searching at the source](#searching-at-the-source). |
 | `id` | The field holding each item's unique, URL-safe id. |
 | `fields` | `{ key, label?, type?, value?, render?, description? }` per field. See below. |
 | `search` | Fields the search box looks in. Omit for no search box. |
@@ -68,7 +69,30 @@ describes it to agents. What `render` returns is inserted as-is, so only return 
 in title case. Referring to a key that isn't a field throws at setup, naming the key.
 
 Search is case-insensitive and matches anywhere in the text. Filters match exact values; for
-`tags`, an item matches if any tag does.
+`tags`, an item matches if any tag does. The same function is exported on its own as
+[`tropes/query`](query.md).
+
+### Searching at the source
+
+When the list is too big to load whole, or lives behind an API that searches better than the
+browser can, set `filtering: "source"`. Your `items` function then receives the query and returns
+exactly the items to show:
+
+```ts
+defineListDetail({
+  // …
+  filtering: "source",
+  items: ({ text, filters, sort }) =>
+    fetch(`/api/projects?q=${encodeURIComponent(text ?? "")}&status=${filters?.status ?? ""}`).then((r) => r.json()),
+});
+```
+
+- tropes asks again whenever the query changes: right away for a filter, 250ms after typing
+  stops for search. An answer that arrives after a newer request is ignored.
+- It shows the results as they are, without searching, filtering or sorting them again.
+- Filter dropdowns offer the values from the unfiltered list (the answer to an empty query), so
+  they don't shrink as you filter.
+- An empty query means "everything". There's no paging at the source yet.
 
 ## List and detail options
 
@@ -81,7 +105,37 @@ Search is case-insensitive and matches anywhere in the text. Filters match exact
 | `detail.fields` | Fields in the detail view, in order. Default: all except the title, id and body. |
 | `routing` | `"query"` (default, `?project=slug`), `"hash"` (`#project=slug`) or `"none"`. |
 | `param` | URL parameter name. Default: the singular name. |
+| `edit` | Adds editing to the detail view. See [Editing](#editing). |
 | `labels` | Override any text, including the count ("5 projects"). |
+
+## Editing
+
+Give the config `edit: { onSave }` and the detail view gets an "Edit project" button. It swaps
+the fields for a [form](form.md) prefilled with the item. tropes still stores nothing: saving
+calls your `onSave(item, values)`.
+
+```ts
+edit: {
+  onSave: async (project, values) => {
+    const res = await fetch(`/api/projects/${project.slug}`, { method: "PATCH", body: JSON.stringify(values) });
+    if (res.status === 409) return { fieldErrors: { name: "That name is taken." } };
+    return { item: await res.json() }; // show the saved version at once
+  },
+},
+```
+
+- **What `onSave` returns:** errors (`{ error, fieldErrors }`) keep the form open and show them
+  in its error summary; `{ item }` replaces the item on screen; nothing makes tropes ask `items`
+  again. Throwing shows a generic message.
+- **Fields:** by default the title, the body, then each detail field, never the id, picked by
+  type: text, textarea for `longtext`, number, date, url for `url` and `image`, checkbox for
+  `boolean`, and comma-separated text for `tags` (turned back into an array before `onSave`).
+  For anything more (required fields, selects, hints), pass `edit.fields` as form field specs,
+  and `edit.schema` for extra validation.
+- **Keyboard and focus:** opening the form moves focus to its first field; Cancel or a
+  successful save moves it back to the Edit button, and "Saved." is announced from a status
+  region. Choosing another item leaves edit mode.
+- Edit mode isn't in the URL; reloading shows the item, not the form.
 
 ## Events
 
@@ -101,6 +155,8 @@ Search is case-insensitive and matches anywhere in the text. Filters match exact
 | `.trope-ld__list-view`, `.trope-ld__detail` | the two views; the hidden one has `hidden` |
 | `.trope-ld__back`, `.trope-ld__heading` | back link, detail heading |
 | `.trope-ld__body` | the `detail.body` field's content |
+| `.trope-ld__edit`, `.trope-ld__edit-form` | the Edit button, and the form's container (the form inside has the [form's hooks](form.md#styling-hooks)) |
+| `.trope-ld__notice` | the status line that says "Saved." |
 | `.trope-ld__fields`, `.trope-ld__field--{type}` | the `<dl>` and each field group (`data-field`) |
 | `.trope-value__tags`, `.trope-value__longtext` | shared value rendering |
 

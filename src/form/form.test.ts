@@ -83,6 +83,18 @@ describe("form core", () => {
     expect(c.getState().errors.ship).toBe("Choose ship from the list.");
   });
 
+  it("keeps onSubmit's errors through a blur, and drops them when the value changes", async () => {
+    const c = createFormController(contact(() => ({ fieldErrors: { email: "Already registered." } })));
+    for (const [k, v] of Object.entries({ fullName: "A", email: "a@b.co", topic: "Bug", agree: true })) c.setValue(k, v);
+    await c.submit();
+    c.touch("email"); // focus moving to the error summary blurs the field
+    expect(c.getState().errors.email).toBe("Already registered.");
+    c.setValue("fullName", "B"); // another field changing doesn't clear it
+    expect(c.getState().errors.email).toBe("Already registered.");
+    c.setValue("email", "c@d.co");
+    expect(c.getState().errors.email).toBeUndefined();
+  });
+
   it("shows onSubmit's errors and counts failed submits", async () => {
     const c = createFormController(contact(() => ({ error: "Try later.", fieldErrors: { email: "Unknown address." } })));
     for (const [k, v] of Object.entries({ fullName: "A", email: "a@b.co", topic: "Bug", agree: true })) c.setValue(k, v);

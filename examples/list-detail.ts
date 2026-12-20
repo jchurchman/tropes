@@ -6,7 +6,17 @@ import {
 import { projectsConfig } from "./projects";
 
 defineListDetailElement();
-document.querySelector<TropeListDetailElement>("#projects")!.config = projectsConfig;
+document.querySelector<TropeListDetailElement>("#projects")!.config = {
+  ...projectsConfig,
+  // tropes doesn't store anything: onSave is where you'd call your API. Here it edits the array.
+  edit: {
+    onSave: async (project, values) => {
+      await new Promise((r) => setTimeout(r, 300));
+      if (String(values.name).trim().toLowerCase() === "taken") return { fieldErrors: { name: "That name is taken." } };
+      return { item: { ...project, ...values } as typeof project };
+    },
+  },
+};
 
 // The agent surface, shown on the page. In a real app you'd serve these from an MCP server or
 // an API route instead.

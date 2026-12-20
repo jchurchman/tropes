@@ -101,6 +101,9 @@ export function createFormController(config: FormConfig): FormController {
     Object.fromEntries(fields.map(({ spec }) => [spec.name, config.initialValues?.[spec.name] ?? emptyValue(spec)]));
 
   let state: FormState = { values: initial(), errors: {}, status: "idle", failedSubmits: 0 };
+  // Errors from the schema or onSubmit (say, "That name is taken") can't be re-checked here, so
+  // they stay until that field's value changes, not just until it loses focus.
+  let external = new Set<string>();
 
   function update(patch: Partial<FormState>) {
     state = { ...state, ...patch };
@@ -180,8 +183,13 @@ export function createFormController(config: FormConfig): FormController {
       // Re-check any field that's already showing an error (this one, or one that depends on
       // it, like a confirm field), so errors clear the moment they're fixed.
       let errors = state.errors;
+      if (external.has(name) && value !== state.values[name]) {
+        external.delete(name);
+        errors = { ...errors };
+        delete errors[name];
+      }
       for (const field of fields) {
-        if (errors[field.spec.name] === undefined) continue;
+        if (errors[field.spec.name] === undefined || external.has(field.spec.name)) continue;
         errors = { ...errors };
         const error = isVisible(field, values) ? check(field, values) : undefined;
         if (error) errors[field.spec.name] = error;
@@ -192,7 +200,7 @@ export function createFormController(config: FormConfig): FormController {
 
     touch(name) {
       const field = fields.find((f) => f.spec.name === name);
-      if (!field || !isVisible(field)) return;
+      if (!field || !isVisible(field) || external.has(name)) return;
       update({ errors: withError(name, check(field, state.values)) });
     },
 
@@ -217,6 +225,7 @@ export function createFormController(config: FormConfig): FormController {
         update({ formError: undefined, ...patch, status: "error", failedSubmits: state.failedSubmits + 1 });
         return false;
       };
+      external = new Set();
       if (Object.keys(errors).length) return fail({ errors });
 
       const out = output(values);
@@ -232,6 +241,7 @@ export function createFormController(config: FormConfig): FormController {
             if (fields.some((f) => f.spec.name === key)) schemaErrors[key] ??= issue.message;
             else formError ??= issue.message;
           }
+          external = new Set(Object.keys(schemaErrors));
           return fail({ errors: schemaErrors, formError });
         }
       }
@@ -239,7 +249,16 @@ export function createFormController(config: FormConfig): FormController {
       try {
         const result = await config.onSubmit(out);
         if (result && (result.error || (result.fieldErrors && Object.keys(result.fieldErrors).length))) {
-          return fail({ errors: result.fieldErrors ?? {}, formError: result.error });
+          // An error for a field this form doesn't show still has to reach the person.
+          const errors: Record<string, string> = {};
+          const stray: string[] = [];
+          for (const [name, message] of Object.entries(result.fieldErrors ?? {})) {
+            if (fields.some((f) => f.spec.name === name && isVisible(f, values))) errors[name] = message;
+            else stray.push(message);
+          }
+          const formError = [result.error, ...stray].filter(Boolean).join(" ") || undefined;
+          external = new Set(Object.keys(errors));
+          return fail({ errors, formError });
         }
         update({ status: "success" });
         return true;
@@ -249,6 +268,7 @@ export function createFormController(config: FormConfig): FormController {
     },
 
     reset() {
+      external = new Set();
       update({ values: initial(), errors: {}, formError: undefined, status: "idle" });
     },
 

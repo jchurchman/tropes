@@ -1,6 +1,9 @@
 import { el } from "../shared/dom";
 import { renderControls } from "../shared/controls";
+import { createFormController } from "../form/core";
+import { htmlRenderer as formRenderer } from "../form/html-renderer";
 import { renderValue } from "../shared/render-value";
+import { editForm } from "./edit";
 import type { ListDetailController } from "./core";
 import type { ListDetailRenderer, Navigation } from "./renderer";
 
@@ -54,7 +57,10 @@ export const htmlRenderer: ListDetailRenderer = {
       }
     });
     const detailBody = el("div", { className: "trope-ld__detail-body" });
-    detail.append(el("p", {}, back), detailBody);
+    const notice = el("p", { className: "trope-ld__notice" });
+    notice.setAttribute("role", "status");
+    detail.append(el("p", {}, back), notice, detailBody);
+    let unmountForm: (() => void) | undefined;
 
     root.append(listView, detail);
 
@@ -85,7 +91,9 @@ export const htmlRenderer: ListDetailRenderer = {
       return el("li", {}, link);
     }
 
-    function renderDetail(item: Item | undefined) {
+    function renderDetail(item: Item | undefined, editing: boolean) {
+      unmountForm?.();
+      unmountForm = undefined;
       if (!item) {
         detailBody.replaceChildren(el("p", { className: "trope-ld__status" }, labels.notFound));
         return;
@@ -93,6 +101,22 @@ export const htmlRenderer: ListDetailRenderer = {
       const title = String(resolved.field(list.title).read(item) ?? controller.idOf(item));
       const heading = el("h2", { className: "trope-ld__heading", tabIndex: -1 }, title);
       const parts: Node[] = [heading];
+
+      if (editing) {
+        const formHost = el("div", { className: "trope-ld__edit-form" });
+        const form = createFormController(
+          editForm(resolved, item, (values) => controller.save(values), controller.stopEditing),
+        );
+        unmountForm = formRenderer.mount(formHost, form);
+        detailBody.replaceChildren(heading, formHost);
+        return;
+      }
+
+      if (config.edit) {
+        const edit = el("button", { type: "button", className: "trope-ld__edit" }, labels.edit);
+        edit.addEventListener("click", controller.edit);
+        parts.push(el("p", {}, edit));
+      }
       const bodyKey = config.detail?.body;
       if (bodyKey) {
         const body = renderValue(resolved.field(bodyKey), item, title);
@@ -113,6 +137,8 @@ export const htmlRenderer: ListDetailRenderer = {
 
     let lastStatus = controller.getState().status;
     let lastSelected = controller.getState().selectedId;
+    let lastEditing = false;
+    let lastItems: readonly Item[] | undefined;
     let firstSync = true;
 
     function sync() {
@@ -131,8 +157,23 @@ export const htmlRenderer: ListDetailRenderer = {
         rows.replaceChildren(...visible.map(renderRow));
       }
 
-      if (open && state.status === "ready") renderDetail(controller.selected());
+      // Rebuild the detail only when what it shows changes, so an open edit form survives other
+      // updates (and keeps what's been typed).
+      const detailChanged =
+        state.selectedId !== lastSelected || state.editing !== lastEditing || state.items !== lastItems;
+      if (open && state.status === "ready" && (detailChanged || firstSync)) {
+        renderDetail(controller.selected(), state.editing);
+      }
+      notice.textContent = state.notice ?? "";
       root.setAttribute("aria-busy", String(state.status === "loading"));
+
+      // Into the edit form's first field; back to the Edit button when editing ends.
+      if (!firstSync && state.selectedId === lastSelected && state.editing !== lastEditing) {
+        const target = state.editing
+          ? detailBody.querySelector<HTMLElement>(".trope-form input, .trope-form textarea, .trope-form select")
+          : detailBody.querySelector<HTMLElement>(".trope-ld__edit");
+        target?.focus();
+      }
 
       // Move focus only on user navigation, not on first paint or a background load.
       if (!firstSync && state.selectedId !== lastSelected && state.status === "ready") {
@@ -143,6 +184,8 @@ export const htmlRenderer: ListDetailRenderer = {
       }
       lastStatus = state.status;
       lastSelected = state.selectedId;
+      lastEditing = state.editing;
+      lastItems = state.items;
       firstSync = false;
     }
 
@@ -152,6 +195,7 @@ export const htmlRenderer: ListDetailRenderer = {
     host.append(root);
 
     return () => {
+      unmountForm?.();
       unsubscribe();
       root.remove();
     };

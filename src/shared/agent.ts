@@ -126,7 +126,8 @@ export function collectionAgentTools<Item>(
     itemSchema: describe(allKeys),
 
     async call(name, args) {
-      const items = await loadItems(config);
+      // With filtering "source", the items function answers the query itself.
+      const source = config.filtering === "source";
 
       if (name === listName) {
         const filters: Record<string, string> = {};
@@ -136,18 +137,21 @@ export function collectionAgentTools<Item>(
         const text = typeof args.query === "string" ? args.query : "";
         const limit = Math.min(Math.max(Number(args.limit ?? 20) || 20, 1), 100);
         const offset = Math.max(Number(args.offset ?? 0) || 0, 0);
-        const matches = queryItems(config, resolved, items, { text, filters });
+        const items = await loadItems(config, { text, filters });
+        const matches = source ? [...items] : queryItems(config, resolved, items, { text, filters });
+        const all = source && (text || Object.keys(filters).length) ? await loadItems(config) : items;
         return {
           total: matches.length,
           offset,
           items: matches.slice(offset, offset + limit).map((item) => project(item, summaryKeys)),
           facets: Object.fromEntries(
-            (config.filters ?? []).map((key) => [key, distinctValues(resolved.field(key), items)]),
+            (config.filters ?? []).map((key) => [key, distinctValues(resolved.field(key), all)]),
           ),
         };
       }
 
       if (name === getName) {
+        const items = await loadItems(config);
         const idField = resolved.field(config.id);
         const item = items.find((i) => String(idField.read(i)) === String(args.id));
         if (!item) return { error: `No ${singular} with id "${String(args.id)}".` };

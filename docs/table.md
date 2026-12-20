@@ -30,7 +30,7 @@ document.querySelector("trope-table").config = defineTable({
 ## Options
 
 Everything from the [collection](list-detail.md#the-collection) (`name`, `items`, `id`,
-`fields`, `search`, `filters`, `description`), plus:
+`fields`, `search`, `filters`, `filtering`, `description`), plus:
 
 | Option | |
 |---|---|
@@ -44,6 +44,10 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 
 Sorting a column sorts ascending; sorting it again flips the direction. Searching, filtering or
 re-sorting returns to page 1.
+
+With `filtering: "source"` ([how it works](list-detail.md#searching-at-the-source)), your `items`
+function also gets the sort, and a click on a column header asks it again. Paging stays in the
+browser, over the rows it returned.
 
 ## Styling hooks
 
