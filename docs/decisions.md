@@ -154,3 +154,19 @@ carry the table's columns.
 
 Not in v1: column resizing/reordering, row selection, inline editing, sticky headers (CSS),
 virtualized rendering, sort/page in the URL.
+
+## 17. Header, footer and sidebar are one trope: the shell
+
+`<header>`, `<footer>`, `<aside>` and `<nav>` already exist, so a trope per tag would add
+nothing. What does repeat on every site is the wiring between them, all driven by the same
+list of links: a skip link to `<main>`, brand + primary nav with a small-screen menu button
+(`aria-expanded`, `aria-controls`, Escape closes and returns focus), an optional sidebar of
+grouped section links (native `<details>`), footer link groups (defaulting to the primary
+nav), three distinctly labelled `<nav>`s, and `aria-current="page"` on every link to the
+current page. `<trope-shell>` wraps the content you put inside it in `<main>` and draws the
+rest around it; layout and the breakpoint stay in your CSS (`data-menu="open"` on the header).
+
+Agent surface: `llmsTxt(config, baseUrl)` turns the same nav into an
+[llms.txt](https://llmstxt.org) file for the site.
+
+Not in v1: dropdown submenus, sticky/hiding headers (CSS), theme/dark-mode toggles.

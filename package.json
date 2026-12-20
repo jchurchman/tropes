@@ -16,6 +16,10 @@
     "./table": {
       "types": "./dist/table/index.d.ts",
       "import": "./dist/table/index.js"
+    },
+    "./shell": {
+      "types": "./dist/shell/index.d.ts",
+      "import": "./dist/shell/index.js"
     }
   },
   "files": [

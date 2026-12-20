@@ -1,0 +1,112 @@
+import { el } from "../shared/dom";
+import { footerGroups, resolveLabels, samePath, type NavLink, type ShellConfig } from "./config";
+
+export interface ShellRenderer {
+  /**
+   * Draw the page chrome around `content` (the nodes the page put inside the element), which
+   * ends up in <main>. Returns { refresh, unmount }: refresh re-marks the current page,
+   * unmount removes the chrome and hands `content` back to the host.
+   */
+  mount(host: HTMLElement, config: ShellConfig, content: Node[]): { refresh(): void; unmount(): void };
+}
+
+let instanceCount = 0;
+
+/**
+ * Skip link, <header> with brand and primary <nav> (plus a menu button for small screens),
+ * optional <aside> with grouped section nav, <main>, and a <footer> with link groups. The
+ * current page gets aria-current="page". Layout and the small-screen breakpoint are left to
+ * CSS: the header carries data-menu="open" while the menu is expanded.
+ */
+export const htmlRenderer: ShellRenderer = {
+  mount(host, config, content) {
+    const id = `trope-shell-${++instanceCount}`;
+    const labels = resolveLabels(config);
+    const isCurrent = config.isCurrent ?? ((href: string) => samePath(href));
+    const links: [HTMLAnchorElement, string][] = [];
+
+    const link = ({ label, href }: NavLink) => {
+      const a = el("a", { href }, label);
+      links.push([a, href]);
+      return a;
+    };
+    const list = (items: NavLink[], props: Partial<HTMLUListElement> = {}) =>
+      el("ul", props, ...items.map((item) => el("li", {}, link(item))));
+
+    const main = el("main", { id: `${id}-main`, className: "trope-shell__main", tabIndex: -1 }, ...content);
+    const skip = el("a", { className: "trope-shell__skip", href: `#${main.id}` }, labels.skip);
+
+    // --- header ---
+    const brand = el("a", { className: "trope-shell__brand", href: config.brand.href });
+    if (config.brand.logo) brand.append(el("img", { src: config.brand.logo, alt: "" }));
+    brand.append(config.brand.label);
+
+    const navList = list(config.nav, { id: `${id}-nav`, className: "trope-shell__nav-list" });
+    const menu = el("button", { type: "button", className: "trope-shell__menu" }, labels.menu);
+    menu.setAttribute("aria-expanded", "false");
+    menu.setAttribute("aria-controls", navList.id);
+    const primary = el("nav", { className: "trope-shell__nav" }, menu, navList);
+    primary.setAttribute("aria-label", labels.primaryNav);
+    const header = el("header", { className: "trope-shell__header" }, brand, primary);
+
+    const setMenu = (open: boolean) => {
+      menu.setAttribute("aria-expanded", String(open));
+      if (open) header.dataset.menu = "open";
+      else delete header.dataset.menu;
+    };
+    menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+    primary.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+        setMenu(false);
+        menu.focus();
+      }
+    });
+    navList.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a")) setMenu(false);
+    });
+
+    // --- body: optional sidebar + main ---
+    const body = el("div", { className: "trope-shell__body" });
+    if (config.sidebar?.length) {
+      const sections = el("nav", { className: "trope-shell__sections" });
+      sections.setAttribute("aria-label", labels.sectionNav);
+      for (const group of config.sidebar) {
+        sections.append(
+          el("details", { open: true }, el("summary", {}, group.label), list(group.links)),
+        );
+      }
+      body.append(el("aside", { className: "trope-shell__sidebar" }, sections));
+    }
+    body.append(main);
+
+    // --- footer ---
+    const footerNav = el("nav", { className: "trope-shell__footer-nav" });
+    footerNav.setAttribute("aria-label", labels.footerNav);
+    for (const group of footerGroups(config)) {
+      footerNav.append(el("section", {}, el("h2", {}, group.label), list(group.links)));
+    }
+    const footer = el("footer", { className: "trope-shell__footer" }, footerNav);
+    if (config.footer?.note) footer.append(el("p", { className: "trope-shell__note" }, config.footer.note));
+
+    const root = el("div", { className: "trope-shell" }, skip, header, body, footer);
+    if (config.sidebar?.length) root.dataset.sidebar = "";
+
+    function refresh() {
+      for (const [a, href] of links) {
+        if (isCurrent(href)) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      }
+    }
+
+    refresh();
+    host.append(root);
+
+    return {
+      refresh,
+      unmount() {
+        host.append(...main.childNodes);
+        root.remove();
+      },
+    };
+  },
+};

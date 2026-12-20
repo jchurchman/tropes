@@ -11,6 +11,7 @@ export default defineConfig({
         "auth/index": "../src/auth/index.ts",
         "list-detail/index": "../src/list-detail/index.ts",
         "table/index": "../src/table/index.ts",
+        "shell/index": "../src/shell/index.ts",
       },
       formats: ["es"],
     },

@@ -1,0 +1,98 @@
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { defineShell, defineShellElement, llmsTxt, samePath, type TropeShellElement } from ".";
+
+const config = defineShell({
+  brand: { label: "Adjunct Brewing", href: "/" },
+  description: "Joe's projects and writing.",
+  nav: [
+    { label: "Projects", href: "/projects", description: "Everything I've built." },
+    { label: "About", href: "/about" },
+  ],
+  sidebar: [{ label: "Guides", links: [{ label: "Setup", href: "/guides/setup" }] }],
+  footer: { note: "Made with tropes." },
+});
+
+describe("samePath", () => {
+  it("ignores trailing slashes, index.html, query and hash", () => {
+    expect(samePath("/projects/", "https://x.dev/projects?a=1#b")).toBe(true);
+    expect(samePath("/", "https://x.dev/index.html")).toBe(true);
+    expect(samePath("/about", "https://x.dev/projects")).toBe(false);
+    expect(samePath("https://other.dev/projects", "https://x.dev/projects")).toBe(false);
+  });
+});
+
+describe("<trope-shell>", () => {
+  beforeAll(() => defineShellElement());
+  afterEach(() => {
+    document.body.replaceChildren();
+    history.replaceState(null, "", "/");
+  });
+
+  function mount(url = "/projects") {
+    history.replaceState(null, "", url);
+    const el = document.createElement("trope-shell") as TropeShellElement;
+    el.innerHTML = "<h1>Hello</h1><p>Page content</p>";
+    document.body.append(el);
+    el.config = config;
+    return el;
+  }
+
+  it("wraps the page content in main, with a skip link to it", () => {
+    const el = mount();
+    const main = el.querySelector("main")!;
+    expect(main.querySelector("h1")?.textContent).toBe("Hello");
+    expect(el.querySelector<HTMLAnchorElement>(".trope-shell__skip")?.getAttribute("href")).toBe(`#${main.id}`);
+    expect(el.firstElementChild?.firstElementChild).toBe(el.querySelector(".trope-shell__skip"));
+  });
+
+  it("labels the three navs and marks the current page everywhere it appears", () => {
+    const el = mount();
+    const labels = [...el.querySelectorAll("nav")].map((n) => n.getAttribute("aria-label"));
+    expect(labels).toEqual(["Main", "Sections", "Footer"]);
+    const current = [...el.querySelectorAll("[aria-current=page]")].map((a) => a.closest("nav")?.getAttribute("aria-label"));
+    expect(current).toEqual(["Main", "Footer"]);
+  });
+
+  it("toggles the menu and closes it on Escape, returning focus", () => {
+    const el = mount();
+    const menu = el.querySelector<HTMLButtonElement>(".trope-shell__menu")!;
+    expect(document.getElementById(menu.getAttribute("aria-controls")!)?.tagName).toBe("UL");
+    menu.click();
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    expect(el.querySelector("header")?.dataset.menu).toBe("open");
+    el.querySelector(".trope-shell__nav-list a")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it("gives the content back when the config changes", () => {
+    const el = mount();
+    el.config = { ...config, sidebar: undefined };
+    expect(el.querySelectorAll("main h1")).toHaveLength(1);
+    expect(el.querySelector("aside")).toBeNull();
+    el.remove();
+    expect(el.children[0]?.tagName).toBe("H1");
+  });
+});
+
+describe("llmsTxt", () => {
+  it("lists every nav link once, with absolute URLs", () => {
+    expect(llmsTxt(config, "https://adjunct.example/")).toBe(
+      [
+        "# Adjunct Brewing",
+        "",
+        "> Joe's projects and writing.",
+        "",
+        "## Pages",
+        "",
+        "- [Projects](https://adjunct.example/projects): Everything I've built.",
+        "- [About](https://adjunct.example/about)",
+        "",
+        "## Guides",
+        "",
+        "- [Setup](https://adjunct.example/guides/setup)",
+        "",
+      ].join("\n"),
+    );
+  });
+});
