@@ -305,3 +305,13 @@ runs it, Escape left to the dialog). Opened by ⌘K/Ctrl+K and by visible trigge
 a shortcut alone isn't discoverable. Focus returns where it was unless the command moved it.
 The same commands become one `run_command` agent tool whose enum is the commands available
 right now (`when()`).
+
+## 29. Cookie consent: privacy-first defaults, GOV.UK pattern
+
+`setupConsent` shows a banner first in the page (not modal, no focus on load) with equally
+weighted accept and reject buttons and a "Choose" dialog per category. Optional categories are
+off until someone says yes; a Global Privacy Control signal counts as a rejection with no banner.
+After a choice, a confirmation replaces the banner and takes focus. The choice is stored
+(localStorage by default, pluggable) with a version so changed categories ask again. tropes
+reports consent (`onChange`, `has()`) and doesn't load or block scripts itself. No agent
+surface: consent is the person's to give.

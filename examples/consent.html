@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tropes · cookie consent example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; line-height: 1.45; color: #1d1d1f; }
+      main, footer { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+      button { font: inherit; padding: 0.45rem 0.9rem; }
+      :focus-visible { outline: 3px solid #fd0; box-shadow: 0 0 0 5px #1d1d1f; }
+      #log { background: #f4f4f4; padding: 0.75rem; white-space: pre-wrap; }
+      [hidden] { display: none !important; }
+      /* Host-page styling of the unstyled semantic output. */
+      .trope-consent { background: #f3f2f1; border-bottom: 1px solid #ccc; padding: 1rem max(1rem, calc(50% - 20rem)); }
+      .trope-consent__heading { margin: 0 0 0.4rem; font-size: 1.2rem; }
+      .trope-consent__message, .trope-consent__confirmation { margin: 0 0 0.75rem; }
+      .trope-consent__confirmation:focus { outline: none; }
+      .trope-consent__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+      .trope-consent__accept, .trope-consent__reject { background: #1a6b3a; color: #fff; border: 0; border-radius: 4px; }
+      .trope-consent__change { all: unset; color: #1a4fd6; text-decoration: underline; cursor: pointer; }
+      .trope-consent__dialog { border: 0; border-radius: 10px; padding: 1.25rem 1.5rem; max-width: min(32rem, 92vw); }
+      .trope-consent__dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+      .trope-consent__category { margin-bottom: 1rem; }
+      .trope-consent__option { display: flex; gap: 0.5rem; align-items: center; font-weight: 600; }
+      .trope-consent__option input { width: 1.2rem; height: 1.2rem; }
+      .trope-consent__always { margin: 0.1rem 0 0 1.7rem; font-size: 0.85rem; color: #1a6b3a; }
+      .trope-consent__description { margin: 0.2rem 0 0 1.7rem; color: #555; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Cookie consent</h1>
+      <p>The banner above sits first in the page. Accept and reject are equal. Nothing optional is on until you choose.</p>
+      <p><button id="reset">Forget my choice</button></p>
+      <pre id="log"></pre>
+    </main>
+    <footer><a href="#" id="settings">Cookie settings</a></footer>
+    <script type="module" src="./consent.ts"></script>
+  </body>
+</html>
