@@ -9,6 +9,8 @@ Modules:
 - **List → detail** (`tropes/list-detail`): a searchable, filterable list whose rows open a
   detail view, as a `<trope-list-detail>` Web Component, plus agent tool definitions generated
   from the same config.
+- **Table** (`tropes/table`): a sortable, searchable, paged `<trope-table>` built on the same
+  collection config as list-detail, so one collection can be shown both ways.
 
 Built for humans on the web first, with AI agents as a second first-class consumer.
 See [docs/decisions.md](docs/decisions.md) and [docs/prior-art.md](docs/prior-art.md).
@@ -75,7 +77,7 @@ const { tools, call } = createAgentTools(projects);
 
 ```sh
 npm install
-npm run dev        # examples: auth.html, list-detail.html
+npm run dev        # examples: auth.html, list-detail.html, table.html
 npm test
 npm run typecheck
 ```

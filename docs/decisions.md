@@ -133,3 +133,24 @@ possible later module.
 - Side-by-side vs replace layout: currently the detail replaces the list; a two-pane layout is
   CSS-only today but might want first-class support.
 - Should the detail emit JSON-LD (schema.org) for search engines and agents that read pages?
+
+## 15. A shared collection base
+
+Name, description, items, id, fields, search and filters form a `CollectionConfig` in
+`src/shared/collection.ts`. list-detail and table each extend it with their own view options,
+so one collection can be shown both ways and handed to agents once
+(`examples/projects.ts` does exactly that). Search and filters therefore moved from
+list-detail's `list` block to the top level. Value rendering (`trope-value__*` classes), the
+search/filter controls, the query function and the agent tools are all shared.
+
+## 16. Table: worth a trope; what it adds over <table>
+
+HTML has tables, but not sorting, searching, filtering, paging or the accessibility wiring
+around them. `<trope-table>` renders a real `<table>` with a `<caption>`, `scope`d column
+headers, a row header per row (optionally a link, e.g. to the item's list-detail page),
+sortable headers as buttons with `aria-sort`, a keyboard-scrollable labelled region for wide
+tables, and a labelled pager. Its agent tools come from the same collection; list results
+carry the table's columns.
+
+Not in v1: column resizing/reordering, row selection, inline editing, sticky headers (CSS),
+virtualized rendering, sort/page in the URL.

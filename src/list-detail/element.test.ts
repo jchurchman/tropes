@@ -16,7 +16,9 @@ const config = defineListDetail({
   ],
   id: "slug",
   fields: [{ key: "slug" }, { key: "name" }, { key: "status" }, { key: "blurb" }],
-  list: { title: "name", search: ["name"], filters: ["status"] },
+  search: ["name"],
+  filters: ["status"],
+  list: { title: "name" },
 });
 
 async function mount(cfg = config) {

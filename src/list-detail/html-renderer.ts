@@ -1,50 +1,10 @@
 import { el } from "../shared/dom";
-import type { ResolvedField } from "./config";
+import { renderControls } from "../shared/controls";
+import { renderValue } from "../shared/render-value";
 import type { ListDetailController } from "./core";
 import type { ListDetailRenderer, Navigation } from "./renderer";
 
 let instanceCount = 0;
-
-/** Render one field value as HTML, by its type. Returns null for empty values. */
-export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title: string): Node | null {
-  const value = field.read(item);
-  if (value === undefined || value === null || value === "") return null;
-  if (Array.isArray(value) && value.length === 0) return null;
-
-  switch (field.type) {
-    case "longtext":
-      return el(
-        "div",
-        { className: "trope-ld__longtext" },
-        ...String(value)
-          .split(/\n\s*\n/)
-          .map((para) => el("p", {}, para.trim())),
-      );
-    case "number":
-      return document.createTextNode(typeof value === "number" ? value.toLocaleString() : String(value));
-    case "date": {
-      const date = value instanceof Date ? value : new Date(String(value));
-      if (Number.isNaN(date.getTime())) return document.createTextNode(String(value));
-      const time = el("time", { dateTime: date.toISOString().slice(0, 10) });
-      time.textContent = date.toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" });
-      return time;
-    }
-    case "url":
-      return el("a", { href: String(value) }, String(value).replace(/^https?:\/\//, ""));
-    case "image":
-      return el("img", { src: String(value), alt: title, loading: "lazy" });
-    case "tags":
-      return el(
-        "ul",
-        { className: "trope-ld__tags" },
-        ...(Array.isArray(value) ? value : [value]).map((tag) => el("li", {}, String(tag))),
-      );
-    case "boolean":
-      return document.createTextNode(value ? "Yes" : "No");
-    default:
-      return document.createTextNode(String(value));
-  }
-}
 
 /**
  * Plain semantic HTML. The list is a <ul> of real links (so they open in new tabs, work for
@@ -66,30 +26,18 @@ export const htmlRenderer: ListDetailRenderer = {
     const listView = el("section", { className: "trope-ld__list-view" });
     listView.setAttribute("aria-label", plural);
 
-    const controls = el("div", { className: "trope-ld__controls" });
-    controls.setAttribute("role", "search");
-    if (list.search?.length) {
-      const input = el("input", { type: "search", id: `${id}-search`, name: "q" });
-      input.addEventListener("input", () => controller.setText(input.value));
-      controls.append(
-        el("div", { className: "trope-ld__control" }, el("label", { htmlFor: input.id }, labels.search), input),
-      );
-    }
-    const selects = new Map<string, HTMLSelectElement>();
-    for (const key of list.filters ?? []) {
-      const select = el("select", { id: `${id}-filter-${key}`, name: key });
-      select.addEventListener("change", () => controller.setFilter(key, select.value));
-      selects.set(key, select);
-      controls.append(
-        el(
-          "div",
-          { className: "trope-ld__control" },
-          el("label", { htmlFor: select.id }, resolved.field(key).label),
-          select,
-        ),
-      );
-    }
-    if (controls.childElementCount) listView.append(controls);
+    const controls = renderControls({
+      id,
+      block: "trope-ld",
+      config,
+      resolved,
+      labels,
+      currentFilters: () => controller.getState().query.filters,
+      options: controller.options,
+      onText: controller.setText,
+      onFilter: controller.setFilter,
+    });
+    if (controls.element) listView.append(controls.element);
 
     const status = el("p", { className: "trope-ld__status" });
     status.setAttribute("role", "status");
@@ -109,16 +57,6 @@ export const htmlRenderer: ListDetailRenderer = {
     detail.append(el("p", {}, back), detailBody);
 
     root.append(listView, detail);
-
-    function syncOptions() {
-      for (const [key, select] of selects) {
-        const current = controller.getState().query.filters[key] ?? "";
-        select.replaceChildren(
-          el("option", { value: "" }, labels.allOption),
-          ...controller.options(key).map((value) => el("option", { value, selected: value === current }, value)),
-        );
-      }
-    }
 
     function renderRow(item: Item): HTMLElement {
       const itemId = controller.idOf(item);
@@ -172,7 +110,7 @@ export const htmlRenderer: ListDetailRenderer = {
 
     function sync() {
       const state = controller.getState();
-      if (state.status !== lastStatus && state.status === "ready") syncOptions();
+      if (state.status !== lastStatus && state.status === "ready") controls.syncOptions();
 
       const open = state.selectedId !== null;
       listView.hidden = open;
@@ -202,7 +140,7 @@ export const htmlRenderer: ListDetailRenderer = {
     }
 
     const unsubscribe = controller.subscribe(sync);
-    if (controller.getState().status === "ready") syncOptions();
+    if (controller.getState().status === "ready") controls.syncOptions();
     sync();
     host.append(root);
 

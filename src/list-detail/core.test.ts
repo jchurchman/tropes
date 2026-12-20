@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defineListDetail, resolveConfig } from "./config";
-import { createListDetailController, queryItems } from "./core";
+import { queryItems } from "../shared/query";
+import { createListDetailController } from "./core";
 
 interface Ship {
   id: string;
@@ -27,7 +28,9 @@ const config = defineListDetail<Ship>({
     { key: "points", type: "number" },
     { key: "tags", type: "tags" },
   ],
-  list: { title: "name", search: ["name"], filters: ["size", "tags"], sort: { key: "points" } },
+  search: ["name"],
+  filters: ["size", "tags"],
+  list: { title: "name", sort: { key: "points" } },
 });
 
 const ids = (items: Ship[]) => items.map((s) => s.id);
@@ -42,7 +45,7 @@ describe("resolveConfig", () => {
 
   it("rejects references to fields that don't exist", () => {
     expect(() =>
-      resolveConfig({ ...config, list: { ...config.list, filters: ["faction"] } }),
+      resolveConfig({ ...config, filters: ["faction"] }),
     ).toThrow('"faction" is not one of the fields');
   });
 });
@@ -51,16 +54,16 @@ describe("queryItems", () => {
   const r = resolveConfig(config);
 
   it("sorts by the configured key", () => {
-    expect(ids(queryItems(r, ships, {}))).toEqual(["ywing", "xwing", "falcon"]);
+    expect(ids(queryItems(config, r, ships, { sort: config.list.sort }))).toEqual(["ywing", "xwing", "falcon"]);
   });
 
   it("searches case-insensitively", () => {
-    expect(ids(queryItems(r, ships, { text: "WING" }))).toEqual(["ywing", "xwing"]);
+    expect(ids(queryItems(config, r, ships, { text: "WING", sort: config.list.sort }))).toEqual(["ywing", "xwing"]);
   });
 
   it("filters on plain and tag fields, ignoring empty values", () => {
-    expect(ids(queryItems(r, ships, { filters: { tags: "Scum", size: "" } }))).toEqual(["ywing"]);
-    expect(ids(queryItems(r, ships, { filters: { size: "Large" } }))).toEqual(["falcon"]);
+    expect(ids(queryItems(config, r, ships, { filters: { tags: "Scum", size: "" } }))).toEqual(["ywing"]);
+    expect(ids(queryItems(config, r, ships, { filters: { size: "Large" } }))).toEqual(["falcon"]);
   });
 });
 
