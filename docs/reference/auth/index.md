@@ -687,6 +687,27 @@ Tell the core about options a combobox has shown, so it can check the value is o
 
 `void`
 
+##### showErrors()
+
+> **showErrors**(`errors`, `formError?`): `void`
+
+Show errors that came from elsewhere (say, a later step's submit) as if a submit had failed:
+they fill the error summary, which takes focus, and stay until each field changes.
+
+###### Parameters
+
+###### errors
+
+`Record`\<`string`, `string`\>
+
+###### formError?
+
+`string`
+
+###### Returns
+
+`void`
+
 ##### submit()
 
 > **submit**(): `Promise`\<`boolean`\>

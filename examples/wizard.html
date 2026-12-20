@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tropes · wizard example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; color: #1d1d1f; }
+      [hidden] { display: none !important; }
+      /* Host-page styling of the unstyled semantic output. */
+      .trope-wizard__steps { display: flex; gap: 1.5rem; padding: 0; list-style: none; counter-reset: step; font-size: 0.9rem; color: #555; }
+      .trope-wizard__step::before { counter-increment: step; content: counter(step) ". "; }
+      .trope-wizard__step[aria-current="step"] { color: #1d1d1f; font-weight: 700; }
+      .trope-wizard__step[data-done] { color: #1a6b3a; }
+      .trope-wizard__heading { font-size: 1.6rem; margin: 0.5rem 0 1rem; }
+      .trope-wizard__heading:focus { outline: none; }
+      .trope-wizard__progress { display: block; font-size: 1rem; font-weight: 400; color: #555; }
+      .trope-wizard__answers { margin: 0 0 1.5rem; }
+      .trope-wizard__answer { display: grid; grid-template-columns: 1fr 2fr auto; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid #ddd; }
+      .trope-wizard__answer dt { font-weight: 600; }
+      .trope-wizard__answer dd { margin: 0; }
+      .trope-wizard__actions, .trope-form__actions { display: flex; gap: 0.75rem; }
+      .trope-wizard button, .trope-form button { font: inherit; padding: 0.5rem 1rem; }
+      .trope-wizard__submit, .trope-form__submit { background: #1a6b3a; color: #fff; border: 0; border-radius: 4px; }
+      .trope-wizard :focus-visible { outline: 3px solid #fd0; box-shadow: 0 0 0 5px #1d1d1f; }
+      .trope-form { display: grid; gap: 1.1rem; }
+      .trope-form__field { display: grid; gap: 0.3rem; border: 0; padding: 0; margin: 0; }
+      .trope-form__label, .trope-form__legend { font-weight: 600; padding: 0; }
+      .trope-form__marker, .trope-form__hint { color: #555; font-weight: 400; }
+      .trope-form__hint { margin: 0; }
+      .trope-form input:not([type=radio], [type=checkbox]) { font: inherit; padding: 0.45rem; border: 2px solid #555; border-radius: 4px; }
+      .trope-form__option { display: flex; gap: 0.5rem; align-items: center; }
+      .trope-form__error { color: #b00020; font-weight: 600; margin: 0; }
+      .trope-form__summary { border: 4px solid #b00020; padding: 0.75rem 1rem; }
+      .trope-form__summary-title { margin: 0 0 0.25rem; font-size: 1.1rem; }
+      .trope-form__summary a { color: #b00020; }
+      #out { background: #f4f4f4; padding: 0.75rem; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <trope-wizard id="join"></trope-wizard>
+    <h2>Submitted</h2>
+    <pre id="out">—</pre>
+    <script type="module" src="./wizard.ts"></script>
+  </body>
+</html>

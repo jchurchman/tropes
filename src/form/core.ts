@@ -46,6 +46,11 @@ export interface FormController {
   optionLabel(name: string, value: string): string | undefined;
   /** Validate, then call onSubmit. Resolves true on success. */
   submit(): Promise<boolean>;
+  /**
+   * Show errors that came from elsewhere (say, a later step's submit) as if a submit had failed:
+   * they fill the error summary, which takes focus, and stay until each field changes.
+   */
+  showErrors(errors: Record<string, string>, formError?: string): void;
   /** The values onSubmit would receive: visible fields only, numbers as numbers. */
   output(): Values;
   reset(): void;
@@ -265,6 +270,11 @@ export function createFormController(config: FormConfig): FormController {
       } catch {
         return fail({ errors: {}, formError: messages.submitFailed });
       }
+    },
+
+    showErrors(errors, formError) {
+      external = new Set(Object.keys(errors));
+      update({ errors: { ...errors }, formError, status: "error", failedSubmits: state.failedSubmits + 1 });
     },
 
     reset() {

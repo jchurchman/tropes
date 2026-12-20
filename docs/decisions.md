@@ -286,3 +286,13 @@ on hover, focus and hidden pages; errors and action toasts persist (WCAG 2.2.1).
 take focus; if one closes while focused, focus returns to where it came from. No keyboard
 shortcut by default: browser and OS shortcuts collide too easily; the region is last in the tab
 order and a named landmark.
+
+## 27. Wizard: steps of forms, with a review page
+
+`<trope-wizard>` runs a list of steps, each a form-trope form, then "Check your answers" (the
+GOV.UK pattern) with a Change button per answer. Continue validates the step; Back keeps input
+unchecked; conditional steps follow saved answers. The final `onSubmit` gets the shown steps'
+answers once; its errors reopen the step holding the first bad field, shown through a new form
+controller method, `showErrors`, which fills the summary as a failed submit would. Focus goes to
+the step heading (which includes "Step n of m") on every change. Agents get the whole wizard as
+one `submit_<name>` tool: steps are for people. No URL state.

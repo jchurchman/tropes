@@ -11,6 +11,7 @@ config that draws the UI also produces tools and an `llms.txt` that agents can u
 |---|---|---|
 | [Auth](docs/auth.md) | `tropes/auth` | `<trope-auth>`: sign-in, sign-up, reset and new-password screens, with optional provider buttons. You supply `onSubmit`. |
 | [Form](docs/form.md) | `tropes/form` | `<trope-form>`: accessible config-driven forms with an error summary and combobox, plus an agent tool. |
+| [Wizard](docs/wizard.md) | `tropes/wizard` | `<trope-wizard>`: a form in steps with "Check your answers", plus one agent tool. |
 | [List → detail](docs/list-detail.md) | `tropes/list-detail` | `<trope-list-detail>`: a searchable, filterable list whose rows open a detail view in the URL, plus agent tools. |
 | [Table](docs/table.md) | `tropes/table` | `<trope-table>`: sortable, searchable, paged table from the same collection config. |
 | [Query](docs/query.md) | `tropes/query` | The search, filter and sort list-detail and table use, as plain functions for servers and tests. |
@@ -55,7 +56,7 @@ Status: early. Local only, not published.
 
 ```sh
 npm install
-npm run dev        # examples: auth.html, form.html, list-detail.html, table.html, shell.html, dialog.html, tabs.html, toast.html
+npm run dev        # examples: auth.html, form.html, list-detail.html, table.html, shell.html, dialog.html, tabs.html, toast.html, wizard.html
 npm test
 npm run typecheck
 npm run docs       # regenerate docs/reference
