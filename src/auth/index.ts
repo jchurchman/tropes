@@ -1,5 +1,6 @@
 export {
   defineAuth,
+  resolveLabels,
   type AuthConfig,
   type AuthLabels,
   type AuthMessages,
@@ -7,18 +8,10 @@ export {
   type AuthValues,
   type FieldName,
   type Identifier,
+  type Provider,
   type SubmitResult,
 } from "./config";
-export {
-  createAuthController,
-  deriveFields,
-  type AuthController,
-  type AuthState,
-  type FieldKind,
-  type FieldSpec,
-  type SubmitStatus,
-} from "./core";
-export type { AuthRenderer } from "./renderer";
-export { htmlRenderer } from "./html-renderer";
+export { authForm } from "./form";
 export { TropeAuthElement, defineAuthElement, type AuthEventDetail } from "./element";
+export type { FormController, FormRenderer, FormState } from "../form";
 export type { StandardSchemaV1 } from "../schema/standard-schema";

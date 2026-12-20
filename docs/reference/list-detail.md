@@ -429,7 +429,7 @@ URL parameter name. Default: the singular name.
 
 ##### routing?
 
-> `optional` **routing?**: `"hash"` \| `"none"` \| `"query"`
+> `optional` **routing?**: `"none"` \| `"hash"` \| `"query"`
 
 Keep the open item in the URL so it can be linked, bookmarked and fetched by agents.
 "query" (default) uses ?<param>=<id>, "hash" uses #<param>=<id>, "none" keeps it in memory.

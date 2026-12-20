@@ -13,8 +13,8 @@ Tropes ships one renderer per trope: plain semantic HTML. To draw a trope with a
 give it to the element:
 
 ```ts
-const el = document.querySelector("trope-auth");
-el.renderer = myAuthRenderer; // swaps the drawing; the config and behavior stay the same
+const el = document.querySelector("trope-form");
+el.renderer = myFormRenderer; // swaps the drawing; the config and behavior stay the same
 el.config = config;
 ```
 
@@ -26,7 +26,8 @@ controller, calls the controller's methods, and redraws when the controller noti
 
 | Trope | Renderer type | `mount(...)` | Returns |
 |---|---|---|---|
-| auth | `AuthRenderer` | `(host, controller)` | `unmount()` |
+| form | `FormRenderer` | `(host, controller)` | `unmount()` |
+| auth | `FormRenderer` (auth is a form preset) | `(host, controller)` | `unmount()` |
 | list-detail | `ListDetailRenderer` | `(host, controller, nav)` | `unmount()` |
 | table | `TableRenderer` | `(host, controller)` | `unmount()` |
 | shell | `ShellRenderer` | `(host, config, content)` | `{ refresh(), unmount() }` |
@@ -38,9 +39,11 @@ Dialog has no renderer: it's a thin layer on native `<dialog>`.
 Every controller has `getState()` and `subscribe(listener)`. The listener is called after every
 change, and `subscribe` returns a function that stops listening. Beyond that:
 
-- **auth:** `fields` (what to draw, with label, input kind, `autocomplete`, required, min
-  length), `labels`, `setValue(name, value)`, `touch(name)` (on blur), `submit()`. State holds
-  `values`, `errors`, `formError` and `status`.
+- **form:** `fields` (each with its `spec` and `group`), `labels`, `isVisible(field)`,
+  `setValue(name, value)`, `touch(name)`, `rememberOptions(name, options)` and
+  `optionLabel(name, value)` for comboboxes, `submit()`. State holds `values`, `errors`,
+  `formError`, `status` and `failedSubmits` (move focus to the summary when it goes up).
+  `attachCombobox` gives a renderer the keyboard-complete combobox.
 - **list-detail:** `visible()`, `selected()`, `options(key)`, `idOf(item)`, `setText`,
   `setFilter`, `select(id | null)`. `resolved` holds labels and resolved fields (each field has
   a `read(item)`). `nav.hrefFor(id)` gives the URL for an item, so rows can be real links.
@@ -55,30 +58,31 @@ if you want to reuse the default value rendering.
 
 The semantic-HTML renderers set the accessibility bar. A replacement should keep:
 
-- real labels on inputs, and the `autocomplete` tokens the auth controller supplies;
+- real labels on inputs, fieldsets for groups, and the `autocomplete` tokens in the config;
 - errors tied to their fields (`aria-invalid` and `aria-describedby`, or the kit's equivalent);
-- focus moves: the first invalid field on a failed submit, the detail heading on open, the row
-  on return;
+- focus moves: the error summary on a failed submit, the detail heading on open, the row on
+  return;
 - real links for anything that navigates (rows, row headers, nav);
 - `aria-sort` on the sorted column, and `aria-current="page"` on current-page links.
 
 The tests under `src/*/` show the behavior each renderer is expected to keep.
 
-## Example: an auth renderer for a design system
+## Example: a form renderer for a design system
 
 ```ts
-import type { AuthRenderer } from "tropes/auth";
+import type { FormRenderer } from "tropes/form";
 
-export const acmeAuth: AuthRenderer = {
+// A sketch: a real one also draws groups, hints, the error summary and each field kind.
+export const acmeForm: FormRenderer = {
   mount(host, controller) {
     const form = document.createElement("acme-form");
-    const inputs = controller.fields.map((field) => {
+    const inputs = controller.fields.map(({ spec }) => {
       const input = document.createElement("acme-input");
-      Object.assign(input, { label: field.label, type: field.kind, name: field.name, autocomplete: field.autocomplete });
-      input.addEventListener("input", () => controller.setValue(field.name, input.value));
-      input.addEventListener("blur", () => controller.touch(field.name));
+      Object.assign(input, { label: spec.label, type: spec.kind, name: spec.name, hint: spec.hint ?? "" });
+      input.addEventListener("input", () => controller.setValue(spec.name, input.value));
+      input.addEventListener("blur", () => controller.touch(spec.name));
       form.append(input);
-      return [field.name, input] as const;
+      return [spec.name, input] as const;
     });
     const submit = Object.assign(document.createElement("acme-button"), { textContent: controller.labels.submit });
     submit.addEventListener("click", () => controller.submit());

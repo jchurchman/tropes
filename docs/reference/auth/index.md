@@ -14,9 +14,11 @@
 
 ### TropeAuthElement
 
-<trope-auth>: give it a config (and optionally a renderer) as properties.
-Renders into light DOM. Fires "trope-auth:success" and "trope-auth:error" (bubbling,
-composed) after each submit attempt.
+<trope-auth>: give it a config as a property. Draws, in light DOM: third-party sign-in buttons
+(sign-in and sign-up, when `providers` is set), the form (by the form trope, so it shares its
+validation, error summary and accessibility), and the links that fit the mode. Fires
+"trope-auth:success" and "trope-auth:error" (bubbling, composed) after each submit attempt.
+`renderer` swaps how the form part is drawn.
 
 #### Extends
 
@@ -66,21 +68,21 @@ composed) after each submit attempt.
 
 ###### Get Signature
 
-> **get** **controller**(): [`AuthController`](#authcontroller) \| `undefined`
+> **get** **controller**(): [`FormController`](#formcontroller) \| `undefined`
 
 ###### Returns
 
-[`AuthController`](#authcontroller) \| `undefined`
+[`FormController`](#formcontroller) \| `undefined`
 
 ##### renderer
 
 ###### Get Signature
 
-> **get** **renderer**(): [`AuthRenderer`](#authrenderer)
+> **get** **renderer**(): [`FormRenderer`](#formrenderer)
 
 ###### Returns
 
-[`AuthRenderer`](#authrenderer)
+[`FormRenderer`](#formrenderer)
 
 ###### Set Signature
 
@@ -90,7 +92,7 @@ composed) after each submit attempt.
 
 ###### renderer
 
-[`AuthRenderer`](#authrenderer)
+[`FormRenderer`](#formrenderer)
 
 ###### Returns
 
@@ -124,7 +126,7 @@ composed) after each submit attempt.
 
 > `optional` **confirmPassword?**: `boolean`
 
-Show a confirm-password field. Sign-up only. Default true.
+Show a confirm-password field on sign-up and new-password. Default true.
 
 ##### identifier?
 
@@ -140,7 +142,7 @@ What the user identifies with. Default "email".
 
 > `optional` **links?**: `object`
 
-Links rendered under the form. Each is omitted unless given.
+Links under the form, shown only in modes where they make sense.
 
 ###### forgotPassword?
 
@@ -162,12 +164,32 @@ Links rendered under the form. Each is omitted unless given.
 
 > **mode**: [`AuthMode`](#authmode)
 
+- "sign-in": identifier, password, optional remember me
+- "sign-up": identifier, new password, confirm
+- "reset": identifier only (asks for a reset link)
+- "new-password": new password and confirm (the page a reset link opens)
+
+##### onProvider?
+
+> `optional` **onProvider?**: (`id`) => `void` \| `Promise`\<`void`\>
+
+Called with a provider's id when its button is pressed. Start your OAuth flow here.
+
+###### Parameters
+
+###### id
+
+`string`
+
+###### Returns
+
+`void` \| `Promise`\<`void`\>
+
 ##### onSubmit
 
 > **onSubmit**: (`values`) => `void` \| [`SubmitResult`](#submitresult) \| `Promise`\<`void` \| [`SubmitResult`](#submitresult)\>
 
-Called with valid values. Return (or resolve) a SubmitResult to show errors; throwing shows
-the generic submitFailed message.
+Called with valid values. Return a SubmitResult to show errors; throwing shows a generic message.
 
 ###### Parameters
 
@@ -183,109 +205,29 @@ the generic submitFailed message.
 
 > `optional` **password?**: `object`
 
-Password rules. minLength defaults to 8 in sign-up mode and is not checked on sign-in.
+New-password rules (sign-up and new-password). minLength defaults to 8. Not checked on sign-in.
 
 ###### minLength?
 
 > `optional` **minLength?**: `number`
 
+##### providers?
+
+> `optional` **providers?**: [`Provider`](#provider)[]
+
+Third-party sign-in buttons, shown above the form on sign-in and sign-up.
+
 ##### rememberMe?
 
 > `optional` **rememberMe?**: `boolean`
 
-Show a "remember me" checkbox. Sign-in only. Default false.
+Show a "remember me" checkbox on sign-in. Default false.
 
 ##### schema?
 
 > `optional` **schema?**: [`StandardSchemaV1`](#standardschemav1)\<`unknown`, `unknown`\>
 
-Extra validation over all values, run after the built-in rules pass. Any Standard Schema.
-
-***
-
-### AuthController
-
-#### Properties
-
-##### config
-
-> `readonly` **config**: [`AuthConfig`](#authconfig)
-
-##### fields
-
-> `readonly` **fields**: readonly [`FieldSpec`](#fieldspec)[]
-
-##### labels
-
-> `readonly` **labels**: [`AuthLabels`](#authlabels)
-
-#### Methods
-
-##### getState()
-
-> **getState**(): [`AuthState`](#authstate)
-
-###### Returns
-
-[`AuthState`](#authstate)
-
-##### setValue()
-
-> **setValue**(`name`, `value`): `void`
-
-###### Parameters
-
-###### name
-
-[`FieldName`](#fieldname)
-
-###### value
-
-`string` \| `boolean`
-
-###### Returns
-
-`void`
-
-##### submit()
-
-> **submit**(): `Promise`\<`boolean`\>
-
-Validate everything and call onSubmit if valid. Resolves true on success.
-
-###### Returns
-
-`Promise`\<`boolean`\>
-
-##### subscribe()
-
-> **subscribe**(`listener`): () => `void`
-
-###### Parameters
-
-###### listener
-
-(`state`) => `void`
-
-###### Returns
-
-() => `void`
-
-##### touch()
-
-> **touch**(`name`): `void`
-
-Validate one field, e.g. when the user leaves it.
-
-###### Parameters
-
-###### name
-
-[`FieldName`](#fieldname)
-
-###### Returns
-
-`void`
+Extra validation over all values, after the built-in rules pass. Any Standard Schema.
 
 ***
 
@@ -295,7 +237,7 @@ Validate one field, e.g. when the user leaves it.
 
 ##### state
 
-> **state**: [`AuthState`](#authstate)
+> **state**: [`FormState`](#formstate)
 
 ***
 
@@ -307,6 +249,12 @@ Validate one field, e.g. when the user leaves it.
 
 > **confirmPassword**: `string`
 
+##### continueWith
+
+> **continueWith**: `string`
+
+Before each provider's name: "Continue with GitHub".
+
 ##### email
 
 > **email**: `string`
@@ -314,6 +262,22 @@ Validate one field, e.g. when the user leaves it.
 ##### forgotPassword
 
 > **forgotPassword**: `string`
+
+##### links
+
+> **links**: `string`
+
+Names the list of links under the form.
+
+##### newPassword
+
+> **newPassword**: `string`
+
+##### or
+
+> **or**: `string`
+
+Between the provider buttons and the form.
 
 ##### password
 
@@ -347,15 +311,123 @@ Validate one field, e.g. when the user leaves it.
 
 ### AuthMessages
 
+#### Extends
+
+- [`FormMessages`](../form.md#formmessages)
+
 #### Properties
+
+##### checkRequired
+
+> **checkRequired**: (`label`) => `string`
+
+A required single checkbox, such as agreeing to terms.
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`checkRequired`](../form.md#checkrequired)
+
+##### chooseRequired
+
+> **chooseRequired**: (`label`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`chooseRequired`](../form.md#chooserequired)
 
 ##### invalidEmail
 
 > **invalidEmail**: `string`
 
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`invalidEmail`](../form.md#invalidemail)
+
+##### invalidNumber
+
+> **invalidNumber**: (`label`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`invalidNumber`](../form.md#invalidnumber)
+
+##### invalidUrl
+
+> **invalidUrl**: `string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`invalidUrl`](../form.md#invalidurl)
+
 ##### mismatch
 
 > **mismatch**: `string`
+
+##### notAnOption
+
+> **notAnOption**: (`label`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`notAnOption`](../form.md#notanoption)
+
+##### pattern
+
+> **pattern**: (`label`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`pattern`](../form.md#pattern)
 
 ##### required
 
@@ -371,13 +443,21 @@ Validate one field, e.g. when the user leaves it.
 
 `string`
 
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`required`](../form.md#required-5)
+
 ##### submitFailed
 
 > **submitFailed**: `string`
 
-##### tooShort
+###### Inherited from
 
-> **tooShort**: (`label`, `minLength`) => `string`
+[`FormMessages`](../form.md#formmessages).[`submitFailed`](../form.md#submitfailed)
+
+##### tooLarge
+
+> **tooLarge**: (`label`, `max`) => `string`
 
 ###### Parameters
 
@@ -385,7 +465,29 @@ Validate one field, e.g. when the user leaves it.
 
 `string`
 
-###### minLength
+###### max
+
+`string` \| `number`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`tooLarge`](../form.md#toolarge)
+
+##### tooLong
+
+> **tooLong**: (`label`, `max`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### max
 
 `number`
 
@@ -393,54 +495,53 @@ Validate one field, e.g. when the user leaves it.
 
 `string`
 
-***
+###### Inherited from
 
-### AuthRenderer
+[`FormMessages`](../form.md#formmessages).[`tooLong`](../form.md#toolong)
 
-An adapter that draws an auth controller into a host element. Returns a function that removes
-what it drew. Semantic HTML is the first; component-library renderers implement the same shape.
+##### tooShort
 
-#### Methods
-
-##### mount()
-
-> **mount**(`host`, `controller`): () => `void`
+> **tooShort**: (`label`, `min`) => `string`
 
 ###### Parameters
 
-###### host
+###### label
 
-`HTMLElement`
+`string`
 
-###### controller
+###### min
 
-[`AuthController`](#authcontroller)
+`number`
 
 ###### Returns
 
-() => `void`
+`string`
 
-***
+###### Inherited from
 
-### AuthState
+[`FormMessages`](../form.md#formmessages).[`tooShort`](../form.md#tooshort)
 
-#### Properties
+##### tooSmall
 
-##### errors
+> **tooSmall**: (`label`, `min`) => `string`
 
-> **errors**: `Partial`\<`Record`\<[`FieldName`](#fieldname), `string`\>\>
+###### Parameters
 
-##### formError?
+###### label
 
-> `optional` **formError?**: `string`
+`string`
 
-##### status
+###### min
 
-> **status**: [`SubmitStatus`](#submitstatus)
+`string` \| `number`
 
-##### values
+###### Returns
 
-> **values**: [`AuthValues`](#authvalues)
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`tooSmall`](../form.md#toosmall)
 
 ***
 
@@ -470,33 +571,235 @@ what it drew. Semantic HTML is the first; component-library renderers implement 
 
 ***
 
-### FieldSpec
+### FormController
 
 #### Properties
 
-##### autocomplete
+##### config
 
-> **autocomplete**: `string`
+> `readonly` **config**: [`FormConfig`](../form.md#formconfig)
 
-##### kind
+##### fields
 
-> **kind**: [`FieldKind`](#fieldkind)
+> `readonly` **fields**: readonly [`ResolvedField`](../form.md#resolvedfield)[]
+
+##### labels
+
+> `readonly` **labels**: [`FormLabels`](../form.md#formlabels)
+
+#### Methods
+
+##### getState()
+
+> **getState**(): [`FormState`](#formstate)
+
+###### Returns
+
+[`FormState`](#formstate)
+
+##### isVisible()
+
+> **isVisible**(`field`): `boolean`
+
+###### Parameters
+
+###### field
+
+[`ResolvedField`](../form.md#resolvedfield)
+
+###### Returns
+
+`boolean`
+
+##### optionLabel()
+
+> **optionLabel**(`name`, `value`): `string` \| `undefined`
+
+The label for a combobox value, if the core has seen it.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### value
+
+`string`
+
+###### Returns
+
+`string` \| `undefined`
+
+##### output()
+
+> **output**(): [`Values`](../form.md#values-1)
+
+The values onSubmit would receive: visible fields only, numbers as numbers.
+
+###### Returns
+
+[`Values`](../form.md#values-1)
+
+##### rememberOptions()
+
+> **rememberOptions**(`name`, `options`): `void`
+
+Tell the core about options a combobox has shown, so it can check the value is one of them.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### options
+
+[`Option`](../form.md#option)[]
+
+###### Returns
+
+`void`
+
+##### reset()
+
+> **reset**(): `void`
+
+###### Returns
+
+`void`
+
+##### setValue()
+
+> **setValue**(`name`, `value`): `void`
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### value
+
+`unknown`
+
+###### Returns
+
+`void`
+
+##### submit()
+
+> **submit**(): `Promise`\<`boolean`\>
+
+Validate, then call onSubmit. Resolves true on success.
+
+###### Returns
+
+`Promise`\<`boolean`\>
+
+##### subscribe()
+
+> **subscribe**(`listener`): () => `void`
+
+###### Parameters
+
+###### listener
+
+(`state`) => `void`
+
+###### Returns
+
+() => `void`
+
+##### touch()
+
+> **touch**(`name`): `void`
+
+Validate one field, e.g. when the person leaves it.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### Returns
+
+`void`
+
+***
+
+### FormRenderer
+
+#### Methods
+
+##### mount()
+
+> **mount**(`host`, `controller`): () => `void`
+
+###### Parameters
+
+###### host
+
+`HTMLElement`
+
+###### controller
+
+[`FormController`](#formcontroller)
+
+###### Returns
+
+() => `void`
+
+***
+
+### FormState
+
+#### Properties
+
+##### errors
+
+> **errors**: `Record`\<`string`, `string`\>
+
+##### failedSubmits
+
+> **failedSubmits**: `number`
+
+Increases on every failed submit, so renderers know to move focus to the summary.
+
+##### formError?
+
+> `optional` **formError?**: `string`
+
+Shown in the error summary along with the field errors.
+
+##### status
+
+> **status**: [`SubmitStatus`](../form.md#submitstatus)
+
+##### values
+
+> **values**: [`Values`](../form.md#values-1)
+
+What's in each input: strings, booleans for checkboxes, string arrays for checkbox groups.
+
+***
+
+### Provider
+
+#### Properties
+
+##### id
+
+> **id**: `string`
+
+Passed to onProvider, e.g. "github".
 
 ##### label
 
 > **label**: `string`
 
-##### minLength?
-
-> `optional` **minLength?**: `number`
-
-##### name
-
-> **name**: [`FieldName`](#fieldname)
-
-##### required
-
-> **required**: `boolean`
+The provider's name, e.g. "GitHub". The button reads "Continue with GitHub".
 
 ***
 
@@ -536,13 +839,7 @@ what it drew. Semantic HTML is the first; component-library renderers implement 
 
 ### AuthMode
 
-> **AuthMode** = `"sign-in"` \| `"sign-up"` \| `"reset"`
-
-***
-
-### FieldKind
-
-> **FieldKind** = `"text"` \| `"email"` \| `"password"` \| `"checkbox"`
+> **AuthMode** = `"sign-in"` \| `"sign-up"` \| `"reset"` \| `"new-password"`
 
 ***
 
@@ -556,27 +853,15 @@ what it drew. Semantic HTML is the first; component-library renderers implement 
 
 > **Identifier** = `"email"` \| `"username"`
 
-***
-
-### SubmitStatus
-
-> **SubmitStatus** = `"idle"` \| `"submitting"` \| `"success"` \| `"error"`
-
-## Variables
-
-### htmlRenderer
-
-> `const` **htmlRenderer**: [`AuthRenderer`](#authrenderer)
-
-Plain semantic HTML: a <form> with real <label>s, autocomplete tokens, aria-invalid and
-aria-describedby error text, and a live region for form-level errors. Unstyled except for
-class names (trope-auth, trope-auth__field, ...) the host page can target.
-
 ## Functions
 
-### createAuthController()
+### authForm()
 
-> **createAuthController**(`config`): [`AuthController`](#authcontroller)
+> **authForm**(`config`): [`FormConfig`](../form.md#formconfig)
+
+An auth config as a form config: the fields each mode needs, with the right input types and
+autocomplete tokens, a confirm field that must match, and your onSubmit. Auth is a preset of
+the form trope, so it shares its validation, error summary and accessibility.
 
 #### Parameters
 
@@ -586,7 +871,7 @@ class names (trope-auth, trope-auth__field, ...) the host page can target.
 
 #### Returns
 
-[`AuthController`](#authcontroller)
+[`FormConfig`](../form.md#formconfig)
 
 ***
 
@@ -622,9 +907,9 @@ class names (trope-auth, trope-auth__field, ...) the host page can target.
 
 ***
 
-### deriveFields()
+### resolveLabels()
 
-> **deriveFields**(`config`): [`FieldSpec`](#fieldspec)[]
+> **resolveLabels**(`config`): [`AuthLabels`](#authlabels)
 
 #### Parameters
 
@@ -634,4 +919,4 @@ class names (trope-auth, trope-auth__field, ...) the host page can target.
 
 #### Returns
 
-[`FieldSpec`](#fieldspec)[]
+[`AuthLabels`](#authlabels)
