@@ -44,6 +44,27 @@ items here as they land.
 - [ ] Type-check field keys in `columns`, `sort.key` and similar (F23).
 - [ ] Document that `validate` gets number fields as strings, while `onSubmit` gets numbers (F22).
 
+## 6. Server-side rendering and static site generation
+
+Today every trope draws itself in the browser, so a page has no content until JavaScript runs.
+
+- [ ] **Import without a browser** (confirmed). In Node, importing auth, form, list-detail, table,
+  board, shell, tabs or wizard throws "HTMLElement is not defined", because each module defines its
+  element class when it loads. That also blocks the tools meant for servers: `createAgentTools` and
+  `llmsTxt` can't be imported in Node. Query, consent, command, dialog and toast import fine.
+- [ ] **Render to HTML on the server.** Produce each trope's markup as a string from its config and
+  data: rows as real links, the open item, the shell's nav with the current page marked. Decide
+  whether renderers grow a string mode or the server renderer is separate.
+- [ ] **Pick up server markup in the browser.** The element should adopt the existing HTML instead
+  of drawing over it, without moving focus or scroll, or at least redraw identical markup.
+- [ ] **Nothing reads the browser while rendering.** The shell's default `current` reads
+  `location.href`; the server has to pass it. Check for other reads of `location`, `document` and
+  `navigator`.
+- [ ] **Data the server rendered.** Decide how the browser gets the same `items`, `openId` and
+  `current` without asking for them again (the app's job, but document a way).
+- [ ] **Static site generation.** Use the docs site as the test: build one HTML page per doc that
+  reads without JavaScript.
+
 ## Not doing
 
 - Router, session check and page headers (F11): the app's job.
