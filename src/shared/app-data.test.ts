@@ -63,10 +63,7 @@ beforeAll(() => {
   defineListDetailElement();
   defineBoardElement();
 });
-afterEach(() => {
-  document.body.replaceChildren();
-  history.replaceState(null, "", "/");
-});
+afterEach(() => document.body.replaceChildren());
 
 describe("table items from the app", () => {
   function mount(extra: object = {}) {
@@ -230,10 +227,10 @@ describe("table items from the app", () => {
 });
 
 describe("list-detail items from the app", () => {
-  function mount(url = "/", extra: object = {}) {
-    history.replaceState(null, "", url);
+  function mount(openId: string | null = null, extra: object = {}) {
     const el = document.createElement("trope-list-detail") as TropeListDetailElement;
-    el.config = defineListDetail<Task>({ ...collection, list: { title: "name" }, ...extra });
+    el.config = defineListDetail<Task>({ ...collection, list: { title: "name" }, itemHref: (id) => (id ? `/tasks/${id}` : "/tasks"), ...extra });
+    el.openId = openId;
     document.body.append(el);
     return el;
   }
@@ -245,8 +242,8 @@ describe("list-detail items from the app", () => {
     input.dispatchEvent(new Event("input"));
   };
 
-  it("opened from the URL: says it's loading or failed, then shows the item", () => {
-    const el = mount("/?task=2");
+  it("opened from a link: says it's loading or failed, then shows the item", () => {
+    const el = mount("2");
     const app = appFor(el);
     expect(detail(el).hidden).toBe(false);
     expect(detail(el).textContent).toContain("Loading tasks…");
@@ -259,16 +256,15 @@ describe("list-detail items from the app", () => {
     expect(heading(el)).toBe("Bravo");
   });
 
-  it("follows the URL when the app navigates", () => {
-    const el = mount("/?task=2");
+  it("follows the app when it navigates", () => {
+    const el = mount("2");
     el.items = seed();
-    history.pushState(null, "", "/?task=3");
-    dispatchEvent(new PopStateEvent("popstate"));
+    el.openId = "3";
     expect(heading(el)).toBe("Charlie");
   });
 
   it("redraws the open item when it changes, keeping focus, and leaves it alone when it doesn't", () => {
-    const el = mount("/?task=2", { edit: { onSave: () => {} } });
+    const el = mount("2", { edit: { onSave: () => {} } });
     const app = appFor(el);
     app.setState({ items: seed() });
     el.querySelector<HTMLElement>(".trope-ld__edit")!.focus();
@@ -292,7 +288,7 @@ describe("list-detail items from the app", () => {
 
   it("never touches an open edit form, and saves the newest version of the item", async () => {
     const onSave = vi.fn((_task: Task, _values: Record<string, unknown>) => {});
-    const el = mount("/?task=2", { edit: { onSave } });
+    const el = mount("2", { edit: { onSave } });
     const app = appFor(el);
     app.setState({ items: seed() });
     el.querySelector<HTMLButtonElement>(".trope-ld__edit")!.click();
@@ -310,7 +306,7 @@ describe("list-detail items from the app", () => {
   it("shows what the app set during onSave, through a slow API and without changing the old array", async () => {
     const api = fakeApi(seed());
     let app!: ReturnType<typeof appFor>;
-    const el = mount("/?task=2", {
+    const el = mount("2", {
       edit: {
         onSave: async (t: Task, values: Partial<Task>) => {
           const saved = await api.patch(t.id, { name: values.name });

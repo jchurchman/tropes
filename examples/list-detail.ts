@@ -20,6 +20,10 @@ function show(next: readonly Project[]) {
 element.config = {
   ...projectsConfig,
   items: undefined,
+  onNavigate: (href) => {
+    history.pushState(null, "", href);
+    showOpenItem();
+  },
   edit: {
     onSave: async (project, values) => {
       if (String(values.name).trim().toLowerCase() === "taken") return { fieldErrors: { name: "That name is taken." } };
@@ -28,6 +32,14 @@ element.config = {
     },
   },
 };
+
+// The page owns the URL too: it says which item is open, on load and on Back and Forward.
+function showOpenItem() {
+  element.openId = new URL(location.href).searchParams.get("project");
+}
+addEventListener("popstate", showOpenItem);
+showOpenItem();
+
 api.list().then(show, () => (element.error = "Couldn't load projects."));
 
 // The agent surface, shown on the page. In a real app you'd serve these from an MCP server or

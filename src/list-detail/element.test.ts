@@ -1,12 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { defineListDetail } from "./config";
+import { defineListDetail, type ListDetailConfig } from "./config";
+import { createListDetailController } from "./core";
 import { defineListDetailElement, type TropeListDetailElement } from "./element";
 
 beforeAll(() => defineListDetailElement());
-afterEach(() => {
-  document.body.replaceChildren();
-  history.replaceState(null, "", "/");
-});
+afterEach(() => document.body.replaceChildren());
 
 const config = defineListDetail({
   name: { singular: "project" },
@@ -19,11 +17,14 @@ const config = defineListDetail({
   search: ["name"],
   filters: ["status"],
   list: { title: "name" },
+  itemHref: (id) => (id ? `/projects/${id}` : "/projects"),
 });
 
-async function mount(cfg = config) {
+/** `openId` is left alone when it isn't given, as in an app that hasn't set it. */
+async function mount(cfg: ListDetailConfig<any> = config, openId?: string | null) {
   const el = document.createElement("trope-list-detail") as TropeListDetailElement;
   el.config = cfg;
+  if (openId !== undefined) el.openId = openId;
   document.body.append(el);
   await vi.waitFor(() => expect(el.controller?.getState().status).toBe("ready"));
   return el;
@@ -39,8 +40,8 @@ describe("<trope-list-detail>", () => {
   it("renders rows as real links and a labelled search and filter", async () => {
     const el = await mount();
     expect(rows(el)).toEqual([
-      ["Alpha", "/?project=a"],
-      ["Beta", "/?project=b"],
+      ["Alpha", "/projects/a"],
+      ["Beta", "/projects/b"],
     ]);
     const search = el.querySelector<HTMLInputElement>("input[type=search]")!;
     expect(el.querySelector(`label[for="${search.id}"]`)?.textContent).toBe("Search projects");
@@ -60,40 +61,88 @@ describe("<trope-list-detail>", () => {
     expect(el.querySelector("[role=status]")?.textContent).toBe("No projects match.");
   });
 
-  it("opens the detail on click, puts it in the URL, and goes back", async () => {
-    const el = await mount();
-    const onSelect = vi.fn();
-    el.addEventListener("trope-list-detail:select", onSelect);
-    el.querySelector<HTMLAnchorElement>("a[data-id=b]")!.click();
+  /** An app whose router sets openId from the href it's given, later, as most routers do. */
+  async function mountWithRouter(openId?: string | null) {
+    const visited: string[] = [];
+    const el = await mount(
+      {
+        ...config,
+        onNavigate: (href) => {
+          visited.push(href);
+          setTimeout(() => (el.openId = href.split("/")[2] ?? null));
+        },
+      },
+      openId,
+    );
+    return { el, visited };
+  }
+  const detailOf = (el: HTMLElement) => el.querySelector<HTMLElement>(".trope-ld__detail")!;
 
-    expect(location.search).toBe("?project=b");
-    const detail = el.querySelector<HTMLElement>(".trope-ld__detail")!;
-    expect(detail.hidden).toBe(false);
+  it.each([["set", null], ["never set", undefined]])("asks the app to open a row, moves focus, and goes back (openId %s)", async (_, first) => {
+    const { el, visited } = await mountWithRouter(first);
+    const detail = detailOf(el);
+    el.querySelector<HTMLAnchorElement>("a[data-id=b]")!.click();
+    expect(detail.hidden).toBe(true); // nothing opens until the app says so
+    await vi.waitFor(() => expect(detail.hidden).toBe(false));
     expect(detail.querySelector("h2")?.textContent).toBe("Beta");
     expect([...detail.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Status", "Blurb"]);
     expect(document.activeElement).toBe(detail.querySelector("h2"));
-    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ detail: { id: "b" } }));
 
     el.querySelector<HTMLAnchorElement>(".trope-ld__back")!.click();
-    expect(location.search).toBe("");
-    expect(detail.hidden).toBe(true);
+    await vi.waitFor(() => expect(detail.hidden).toBe(true));
     expect(document.activeElement).toBe(el.querySelector("a[data-id=b]"));
+    expect(visited).toEqual(["/projects/b", "/projects"]);
   });
 
-  it("opens the item already in the URL", async () => {
+  it("stays put when the app declines to navigate", async () => {
+    const el = await mount({ ...config, onNavigate: () => {} }, null);
+    el.querySelector<HTMLAnchorElement>("a[data-id=b]")!.click();
+    expect(detailOf(el).hidden).toBe(true);
+  });
+
+  it("shows the item the app says is open, without taking focus on page load", async () => {
+    const el = await mount(config, "a");
+    expect(detailOf(el).querySelector("h2")?.textContent).toBe("Alpha");
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("doesn't take focus when openId is first set after the items", async () => {
+    const el = await mount();
+    el.openId = "a";
+    expect(detailOf(el).hidden).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+    el.openId = "b"; // later changes are navigation, such as the Back button
+    expect(document.activeElement).toBe(detailOf(el).querySelector("h2"));
+  });
+
+  it("keeps the open item when the config is set again", async () => {
+    const el = await mount(config, "a");
+    el.config = { ...config };
+    await vi.waitFor(() => expect(detailOf(el).querySelector("h2")?.textContent).toBe("Alpha"));
+    expect(el.openId).toBe("a");
+  });
+
+  it("says so when the open item doesn't exist", async () => {
+    const el = await mount(config, "zzz");
+    expect(detailOf(el).textContent).toContain("That project doesn't exist.");
+  });
+
+  it("neither reads nor writes the URL", async () => {
     history.replaceState(null, "", "/?project=a");
-    const el = await mount();
-    expect(el.querySelector(".trope-ld__detail h2")?.textContent).toBe("Alpha");
+    const { el } = await mountWithRouter(null);
+    expect(detailOf(el).hidden).toBe(true);
+    el.openId = "b";
+    dispatchEvent(new PopStateEvent("popstate"));
+    expect(detailOf(el).querySelector("h2")?.textContent).toBe("Beta");
+    expect(location.search).toBe("?project=a");
+    history.replaceState(null, "", "/");
   });
 
-  it("says so when the URL names a missing item", async () => {
-    history.replaceState(null, "", "/?project=zzz");
-    const el = await mount();
-    expect(el.querySelector(".trope-ld__detail")?.textContent).toContain("That project doesn't exist.");
+  it("needs itemHref", () => {
+    expect(() => createListDetailController({ ...config, itemHref: undefined as never })).toThrow("needs `itemHref`");
   });
 
   it("shows detail.body as unlabelled main content, drawn by the field's render hook", async () => {
-    history.replaceState(null, "", "/?project=a");
     const el = await mount({
       ...config,
       fields: [
@@ -101,16 +150,9 @@ describe("<trope-list-detail>", () => {
         { key: "blurb", render: (value) => Object.assign(document.createElement("em"), { textContent: String(value) }) },
       ],
       detail: { body: "blurb" },
-    });
+    }, "a");
     const detail = el.querySelector(".trope-ld__detail")!;
     expect(detail.querySelector(".trope-ld__body em")?.textContent).toBe("First");
     expect([...detail.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Status"]);
-  });
-
-  it("drops the previous item's #anchor when moving to another item", async () => {
-    history.replaceState(null, "", "/?project=a#notes");
-    const el = await mount();
-    el.controller!.select("b");
-    expect(location.search + location.hash).toBe("?project=b");
   });
 });

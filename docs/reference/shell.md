@@ -212,6 +212,24 @@ Decide whether a link is the current page. Default: same path as the current URL
 
 Primary navigation in the header.
 
+##### onNavigate?
+
+> `optional` **onNavigate?**: (`href`) => `void`
+
+Called with the href when someone clicks a link within your site; pass it to your router, then
+call the element's `refresh()`. Without it the browser follows the link. New-tab clicks and
+links to other sites are always the browser's.
+
+###### Parameters
+
+###### href
+
+`string`
+
+###### Returns
+
+`void`
+
 ##### sidebar?
 
 > `optional` **sidebar?**: [`NavGroup`](#navgroup)[]

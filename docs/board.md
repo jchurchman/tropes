@@ -62,6 +62,7 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 | `board.title` | Field shown as each card's title. |
 | `board.meta` | Small extra fields on each card. |
 | `cardHref` | `(id) => url`. Makes card titles links, e.g. to the card's detail page. |
+| `onNavigate` | `(href) => void`. Called on a plain click on that link; pass it to your router ([Navigation](navigation.md)). Without it the browser follows the link. |
 | `onMove` | `(item, { column, index, before?, after? })`. Save the move here; `before` and `after` are the ids of its new neighbours. Return `{ error }` or throw to undo it. |
 | `labels` | Every piece of text, including the announcements. |
 

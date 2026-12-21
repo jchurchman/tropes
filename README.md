@@ -12,7 +12,7 @@ config that draws the UI also produces tools and an `llms.txt` that agents can u
 | [Auth](docs/auth.md) | `tropes/auth` | `<trope-auth>`: sign-in, sign-up, reset and new-password screens, with optional provider buttons. You supply `onSubmit`. |
 | [Form](docs/form.md) | `tropes/form` | `<trope-form>`: accessible config-driven forms with an error summary and combobox, plus an agent tool. |
 | [Wizard](docs/wizard.md) | `tropes/wizard` | `<trope-wizard>`: a form in steps with "Check your answers", plus one agent tool. |
-| [List → detail](docs/list-detail.md) | `tropes/list-detail` | `<trope-list-detail>`: a searchable, filterable list whose rows open a detail view in the URL, plus agent tools. |
+| [List → detail](docs/list-detail.md) | `tropes/list-detail` | `<trope-list-detail>`: a searchable, filterable list whose rows open a detail view, plus agent tools. |
 | [Table](docs/table.md) | `tropes/table` | `<trope-table>`: sortable, searchable, paged table from the same collection config. |
 | [Query](docs/query.md) | `tropes/query` | The search, filter and sort list-detail and table use, as plain functions for servers and tests. |
 | [Board](docs/board.md) | `tropes/board` | `<trope-board>`: Kanban with a keyboard Move menu, drag and drop, announced moves, and a `move_card` agent tool. |
@@ -44,6 +44,8 @@ UI kit, see [Writing a renderer](docs/renderers.md).
 - One page per trope (linked above): quick start, options, events, styling hooks,
   accessibility, agent surface.
 - [Your data](docs/data.md): how to pass data in, show loading and errors, and update it.
+- [Navigation](docs/navigation.md): how to connect links and the open item to your app's URLs, with or
+  without a router.
 - [Writing a renderer](docs/renderers.md): the adapter contract.
 - [API reference](docs/reference/index.md): every exported type and option, generated from
   the source by TypeDoc. Don't edit it by hand; run `npm run docs`.

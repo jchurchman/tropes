@@ -109,9 +109,9 @@ server-side paging/filtering is a later option.
 
 ## 13. The open item lives in the URL, rows are real links
 
-Default routing is `?<singular>=<id>` (also `hash` or `none`). Rows are `<a href>` links, so
+*Amended by 33: the app owns the URL.* Rows are `<a href>` links, so
 they open in new tabs, can be bookmarked and shared, and are followable by crawlers and
-browser agents; plain left-clicks are intercepted for in-page navigation. Back/forward work.
+browser agents; plain left-clicks go to the app's router.
 Focus moves to the detail heading on open and back to the row on close.
 
 ## 14. Agent surface: generated tool definitions, no server
@@ -312,8 +312,8 @@ right now (`when()`).
 `setupConsent` shows a banner first in the page (not modal, no focus on load) with equally
 weighted accept and reject buttons and a "Choose" dialog per category. Optional categories are
 off until someone says yes; a Global Privacy Control signal counts as a rejection with no banner.
-After a choice, a confirmation replaces the banner and takes focus. The choice is stored
-(localStorage by default, pluggable) with a version so changed categories ask again. tropes
+After a choice, a confirmation replaces the banner and takes focus. The choice carries a
+version so changed categories ask again; the app stores it (see 33). tropes
 reports consent (`onChange`, `has()`) and doesn't load or block scripts itself. No agent
 surface: consent is the person's to give.
 
@@ -352,3 +352,21 @@ saved, it stands until the next items; if it fails, the card goes where the newe
 `items` in the config stays, for fixed data, for `filtering: "source"` and for the agent tools (which
 now refuse to be made without it). Setting `config` still starts the element over. The controllers'
 `load()` is internal and not the way to refresh.
+
+## 33. The app owns routing and saved choices
+
+tropes no longer writes the URL or `localStorage`; it did in two places.
+
+**Navigation.** list-detail's `routing`, `param`, `createRouter` and `trope-list-detail:select` are
+gone. The app passes `itemHref` for links and sets `openId`. Table, board, shell and list-detail share
+one `onNavigate(href)`, called on plain left-clicks within the site; without it, links are ordinary
+links. A click never opens an item by itself, so the URL and the screen can't disagree and the app can
+decline. The first `openId` doesn't move focus, unless someone followed one of the element's links to
+get there; later ones do. The shell still reads the address, only to mark the current page.
+
+**Consent.** `storage`, `localStorageConsent`, `get()` and `reset()` are gone. The app passes `choice`
+(`undefined` while loading, `null` for none) and saves what `onChange` gives it. Forgetting to save
+fails safely: the banner returns and optional cookies stay off. A Global Privacy Control rejection is
+reported once, so an app that clears the choice when saving fails doesn't loop.
+
+Search, filters, sort, page and edit mode stay inside the elements until an app needs them outside.

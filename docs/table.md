@@ -42,6 +42,7 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 | `sortable` | Columns people can sort by. Default: all of them. |
 | `pageSize` | Rows per page. Default: no paging. |
 | `rowHref` | `(id) => url`. Makes each row header a link, e.g. to the item's detail page. |
+| `onNavigate` | `(href) => void`. Called on a plain click on that link; pass it to your router ([Navigation](navigation.md)). Without it the browser follows the link. |
 | `labels` | Override any text: caption, pager, count, loading/empty messages. |
 
 Sorting a column sorts ascending; sorting it again flips the direction. Searching, filtering or

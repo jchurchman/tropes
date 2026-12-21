@@ -7,22 +7,12 @@ only the packed package and its docs. Numbers like F7 are entries in `../tropes-
 first. Each bug fix starts with a failing test. Record decisions in `docs/decisions.md`, and delete
 items here as they land.
 
-## 2. Keep state out of the components
-
-- [ ] **Consent: don't store the choice.** It writes `localStorage` by default. Take the choice as a
-  property and report changes through `onChange`. It's the only storage in `src/`.
-- [ ] **list-detail: let the app own the open item.** It writes the URL by default, and with
-  `routing: "none"` there's no documented way to pass in which item is open. Do it with `onNavigate`
-  (section 3).
-
 ## 3. Design changes
 
-- [ ] **One `onNavigate` option for every trope that draws links** (F3): table, board, shell and
-  list-detail. The app's router takes plain left-clicks; modified clicks and no-JavaScript still
-  use the real `href`.
 - [ ] **A detail view without its list** (F4). Table and board rows need one shared detail and edit
   page; the test app mounted a list-detail and hid its list. Settle focus here too (F5): not
-  focusing the heading on first paint is deliberate, but it's wrong after in-app navigation.
+  focusing the heading on first paint is deliberate, but it's wrong when a router mounts the
+  element as part of in-app navigation.
 - [ ] **Field `options: [{ value, label }]`** (F9). One field gives the stored value, the label
   shown, and the order for sorting and filters. The test app needed three fields for one stage.
   Use it in display, filters, sort, edit forms and the agent schema.

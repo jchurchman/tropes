@@ -348,6 +348,23 @@ put it back and announce the problem.
 
 `void` \| \{ `error?`: `string`; \} \| `Promise`\<`void` \| \{ `error?`: `string`; \}\>
 
+##### onNavigate?
+
+> `optional` **onNavigate?**: (`href`) => `void`
+
+Called with the href when someone clicks a card's link; pass it to your router. Without it the
+browser follows the link. New-tab clicks are always the browser's.
+
+###### Parameters
+
+###### href
+
+`string`
+
+###### Returns
+
+`void`
+
 ##### search?
 
 > `optional` **search?**: `string`[]

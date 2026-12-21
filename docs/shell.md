@@ -46,10 +46,11 @@ document.querySelector("trope-shell").config = defineShell({
 | `footer.groups` | `{ label, links }[]`. Default: one group, headed by the brand, holding `nav`. |
 | `footer.note` | A line under the footer links. |
 | `isCurrent` | `(href) => boolean`. Default: same path as the page, ignoring query, hash, a trailing slash and `index.html`. |
+| `onNavigate` | `(href) => void`. Called on a plain click on a link within your site; pass it to your router ([Navigation](navigation.md)). Without it the browser follows the link. |
 | `labels` | Skip link, menu button and the three nav names. |
 
-**Client-side routing:** the current page is re-marked on back/forward. After your own
-`pushState` navigation, call `shell.refresh()`.
+**Client-side routing:** pass `onNavigate`, and call `shell.refresh()` after your app navigates
+to re-mark the current page. It's re-marked on back/forward by itself.
 
 **Your content:** whatever is inside `<trope-shell>` moves into `<main>`. If the element is
 removed, or given a new config, the content is handed back first.

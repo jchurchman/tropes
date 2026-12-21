@@ -21,6 +21,7 @@ const config = defineListDetail({
   search: ["name"],
   filters: ["status", "stack"],
   list: { title: "name", meta: ["status"] },
+  itemHref: (id) => (id ? `/${id}` : "/"),
 });
 
 describe("createAgentTools", () => {

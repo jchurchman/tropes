@@ -2,16 +2,11 @@ import type { ListDetailConfig } from "./config";
 import { createListDetailController, type ListDetailController } from "./core";
 import { htmlRenderer } from "./html-renderer";
 import type { ListDetailRenderer } from "./renderer";
-import { createRouter } from "./routing";
-
-export interface SelectEventDetail {
-  id: string | null;
-}
 
 /**
- * <trope-list-detail>: give it a config (and optionally a renderer) as properties.
- * Renders into light DOM, keeps the open item in the URL (see config.routing), and fires
- * "trope-list-detail:select" (bubbling, composed) whenever the open item changes.
+ * <trope-list-detail>: give it a config (and optionally a renderer) as properties, and set `items`
+ * and `openId` from your app. Renders into light DOM. It never reads or changes the URL: clicks go
+ * to the config's `onNavigate`.
  */
 export class TropeListDetailElement extends HTMLElement {
   #config?: ListDetailConfig<any>;
@@ -19,7 +14,8 @@ export class TropeListDetailElement extends HTMLElement {
   #controller?: ListDetailController<any>;
   #items?: readonly any[];
   #error?: string;
-  #cleanup: (() => void)[] = [];
+  #openId?: string | null;
+  #unmount?: () => void;
 
   get config(): ListDetailConfig<any> | undefined {
     return this.#config;
@@ -53,6 +49,18 @@ export class TropeListDetailElement extends HTMLElement {
     this.#controller?.setError(message);
   }
 
+  /**
+   * The open item's id, or null for the list. Set it from your URL, on load and whenever it changes.
+   * An id that isn't in `items` shows "doesn't exist" once they've loaded.
+   */
+  get openId(): string | null | undefined {
+    return this.#openId;
+  }
+  set openId(id: string | null | undefined) {
+    this.#openId = id;
+    this.#controller?.setOpenId(id);
+  }
+
   get renderer(): ListDetailRenderer {
     return this.#renderer;
   }
@@ -74,7 +82,8 @@ export class TropeListDetailElement extends HTMLElement {
   }
 
   #teardown() {
-    for (const fn of this.#cleanup.splice(0)) fn();
+    this.#unmount?.();
+    this.#unmount = undefined;
     this.#controller = undefined;
   }
 
@@ -86,31 +95,8 @@ export class TropeListDetailElement extends HTMLElement {
     if (this.#error !== undefined) controller.setError(this.#error);
     if (this.#items) controller.setItems(this.#items);
     else void controller.load();
-    const router = createRouter(this.#config);
-    controller.select(router.read());
-
-    let fromHistory = false;
-    let previous = controller.getState().selectedId;
-    this.#cleanup.push(
-      controller.subscribe((state) => {
-        if (state.selectedId === previous) return;
-        previous = state.selectedId;
-        if (!fromHistory) router.write(state.selectedId);
-        this.dispatchEvent(
-          new CustomEvent<SelectEventDetail>("trope-list-detail:select", {
-            detail: { id: state.selectedId },
-            bubbles: true,
-            composed: true,
-          }),
-        );
-      }),
-      router.listen((id) => {
-        fromHistory = true;
-        controller.select(id);
-        fromHistory = false;
-      }),
-      this.#renderer.mount(this, controller, router),
-    );
+    controller.setOpenId(this.#openId);
+    this.#unmount = this.#renderer.mount(this, controller);
     this.#controller = controller;
   }
 }

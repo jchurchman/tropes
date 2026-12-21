@@ -1,4 +1,5 @@
 import { el } from "../shared/dom";
+import { routedLink } from "../shared/link";
 import { footerGroups, resolveLabels, samePath, type NavLink, type ShellConfig } from "./config";
 
 export interface ShellRenderer {
@@ -26,7 +27,7 @@ export const htmlRenderer: ShellRenderer = {
     const links: [HTMLAnchorElement, string][] = [];
 
     const link = ({ label, href }: NavLink) => {
-      const a = el("a", { href }, label);
+      const a = routedLink({ href }, config.onNavigate, label);
       links.push([a, href]);
       return a;
     };
@@ -37,7 +38,7 @@ export const htmlRenderer: ShellRenderer = {
     const skip = el("a", { className: "trope-shell__skip", href: `#${main.id}` }, labels.skip);
 
     // --- header ---
-    const brand = el("a", { className: "trope-shell__brand", href: config.brand.href });
+    const brand = routedLink({ className: "trope-shell__brand", href: config.brand.href }, config.onNavigate);
     if (config.brand.logo) brand.append(el("img", { src: config.brand.logo, alt: "" }));
     brand.append(config.brand.label);
 

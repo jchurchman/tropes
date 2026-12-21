@@ -47,6 +47,11 @@ export interface BoardConfig<Item = Record<string, unknown>> extends CollectionC
   /** Makes each card's title a link, e.g. to its list-detail page. */
   cardHref?: (id: string) => string;
   /**
+   * Called with the href when someone clicks a card's link; pass it to your router. Without it the
+   * browser follows the link. New-tab clicks are always the browser's.
+   */
+  onNavigate?: (href: string) => void;
+  /**
    * Save a move: tropes doesn't. The card moves on screen at once; return `{ error }` (or throw) to
    * put it back and announce the problem.
    */

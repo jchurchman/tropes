@@ -31,6 +31,12 @@ export interface ShellConfig {
   footer?: { groups?: NavGroup[]; note?: string };
   /** Decide whether a link is the current page. Default: same path as the current URL. */
   isCurrent?: (href: string) => boolean;
+  /**
+   * Called with the href when someone clicks a link within your site; pass it to your router, then
+   * call the element's `refresh()`. Without it the browser follows the link. New-tab clicks and
+   * links to other sites are always the browser's.
+   */
+  onNavigate?: (href: string) => void;
   labels?: Partial<ShellLabels>;
 }
 

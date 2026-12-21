@@ -65,7 +65,8 @@ New items redraw the element and keep what the person was doing:
 - **Search, filters, sort and page.** If there are now fewer pages, the table goes to the last one. A
   chosen filter stays chosen even if nothing matches it any more.
 - **Keyboard focus**, on the same row or card, or on the one that took its place.
-- **The open item** in list-detail, redrawn if it changed.
+- **The open item** in list-detail, redrawn if it changed. Which one is open is up to you too: see
+  [Navigation](navigation.md).
 - **An edit form.** It's never redrawn while it's open, so nothing typed is lost. `onSave` gets the
   newest version of the item.
 - **An open Move menu or a card being dragged.** The board waits until it's over, then redraws.
