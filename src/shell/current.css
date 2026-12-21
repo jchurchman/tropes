@@ -1,0 +1,15 @@
+/*
+ * Opt-in styles for <trope-shell>'s current links: the page you're on, and the section it belongs to.
+ * Weight and underline, not color alone. In a cascade layer, so any style of yours wins.
+ */
+@layer tropes {
+  .trope-shell a[aria-current="page"] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 0.15em;
+    text-underline-offset: 0.25em;
+  }
+  .trope-shell a[aria-current="true"] {
+    font-weight: 700;
+  }
+}

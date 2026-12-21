@@ -1,3 +1,4 @@
+import "../src/shell/current.css";
 import { defineShell, defineShellElement, llmsTxt, type TropeShellElement } from "../src/shell";
 
 const site = defineShell({

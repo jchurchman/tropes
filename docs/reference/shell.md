@@ -11,8 +11,8 @@
 ### TropeShellElement
 
 <trope-shell>: wraps the page content you put inside it in <main> and draws the header,
-optional sidebar and footer around it from `config`. Light DOM. Re-marks the current page on
-back/forward; call refresh() after client-side navigation that uses pushState.
+optional sidebar and footer around it from `config`. Light DOM. Set `current` whenever your app
+navigates; it never watches the URL itself.
 
 #### Extends
 
@@ -53,6 +53,33 @@ back/forward; call refresh() after client-side navigation that uses pushState.
 ###### config
 
 [`ShellConfig`](#shellconfig) \| `undefined`
+
+###### Returns
+
+`void`
+
+##### current
+
+###### Get Signature
+
+> **get** **current**(): `string` \| `undefined`
+
+The current page's URL, which links are marked against. Until you set it, the address when the
+shell was drawn. Set it whenever your app navigates without loading a new page.
+
+###### Returns
+
+`string` \| `undefined`
+
+###### Set Signature
+
+> **set** **current**(`current`): `void`
+
+###### Parameters
+
+###### current
+
+`string` \| `undefined`
 
 ###### Returns
 
@@ -100,14 +127,6 @@ back/forward; call refresh() after client-side navigation that uses pushState.
 
 `void`
 
-##### refresh()
-
-> **refresh**(): `void`
-
-###### Returns
-
-`void`
-
 ## Interfaces
 
 ### NavGroup
@@ -127,6 +146,24 @@ back/forward; call refresh() after client-side navigation that uses pushState.
 ### NavLink
 
 #### Properties
+
+##### active?
+
+> `optional` **active?**: (`current`) => `boolean`
+
+Whether this link's section is current, given the current page (the element's `current`): e.g.
+"Batches" while a batch is open. It's then marked `aria-current="true"`. A link to the current page
+itself is always marked `aria-current="page"`.
+
+###### Parameters
+
+###### current
+
+`string`
+
+###### Returns
+
+`boolean`
 
 ##### description?
 
@@ -188,13 +225,18 @@ Footer link groups. Default: one group holding the primary nav.
 
 ##### isCurrent?
 
-> `optional` **isCurrent?**: (`href`) => `boolean`
+> `optional` **isCurrent?**: (`href`, `current`) => `boolean`
 
-Decide whether a link is the current page. Default: same path as the current URL.
+Decide whether a link is the current page (the element's `current`). Default: the same path,
+ignoring query, hash, a trailing slash and index.html.
 
 ###### Parameters
 
 ###### href
+
+`string`
+
+###### current
 
 `string`
 
@@ -217,7 +259,7 @@ Primary navigation in the header.
 > `optional` **onNavigate?**: (`href`) => `void`
 
 Called with the href when someone clicks a link within your site; pass it to your router, then
-call the element's `refresh()`. Without it the browser follows the link. New-tab clicks and
+set the element's `current`. Without it the browser follows the link. New-tab clicks and
 links to other sites are always the browser's.
 
 ###### Parameters
@@ -270,11 +312,11 @@ Grouped section navigation in a sidebar. Omit for no sidebar.
 
 ##### mount()
 
-> **mount**(`host`, `config`, `content`): `object`
+> **mount**(`host`, `config`, `content`, `current`): `object`
 
 Draw the page chrome around `content` (the nodes the page put inside the element), which
-ends up in <main>. Returns { refresh, unmount }: refresh re-marks the current page,
-unmount removes the chrome and hands `content` back to the host.
+ends up in <main>, marking the links to `current`. Returns { setCurrent, unmount }: setCurrent
+re-marks the links, unmount removes the chrome and hands `content` back to the host.
 
 ###### Parameters
 
@@ -290,13 +332,23 @@ unmount removes the chrome and hands `content` back to the host.
 
 `Node`[]
 
+###### current
+
+`string`
+
 ###### Returns
 
 `object`
 
-###### refresh()
+###### setCurrent()
 
-> **refresh**(): `void`
+> **setCurrent**(`current`): `void`
+
+###### Parameters
+
+###### current
+
+`string`
 
 ###### Returns
 
@@ -318,7 +370,7 @@ unmount removes the chrome and hands `content` back to the host.
 
 Skip link, <header> with brand and primary <nav> (plus a menu button for small screens),
 optional <aside> with grouped section nav, <main>, and a <footer> with link groups. The
-current page gets aria-current="page". Layout and the small-screen breakpoint are left to
+current page gets aria-current="page", and a link whose section is current gets "true". Layout and the small-screen breakpoint are left to
 CSS: the header carries data-menu="open" while the menu is expanded.
 
 ## Functions

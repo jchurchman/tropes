@@ -5,10 +5,15 @@ import { footerGroups, resolveLabels, samePath, type NavLink, type ShellConfig }
 export interface ShellRenderer {
   /**
    * Draw the page chrome around `content` (the nodes the page put inside the element), which
-   * ends up in <main>. Returns { refresh, unmount }: refresh re-marks the current page,
-   * unmount removes the chrome and hands `content` back to the host.
+   * ends up in <main>, marking the links to `current`. Returns { setCurrent, unmount }: setCurrent
+   * re-marks the links, unmount removes the chrome and hands `content` back to the host.
    */
-  mount(host: HTMLElement, config: ShellConfig, content: Node[]): { refresh(): void; unmount(): void };
+  mount(
+    host: HTMLElement,
+    config: ShellConfig,
+    content: Node[],
+    current: string,
+  ): { setCurrent(current: string): void; unmount(): void };
 }
 
 let instanceCount = 0;
@@ -16,19 +21,19 @@ let instanceCount = 0;
 /**
  * Skip link, <header> with brand and primary <nav> (plus a menu button for small screens),
  * optional <aside> with grouped section nav, <main>, and a <footer> with link groups. The
- * current page gets aria-current="page". Layout and the small-screen breakpoint are left to
+ * current page gets aria-current="page", and a link whose section is current gets "true". Layout and the small-screen breakpoint are left to
  * CSS: the header carries data-menu="open" while the menu is expanded.
  */
 export const htmlRenderer: ShellRenderer = {
-  mount(host, config, content) {
+  mount(host, config, content, current) {
     const id = `trope-shell-${++instanceCount}`;
     const labels = resolveLabels(config);
-    const isCurrent = config.isCurrent ?? ((href: string) => samePath(href));
-    const links: [HTMLAnchorElement, string][] = [];
+    const isCurrent = config.isCurrent ?? samePath;
+    const links: [HTMLAnchorElement, NavLink][] = [];
 
-    const link = ({ label, href }: NavLink) => {
-      const a = routedLink({ href }, config.onNavigate, label);
-      links.push([a, href]);
+    const link = (navLink: NavLink) => {
+      const a = routedLink({ href: navLink.href }, config.onNavigate, navLink.label);
+      links.push([a, navLink]);
       return a;
     };
     const list = (items: NavLink[], props: Partial<HTMLUListElement> = {}) =>
@@ -92,18 +97,19 @@ export const htmlRenderer: ShellRenderer = {
     const root = el("div", { className: "trope-shell" }, skip, header, body, footer);
     if (config.sidebar?.length) root.dataset.sidebar = "";
 
-    function refresh() {
-      for (const [a, href] of links) {
-        if (isCurrent(href)) a.setAttribute("aria-current", "page");
+    function setCurrent(current: string) {
+      for (const [a, { href, active }] of links) {
+        const state = isCurrent(href, current) ? "page" : active?.(current) ? "true" : undefined;
+        if (state) a.setAttribute("aria-current", state);
         else a.removeAttribute("aria-current");
       }
     }
 
-    refresh();
+    setCurrent(current);
     host.append(root);
 
     return {
-      refresh,
+      setCurrent,
       unmount() {
         host.append(...main.childNodes);
         root.remove();

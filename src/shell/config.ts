@@ -3,6 +3,12 @@ export interface NavLink {
   href: string;
   /** Explains the page to agents (used in llms.txt). */
   description?: string;
+  /**
+   * Whether this link's section is current, given the current page (the element's `current`): e.g.
+   * "Batches" while a batch is open. It's then marked `aria-current="true"`. A link to the current page
+   * itself is always marked `aria-current="page"`.
+   */
+  active?: (current: string) => boolean;
 }
 
 export interface NavGroup {
@@ -29,11 +35,14 @@ export interface ShellConfig {
   sidebar?: NavGroup[];
   /** Footer link groups. Default: one group holding the primary nav. */
   footer?: { groups?: NavGroup[]; note?: string };
-  /** Decide whether a link is the current page. Default: same path as the current URL. */
-  isCurrent?: (href: string) => boolean;
+  /**
+   * Decide whether a link is the current page (the element's `current`). Default: the same path,
+   * ignoring query, hash, a trailing slash and index.html.
+   */
+  isCurrent?: (href: string, current: string) => boolean;
   /**
    * Called with the href when someone clicks a link within your site; pass it to your router, then
-   * call the element's `refresh()`. Without it the browser follows the link. New-tab clicks and
+   * set the element's `current`. Without it the browser follows the link. New-tab clicks and
    * links to other sites are always the browser's.
    */
   onNavigate?: (href: string) => void;
@@ -58,8 +67,8 @@ export function resolveLabels(config: ShellConfig): ShellLabels {
 /** Same path (ignoring a trailing slash and index.html) as the page we're on. */
 export function samePath(href: string, here: string = location.href): boolean {
   const normalize = (url: URL) => url.pathname.replace(/\/index\.html$/, "/").replace(/(.)\/$/, "$1");
-  const target = new URL(href, here);
-  const current = new URL(here);
+  const current = new URL(here, location.href);
+  const target = new URL(href, current);
   return target.origin === current.origin && normalize(target) === normalize(current);
 }
 

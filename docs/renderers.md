@@ -32,7 +32,7 @@ controller, calls the controller's methods, and redraws when the controller noti
 | list-detail | `ListDetailRenderer` | `(host, controller, nav)` | `unmount()` |
 | table | `TableRenderer` | `(host, controller)` | `unmount()` |
 | board | `BoardRenderer` | `(host, board)` | `unmount()` |
-| shell | `ShellRenderer` | `(host, config, content)` | `{ refresh(), unmount() }` |
+| shell | `ShellRenderer` | `(host, config, content, current)` | `{ setCurrent(current), unmount() }` |
 
 Dialog has no renderer: it's a thin layer on native `<dialog>`.
 

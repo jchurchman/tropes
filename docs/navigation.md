@@ -66,6 +66,7 @@ list.config = defineListDetail({
 
 function show() {
   list.openId = param(location.href);
+  shell.current = location.href; // if there's a shell
 }
 addEventListener("popstate", show);
 show();
@@ -88,8 +89,8 @@ Keep `config` stable, as here: a new config object starts the element over.
 
 ## The shell
 
-`aria-current="page"` comes from the address by default, or from your `isCurrent`. Call
-`shell.refresh()` after your app navigates.
+Set `shell.current` whenever your app navigates, as you set `openId`, and the shell marks the current
+link. Without it, the shell uses the address it was drawn at. See [Current links](shell.md#current-links).
 
 ## What isn't in the URL
 

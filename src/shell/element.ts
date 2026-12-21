@@ -3,14 +3,14 @@ import { htmlRenderer, type ShellRenderer } from "./html-renderer";
 
 /**
  * <trope-shell>: wraps the page content you put inside it in <main> and draws the header,
- * optional sidebar and footer around it from `config`. Light DOM. Re-marks the current page on
- * back/forward; call refresh() after client-side navigation that uses pushState.
+ * optional sidebar and footer around it from `config`. Light DOM. Set `current` whenever your app
+ * navigates; it never watches the URL itself.
  */
 export class TropeShellElement extends HTMLElement {
   #config?: ShellConfig;
   #renderer: ShellRenderer = htmlRenderer;
-  #mounted?: { refresh(): void; unmount(): void };
-  #onPopState = () => this.refresh();
+  #mounted?: { setCurrent(current: string): void; unmount(): void };
+  #current?: string;
 
   get config(): ShellConfig | undefined {
     return this.#config;
@@ -28,17 +28,23 @@ export class TropeShellElement extends HTMLElement {
     this.#remount();
   }
 
-  refresh() {
-    this.#mounted?.refresh();
+  /**
+   * The current page's URL, which links are marked against. Until you set it, the address when the
+   * shell was drawn. Set it whenever your app navigates without loading a new page.
+   */
+  get current(): string | undefined {
+    return this.#current;
+  }
+  set current(current: string | undefined) {
+    this.#current = current;
+    this.#mounted?.setCurrent(current ?? location.href);
   }
 
   connectedCallback() {
-    addEventListener("popstate", this.#onPopState);
     this.#remount();
   }
 
   disconnectedCallback() {
-    removeEventListener("popstate", this.#onPopState);
     this.#unmount();
   }
 
@@ -50,7 +56,7 @@ export class TropeShellElement extends HTMLElement {
   #remount() {
     this.#unmount();
     if (!this.isConnected || !this.#config) return;
-    this.#mounted = this.#renderer.mount(this, this.#config, [...this.childNodes]);
+    this.#mounted = this.#renderer.mount(this, this.#config, [...this.childNodes], this.#current ?? location.href);
   }
 }
 

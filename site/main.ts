@@ -56,7 +56,7 @@ defineListDetailElement();
 const shell = document.querySelector<TropeShellElement>("trope-shell")!;
 shell.config = defineShell({
   ...siteShell(pages, href),
-  isCurrent: (link) => pageParam(link) === pageParam(location.href),
+  isCurrent: (link, current) => pageParam(link) === pageParam(current),
 });
 const list = document.querySelector<TropeListDetailElement>("trope-list-detail")!;
 list.config = docs;
@@ -71,7 +71,7 @@ function scrollToAnchor() {
 function showPage() {
   const slug = pageParam(location.href);
   list.openId = slug;
-  shell.refresh();
+  shell.current = location.href;
   const page = pages.find((p) => p.slug === slug);
   document.title = page ? `${page.title} · tropes docs` : "tropes docs";
   requestAnimationFrame(scrollToAnchor);

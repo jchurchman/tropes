@@ -362,7 +362,12 @@ gone. The app passes `itemHref` for links and sets `openId`. Table, board, shell
 one `onNavigate(href)`, called on plain left-clicks within the site; without it, links are ordinary
 links. A click never opens an item by itself, so the URL and the screen can't disagree and the app can
 decline. The first `openId` doesn't move focus, unless someone followed one of the element's links to
-get there; later ones do. The shell still reads the address, only to mark the current page.
+get there; later ones do.
+
+The shell's `refresh()` and its Back and Forward listener are gone too: the app sets `current`, as it
+sets `openId`, and the shell reads the address only when `current` was never set. Each link can have
+`active(current)` to mark its section with `aria-current="true"`, and `tropes/shell/current.css` is
+opt-in styling for both states, in a cascade layer and not by color alone.
 
 **Consent.** `storage`, `localStorageConsent`, `get()` and `reset()` are gone. The app passes `choice`
 (`undefined` while loading, `null` for none) and saves what `onChange` gives it. Forgetting to save

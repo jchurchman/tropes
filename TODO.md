@@ -19,13 +19,6 @@ items here as they land.
 - [ ] **Unsaved changes** (F6). Expose whether a form or wizard has changes, and let the app
   intercept Cancel. The warning itself is the app's.
 - [ ] **Shell: a header slot for actions** (F10), such as Sign out, a "New" button or a ⌘K trigger.
-- [ ] **Shell: active links.** `aria-current="page"` and a shell-wide `isCurrent` already exist.
-  Missing:
-  - An optional `active` on each link that overrides the default, so "Batches" can stay
-    highlighted on a batch's own page. Use `aria-current="true"` when the link is the section
-    rather than the exact page.
-  - Default styling for active links. tropes is documented as unstyled, so suggestion: ship it as
-    an opt-in stylesheet rather than injecting it. Don't rely on color alone.
 
 ## 4. Small gaps
 
