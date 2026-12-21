@@ -53,7 +53,7 @@ UI kit, see [Writing a renderer](docs/renderers.md).
   `llms.txt` and markdown copies for agents. `npm run site:dev` to browse; `npm run
   site:build` writes `dist-site/` (set `SITE_URL` to the address you'll host it at).
 
-Status: early. Local only, not published.
+Status: early. Not published to npm yet, so the API can still change.
 
 ## Development
 
