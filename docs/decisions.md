@@ -315,3 +315,12 @@ After a choice, a confirmation replaces the banner and takes focus. The choice i
 (localStorage by default, pluggable) with a version so changed categories ask again. tropes
 reports consent (`onChange`, `has()`) and doesn't load or block scripts itself. No agent
 surface: consent is the person's to give.
+
+## 30. Board: the Move menu is the primary way to move
+
+`<trope-board>` builds on the collection config with columns and an `onMove` that saves. Every
+card has a Move menu button (the ARIA menu button pattern: move to another column, up, down, top,
+bottom), so moving works by keyboard, screen reader and touch; native drag and drop is an extra
+for mice. Moves are optimistic and undone if `onMove` fails, announced from a live region either
+way, and focus follows the card. WIP limits are shown, not enforced. Agents get list/get plus
+`move_<singular>`, through the same `onMove`.

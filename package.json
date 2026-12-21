@@ -52,6 +52,10 @@
     "./consent": {
       "types": "./dist/consent/index.d.ts",
       "import": "./dist/consent/index.js"
+    },
+    "./board": {
+      "types": "./dist/board/index.d.ts",
+      "import": "./dist/board/index.js"
     }
   },
   "files": [

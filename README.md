@@ -15,6 +15,7 @@ config that draws the UI also produces tools and an `llms.txt` that agents can u
 | [List → detail](docs/list-detail.md) | `tropes/list-detail` | `<trope-list-detail>`: a searchable, filterable list whose rows open a detail view in the URL, plus agent tools. |
 | [Table](docs/table.md) | `tropes/table` | `<trope-table>`: sortable, searchable, paged table from the same collection config. |
 | [Query](docs/query.md) | `tropes/query` | The search, filter and sort list-detail and table use, as plain functions for servers and tests. |
+| [Board](docs/board.md) | `tropes/board` | `<trope-board>`: Kanban with a keyboard Move menu, drag and drop, announced moves, and a `move_card` agent tool. |
 | [Shell](docs/shell.md) | `tropes/shell` | `<trope-shell>`: skip link, header, menu, sidebar and footer from one nav config, plus `llms.txt`. |
 | [Command palette](docs/command.md) | `tropes/command` | ⌘K search over your app's commands in a modal, plus a `run_command` agent tool. |
 | [Cookie consent](docs/consent.md) | `tropes/consent` | A banner where rejecting is as easy as accepting, a settings dialog, and Global Privacy Control honored. |
@@ -58,7 +59,7 @@ Status: early. Local only, not published.
 
 ```sh
 npm install
-npm run dev        # examples: auth.html, form.html, list-detail.html, table.html, shell.html, dialog.html, tabs.html, toast.html, wizard.html, palette.html, consent.html
+npm run dev        # examples: auth.html, form.html, list-detail.html, table.html, shell.html, dialog.html, tabs.html, toast.html, wizard.html, palette.html, consent.html, board.html
 npm test
 npm run typecheck
 npm run docs       # regenerate docs/reference

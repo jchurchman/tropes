@@ -7,6 +7,7 @@
 ## Modules
 
 - [auth](auth/index.md)
+- [board](board.md)
 - [command](command.md)
 - [consent](consent.md)
 - [dialog](dialog.md)

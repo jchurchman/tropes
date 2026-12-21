@@ -12,6 +12,7 @@ export default defineConfig({
         "list-detail/index": "../src/list-detail/index.ts",
         "table/index": "../src/table/index.ts",
         "shell/index": "../src/shell/index.ts",
+        "board/index": "../src/board/index.ts",
         "command/index": "../src/command/index.ts",
         "consent/index": "../src/consent/index.ts",
         "dialog/index": "../src/dialog/index.ts",

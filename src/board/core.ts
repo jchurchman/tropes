@@ -1,0 +1,198 @@
+import { resolveCollection, type CollectionConfig, type ResolvedCollection } from "../shared/collection";
+import { loadItems } from "../shared/query";
+
+export interface BoardColumn {
+  id: string;
+  label: string;
+  /** A work-in-progress limit, shown on the column ("3 of 5"). Moves past it still work. */
+  limit?: number;
+}
+
+export interface MoveTarget {
+  column: string;
+  /** Position in the column after the move, from 0. */
+  index: number;
+  /** Ids of the cards now around it, for saving an order (e.g. a fractional rank between them). */
+  before?: string;
+  after?: string;
+}
+
+export interface BoardLabels {
+  move: string;
+  moveTo: (column: string) => string;
+  moveUp: string;
+  moveDown: string;
+  moveTop: string;
+  moveBottom: string;
+  moved: (title: string, column: string, position: number, total: number) => string;
+  moveFailed: (title: string) => string;
+  count: (n: number, limit?: number) => string;
+  empty: string;
+  loading: string;
+  loadFailed: string;
+}
+
+export interface BoardConfig<Item = Record<string, unknown>> extends CollectionConfig<Item> {
+  /** Names the board, e.g. "Project board". */
+  title: string;
+  columns: BoardColumn[];
+  board: {
+    /** Field holding the id of the column each card is in. */
+    column: string;
+    /** Field shown as each card's title. */
+    title: string;
+    /** Small extra fields on each card. */
+    meta?: string[];
+  };
+  /** Makes each card's title a link, e.g. to its list-detail page. */
+  cardHref?: (id: string) => string;
+  /**
+   * Save a move: tropes doesn't. The card moves on screen at once; return `{ error }` (or throw) to
+   * put it back and announce the problem.
+   */
+  onMove: (item: Item, to: MoveTarget) => void | { error?: string } | Promise<void | { error?: string }>;
+  labels?: Partial<BoardLabels>;
+}
+
+export function defineBoard<Item>(config: BoardConfig<Item>): BoardConfig<Item> {
+  return config;
+}
+
+export interface ResolvedBoard<Item> extends ResolvedCollection<Item> {
+  config: BoardConfig<Item>;
+  labels: BoardLabels;
+}
+
+export function resolveBoard<Item>(config: BoardConfig<Item>): ResolvedBoard<Item> {
+  const { board } = config;
+  const collection = resolveCollection(config, "board", [board.column, board.title, ...(board.meta ?? [])]);
+  if (!config.columns.length) throw new Error("tropes/board: needs at least one column");
+  return {
+    ...collection,
+    config,
+    labels: {
+      move: "Move",
+      moveTo: (column) => `Move to ${column}`,
+      moveUp: "Move up",
+      moveDown: "Move down",
+      moveTop: "Move to top",
+      moveBottom: "Move to bottom",
+      moved: (title, column, position, total) => `Moved “${title}” to ${column}, ${position} of ${total}.`,
+      moveFailed: (title) => `Couldn't move “${title}”. It's back where it was.`,
+      count: (n, limit) => (limit ? `${n} of ${limit}` : String(n)),
+      empty: `No ${collection.plural}`,
+      loading: `Loading ${collection.plural}…`,
+      loadFailed: `Couldn't load ${collection.plural}.`,
+      ...config.labels,
+    },
+  };
+}
+
+export type LoadStatus = "idle" | "loading" | "ready" | "error";
+
+export interface BoardState {
+  status: LoadStatus;
+  /** Card ids per column id, in order. */
+  columns: Record<string, string[]>;
+  /** The last thing to announce, with a counter so repeats are announced again. */
+  announcement?: { text: string; n: number };
+  /** The card that just moved, so a renderer can put focus back on it. */
+  moved?: string;
+}
+
+export interface BoardController<Item> {
+  readonly resolved: ResolvedBoard<Item>;
+  getState(): BoardState;
+  item(id: string): Item | undefined;
+  titleOf(id: string): string;
+  columnOf(id: string): string | undefined;
+  load(): Promise<void>;
+  /** Move a card. Shown at once; undone if onMove fails. Resolves true if it stuck. */
+  move(id: string, column: string, index: number): Promise<boolean>;
+  subscribe(listener: (state: BoardState) => void): () => void;
+}
+
+/** Card ids grouped by column, keeping the items' order. Cards in unknown columns go to the first. */
+export function groupCards<Item>(resolved: ResolvedBoard<Item>, items: readonly Item[]): Record<string, string[]> {
+  const { config } = resolved;
+  const idField = resolved.field(config.id);
+  const columnField = resolved.field(config.board.column);
+  const columns: Record<string, string[]> = Object.fromEntries(config.columns.map((c) => [c.id, []]));
+  for (const item of items) {
+    const column = String(columnField.read(item));
+    (columns[column] ?? columns[config.columns[0]!.id]!).push(String(idField.read(item)));
+  }
+  return columns;
+}
+
+export function createBoardController<Item>(config: BoardConfig<Item>): BoardController<Item> {
+  const resolved = resolveBoard(config);
+  const idField = resolved.field(config.id);
+  const titleField = resolved.field(config.board.title);
+  const listeners = new Set<(state: BoardState) => void>();
+  let byId = new Map<string, Item>();
+  let state: BoardState = { status: "idle", columns: Object.fromEntries(config.columns.map((c) => [c.id, []])) };
+  let announced = 0;
+
+  function update(patch: Partial<BoardState>) {
+    state = { ...state, ...patch };
+    for (const listener of listeners) listener(state);
+  }
+  const announce = (text: string) => ({ text, n: ++announced });
+  const columnOf = (id: string) => Object.keys(state.columns).find((c) => state.columns[c]!.includes(id));
+  const titleOf = (id: string) => {
+    const item = byId.get(id);
+    return item === undefined ? id : String(titleField.read(item) ?? id);
+  };
+
+  return {
+    resolved,
+    getState: () => state,
+    item: (id) => byId.get(id),
+    titleOf,
+    columnOf,
+
+    async load() {
+      update({ status: "loading" });
+      try {
+        const items = await loadItems(config);
+        byId = new Map(items.map((item) => [String(idField.read(item)), item]));
+        update({ status: "ready", columns: groupCards(resolved, items) });
+      } catch {
+        update({ status: "error" });
+      }
+    },
+
+    async move(id, column, index) {
+      const from = columnOf(id);
+      const item = byId.get(id);
+      if (!from || !item || !state.columns[column]) return false;
+      const before = state.columns;
+      const columns = Object.fromEntries(Object.entries(before).map(([k, ids]) => [k, ids.filter((x) => x !== id)]));
+      const target = columns[column]!;
+      const at = Math.max(0, Math.min(index, target.length));
+      if (from === column && before[column]!.indexOf(id) === at) return true; // nowhere to go
+      target.splice(at, 0, id);
+      const label = config.columns.find((c) => c.id === column)!.label;
+      update({ columns, moved: id, announcement: announce(resolved.labels.moved(titleOf(id), label, at + 1, target.length)) });
+
+      let error: string | undefined;
+      try {
+        const result = await config.onMove(item, { column, index: at, before: target[at - 1], after: target[at + 1] });
+        if (result && result.error) error = result.error;
+      } catch {
+        error = resolved.labels.moveFailed(titleOf(id));
+      }
+      if (error) {
+        update({ columns: before, moved: id, announcement: announce(error) });
+        return false;
+      }
+      return true;
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

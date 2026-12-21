@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tropes · board example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.4; color: #1d1d1f; }
+      :focus-visible { outline: 3px solid #fd0; box-shadow: 0 0 0 5px #1d1d1f; }
+      [hidden] { display: none !important; }
+      /* Host-page styling of the unstyled semantic output. */
+      .trope-board__columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; align-items: start; }
+      .trope-board__column { background: #f3f2f1; border-radius: 10px; padding: 0.75rem; min-height: 10rem; }
+      .trope-board__column[data-over-limit] { box-shadow: inset 0 0 0 3px #b00020; }
+      .trope-board__column-title { font-size: 1rem; margin: 0 0 0.5rem; }
+      .trope-board__count { font-weight: 400; color: #555; }
+      .trope-board__cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+      .trope-board__card { background: #fff; border-radius: 8px; padding: 0.6rem 0.75rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.15); cursor: grab; position: relative; }
+      .trope-board__card--dragging { opacity: 0.4; }
+      .trope-board__placeholder { height: 2.5rem; border: 2px dashed #1a4fd6; border-radius: 8px; }
+      .trope-board__card-title { font-size: 0.95rem; margin: 0 0 0.4rem; }
+      .trope-board__card-meta { font-size: 0.8rem; color: #555; margin-bottom: 0.4rem; }
+      .trope-board__move { font: inherit; font-size: 0.8rem; padding: 0.15rem 0.5rem; }
+      .trope-board__menu { position: absolute; z-index: 1; list-style: none; margin: 0.25rem 0 0; padding: 0.25rem; background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
+      .trope-board__menu-item { display: block; width: 100%; text-align: left; font: inherit; font-size: 0.85rem; padding: 0.35rem 0.6rem; border: 0; background: none; white-space: nowrap; }
+      .trope-board__menu-item:focus { background: #1a4fd6; color: #fff; outline: none; }
+      .trope-board__empty { color: #555; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Board</h1>
+    <p>Drag cards with a mouse, or use each card's Move button (keyboard, screen reader, touch). Moving “Ship tabs” anywhere fails on purpose, to show the undo.</p>
+    <trope-board id="board"></trope-board>
+    <script type="module" src="./board.ts"></script>
+  </body>
+</html>

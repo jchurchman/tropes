@@ -31,6 +31,7 @@ controller, calls the controller's methods, and redraws when the controller noti
 | wizard | `WizardRenderer` | `(host, wizard)` | `unmount()` |
 | list-detail | `ListDetailRenderer` | `(host, controller, nav)` | `unmount()` |
 | table | `TableRenderer` | `(host, controller)` | `unmount()` |
+| board | `BoardRenderer` | `(host, board)` | `unmount()` |
 | shell | `ShellRenderer` | `(host, config, content)` | `{ refresh(), unmount() }` |
 
 Dialog has no renderer: it's a thin layer on native `<dialog>`.
