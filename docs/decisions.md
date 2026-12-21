@@ -324,3 +324,14 @@ bottom), so moving works by keyboard, screen reader and touch; native drag and d
 for mice. Moves are optimistic and undone if `onMove` fails, announced from a live region either
 way, and focus follows the card. WIP limits are shown, not enforced. Agents get list/get plus
 `move_<singular>`, through the same `onMove`.
+
+## 31. A failed board move undoes only itself
+
+Each move that hasn't been saved yet remembers where its card came from. If its save fails, that card
+goes back beside its old neighbours, and every other move stands. When one card is moved twice before
+the first save settles, the later move wins: if the first fails, nothing changes on screen and nothing
+is announced; if both fail, the card goes back to the last place that was saved.
+
+Found in the first stress test, along with two smaller fixes: an edit form's prefill follows the form
+field's kind, not the item field's type, and visually hidden text sits in a positioned wrapper
+(`hiddenText`) so it can't widen the page from inside a scroll container.

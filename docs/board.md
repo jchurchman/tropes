@@ -53,7 +53,8 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 | `labels` | Every piece of text, including the announcements. |
 
 Cards keep the order `items` returns them in. A move shows at once; if `onMove` fails, the card
-goes back and the error is announced.
+goes back and the error is announced. Only that card goes back: other moves made meanwhile stay, and if
+the same card has already been moved again, the later move decides where it ends up.
 
 ## Moving cards
 

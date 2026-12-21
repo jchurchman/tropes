@@ -125,6 +125,27 @@ export function groupCards<Item>(resolved: ResolvedBoard<Item>, items: readonly 
   return columns;
 }
 
+/** Where a card was: its column, and the order of that column with the card still in it. */
+interface Place {
+  column: string;
+  order: string[];
+}
+
+/**
+ * Put a card back where it was in a column that may have changed since: after the nearest card that
+ * used to be above it, else before the nearest one that used to be below.
+ */
+function putBack(ids: string[], id: string, order: string[]): string[] {
+  const was = order.indexOf(id);
+  const above = order.slice(0, was).reverse().find((x) => ids.includes(x));
+  const below = order.slice(was + 1).find((x) => ids.includes(x));
+  let at = ids.length;
+  if (was === 0) at = 0;
+  else if (above !== undefined) at = ids.indexOf(above) + 1;
+  else if (below !== undefined) at = ids.indexOf(below);
+  return [...ids.slice(0, at), id, ...ids.slice(at)];
+}
+
 export function createBoardController<Item>(config: BoardConfig<Item>): BoardController<Item> {
   const resolved = resolveBoard(config);
   const idField = resolved.field(config.id);
@@ -133,6 +154,9 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
   let byId = new Map<string, Item>();
   let state: BoardState = { status: "idle", columns: Object.fromEntries(config.columns.map((c) => [c.id, []])) };
   let announced = 0;
+  // Each card's moves that aren't settled yet, oldest first, with where the card was before each. A
+  // failed save only undoes its own move, so moves of other cards (and later ones of this card) stand.
+  const unsaved = new Map<string, { from: Place }[]>();
 
   function update(patch: Partial<BoardState>) {
     state = { ...state, ...patch };
@@ -173,6 +197,8 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
       const at = Math.max(0, Math.min(index, target.length));
       if (from === column && before[column]!.indexOf(id) === at) return true; // nowhere to go
       target.splice(at, 0, id);
+      const thisMove = { from: { column: from, order: before[from]! } };
+      unsaved.set(id, [...(unsaved.get(id) ?? []), thisMove]);
       const label = config.columns.find((c) => c.id === column)!.label;
       update({ columns, moved: id, announcement: announce(resolved.labels.moved(titleOf(id), label, at + 1, target.length)) });
 
@@ -183,11 +209,26 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
       } catch {
         error = resolved.labels.moveFailed(titleOf(id));
       }
-      if (error) {
-        update({ columns: before, moved: id, announcement: announce(error) });
+
+      const moves = unsaved.get(id) ?? [];
+      const i = moves.indexOf(thisMove);
+      if (!error) {
+        // Saved here, so earlier moves no longer matter, however they turn out.
+        if (i >= 0) unsaved.set(id, moves.slice(i + 1));
+        return true;
+      }
+      if (i < 0) return false; // a later move of this card has already been saved
+      unsaved.set(id, moves.filter((m) => m !== thisMove));
+      const next = moves[i + 1];
+      if (next) {
+        // The card has moved on since. Leave it, but if that move fails too, go back past this one.
+        next.from = thisMove.from;
         return false;
       }
-      return true;
+      const { column: home, order } = thisMove.from;
+      const without = Object.fromEntries(Object.entries(state.columns).map(([k, ids]) => [k, ids.filter((x) => x !== id)]));
+      update({ columns: { ...without, [home]: putBack(without[home]!, id, order) }, moved: id, announcement: announce(error) });
+      return false;
     },
 
     subscribe(listener) {

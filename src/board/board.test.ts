@@ -57,6 +57,85 @@ describe("board core", () => {
   });
 });
 
+describe("moves that overlap", () => {
+  /** onMove calls that settle when the test says so, in call order. */
+  async function setup() {
+    const saves: { ok: () => void; fail: () => void }[] = [];
+    const board = createBoardController(
+      config(() => new Promise((resolve) => saves.push({ ok: () => resolve(), fail: () => resolve({ error: "Not saved." }) }))),
+    );
+    await board.load();
+    return { board, saves, columns: () => board.getState().columns };
+  }
+
+  it("puts back only the card whose save failed", async () => {
+    const { board, saves, columns } = await setup();
+    const a = board.move("a", "done", 0);
+    const b = board.move("b", "done", 1);
+    saves[1]!.ok();
+    expect(await b).toBe(true);
+    saves[0]!.fail();
+    expect(await a).toBe(false);
+    expect(columns()).toEqual({ todo: ["a", "c"], doing: ["d"], done: ["b"] });
+  });
+
+  it("puts a card back next to its old neighbours after others have moved", async () => {
+    const { board, saves, columns } = await setup();
+    const b = board.move("b", "done", 0);
+    const c = board.move("c", "todo", 0); // todo is now c, a
+    saves[1]!.ok();
+    await c;
+    saves[0]!.fail();
+    await b;
+    expect(columns().todo).toEqual(["c", "a", "b"]);
+  });
+
+  it("restores the original order when several moves fail, whichever fails first", async () => {
+    for (const order of [[0, 1], [1, 0]] as const) {
+      const { board, saves, columns } = await setup();
+      const moves = [board.move("b", "done", 0), board.move("a", "done", 0)];
+      for (const i of order) {
+        saves[i]!.fail();
+        await moves[i];
+      }
+      expect(columns()).toEqual({ todo: ["a", "b", "c"], doing: ["d"], done: [] });
+    }
+  });
+
+  it("keeps a card where a later move put it when an earlier one fails", async () => {
+    const { board, saves, columns } = await setup();
+    const first = board.move("a", "doing", 0);
+    const second = board.move("a", "done", 0);
+    const said = board.getState().announcement;
+    saves[0]!.fail();
+    expect(await first).toBe(false);
+    expect(columns()).toEqual({ todo: ["b", "c"], doing: ["d"], done: ["a"] });
+    expect(board.getState().announcement).toEqual(said); // nothing on screen changed
+    saves[1]!.ok();
+    expect(await second).toBe(true);
+    expect(columns().done).toEqual(["a"]);
+  });
+
+  it("goes back past a failed move to the last place that was saved", async () => {
+    for (const order of [[0, 1], [1, 0]] as const) {
+      const { board, saves, columns } = await setup();
+      const moves = [board.move("a", "doing", 0), board.move("a", "done", 0)];
+      for (const i of order) {
+        saves[i]!.fail();
+        await moves[i];
+      }
+      expect(columns()).toEqual({ todo: ["a", "b", "c"], doing: ["d"], done: [] });
+    }
+    const { board, saves, columns } = await setup();
+    const moves = [board.move("a", "doing", 0), board.move("a", "done", 0)];
+    saves[0]!.ok();
+    await moves[0];
+    saves[1]!.fail();
+    await moves[1];
+    expect(columns()).toEqual({ todo: ["b", "c"], doing: ["a", "d"], done: [] });
+  });
+});
+
 describe("<trope-board>", () => {
   beforeAll(() => defineBoardElement());
   afterEach(() => document.body.replaceChildren());
