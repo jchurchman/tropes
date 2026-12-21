@@ -23,12 +23,18 @@ function specFor<Item>(field: ResolvedField<Item>): FieldSpec {
   }
 }
 
-/** A field's value as the edit form shows it: text for most, comma-separated tags, a YYYY-MM-DD date. */
-function toInput(field: ResolvedField<unknown> | undefined, value: unknown): unknown {
-  if (value === undefined || value === null) return field?.type === "boolean" ? false : "";
+/**
+ * A value as the edit form's field holds it, decided by the form field's kind (the item field's type
+ * may be missing or different): an array for checkboxes, a boolean for a checkbox, and text for the
+ * rest, with arrays comma-separated and dates as YYYY-MM-DD.
+ */
+function toInput(spec: FieldSpec, value: unknown): unknown {
+  const empty = value === undefined || value === null;
+  if (spec.kind === "checkboxes") return empty ? [] : (Array.isArray(value) ? value : [value]).map(String);
+  if (spec.kind === "checkbox") return Boolean(value);
+  if (empty) return "";
   if (Array.isArray(value)) return value.join(", ");
   if (value instanceof Date) return value.toISOString().slice(0, 10);
-  if (field?.type === "boolean") return Boolean(value);
   return String(value);
 }
 
@@ -53,12 +59,12 @@ export function editForm<Item>(
     .map(specFor);
   const fields = config.edit?.fields ?? derived;
 
-  const names = fields.flatMap((f) => ("group" in f ? f.fields : [f])).map((f) => f.name);
+  const specs = fields.flatMap((f) => ("group" in f ? f.fields : [f]));
   const known = (name: string) => resolved.fields.get(name);
   const initialValues = Object.fromEntries(
-    names.map((name) => [name, toInput(known(name) as ResolvedField<unknown> | undefined, known(name)?.read(item) ?? (item as Values)[name])]),
+    specs.map((spec) => [spec.name, toInput(spec, known(spec.name)?.read(item) ?? (item as Values)[spec.name])]),
   );
-  const tagFields = names.filter((name) => known(name)?.type === "tags" && !config.edit?.fields);
+  const tagFields = specs.map((s) => s.name).filter((name) => known(name)?.type === "tags" && !config.edit?.fields);
 
   return {
     name: `edit_${resolved.singular}`,

@@ -147,3 +147,73 @@ describe("edit mode", () => {
     await vi.waitFor(() => expect(items.mock.calls.length).toBe(calls + 1));
   });
 });
+
+describe("edit mode with configured fields", () => {
+  beforeAll(() => defineListDetailElement());
+  afterEach(() => {
+    document.body.replaceChildren();
+    history.replaceState(null, "", "/");
+  });
+
+  interface Batch {
+    id: string;
+    name: string;
+    hops?: string[];
+    kegged?: boolean;
+  }
+
+  async function edit(batch: Batch) {
+    history.replaceState(null, "", `/?batch=${batch.id}`);
+    const onSave = vi.fn((_item: Batch, _values: Record<string, unknown>) => {});
+    const el = document.createElement("trope-list-detail") as TropeListDetailElement;
+    el.config = defineListDetail<Batch>({
+      name: { singular: "batch", plural: "batches" },
+      items: [batch],
+      id: "id",
+      // `kegged` has no type on purpose: the form field's kind has to be enough.
+      fields: [{ key: "id" }, { key: "name" }, { key: "hops", type: "tags" }, { key: "kegged" }],
+      list: { title: "name" },
+      edit: {
+        fields: [
+          { kind: "checkboxes", name: "hops", label: "Hops", options: ["Citra", "Mosaic", "Saaz"] },
+          { kind: "checkbox", name: "kegged", label: "Kegged" },
+        ],
+        onSave,
+      },
+    });
+    document.body.append(el);
+    await vi.waitFor(() => expect(el.querySelector(".trope-ld__edit")).not.toBeNull());
+    el.querySelector<HTMLButtonElement>(".trope-ld__edit")!.click();
+    const box = (value: string) => el.querySelector<HTMLInputElement>(`[name=hops][value=${value}]`)!;
+    const save = async () => {
+      el.querySelector<HTMLButtonElement>(".trope-form__submit")!.click();
+      await vi.waitFor(() => expect(onSave).toHaveBeenCalled());
+      return onSave.mock.calls[0]![1];
+    };
+    return { el, box, save };
+  }
+
+  it("prefills checkboxes from an array and saves them untouched as the same array", async () => {
+    const { box, save } = await edit({ id: "1", name: "Hazy", hops: ["Citra", "Mosaic"], kegged: true });
+    expect(["Citra", "Mosaic", "Saaz"].map((hop) => box(hop).checked)).toEqual([true, true, false]);
+    expect(await save()).toEqual({ hops: ["Citra", "Mosaic"], kegged: true });
+  });
+
+  it("adds to the ticked boxes instead of replacing them", async () => {
+    const { box, save } = await edit({ id: "1", name: "Hazy", hops: ["Citra", "Mosaic"] });
+    box("Saaz").checked = true;
+    box("Saaz").dispatchEvent(new Event("change"));
+    expect(await save()).toMatchObject({ hops: ["Citra", "Mosaic", "Saaz"] });
+  });
+
+  it("saves an empty array when the item has no value for a checkboxes field", async () => {
+    const { save } = await edit({ id: "1", name: "Hazy" });
+    expect(await save()).toEqual({ hops: [], kegged: false });
+  });
+
+  it("leaves a checkbox unticked for false, whatever the item field's type", async () => {
+    const { el, save } = await edit({ id: "1", name: "Hazy", hops: [], kegged: false });
+    expect(el.querySelector<HTMLInputElement>("[name=kegged]")!.checked).toBe(false);
+    expect(await save()).toMatchObject({ kegged: false });
+  });
+});
