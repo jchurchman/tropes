@@ -29,6 +29,8 @@ document.querySelector("trope-table").config = defineTable({
 
 ## Options
 
+Give it rows with its `items` property; see [Your data](data.md).
+
 Everything from the [collection](list-detail.md#the-collection) (`name`, `items`, `id`,
 `fields`, `search`, `filters`, `filtering`, `description`), plus:
 
@@ -55,6 +57,7 @@ browser, over the rows it returned.
 |---|---|
 | `.trope-table` | the root |
 | `.trope-table__controls`, `.trope-table__control` | search and filter area |
+| `.trope-table__error` | the `error` message |
 | `.trope-table__status` | count / loading / empty message |
 | `.trope-table__scroll` | the scroll region around the table; give it `overflow-x: auto` |
 | `caption` | the table's name (defaults to the plural, capitalized) |
@@ -79,7 +82,7 @@ browser, over the rows it returned.
 
 ```ts
 import { createAgentTools } from "tropes/table";
-const { tools, call } = createAgentTools(config);
+const { tools, call } = createAgentTools({ ...config, items: () => projects });
 ```
 
 Same tools as [list-detail](list-detail.md#agent-surface): `list_<plural>` and

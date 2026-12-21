@@ -1,7 +1,7 @@
 // Placeholder portfolio data for the example. Swap in real write-ups when the portfolio site exists.
 import { defineListDetail, type CollectionConfig } from "../src/list-detail";
 
-export interface Project {
+export type Project = {
   slug: string;
   name: string;
   tagline: string;
@@ -10,7 +10,7 @@ export interface Project {
   started: string;
   stack: string[];
   repo?: string;
-}
+};
 
 export const projects: Project[] = [
   {
