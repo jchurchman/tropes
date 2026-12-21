@@ -66,6 +66,60 @@
 
 [`BoardController`](#boardcontroller)\<`any`\> \| `undefined`
 
+##### error
+
+###### Get Signature
+
+> **get** **error**(): `string` \| `undefined`
+
+A message to show when loading failed. Any items already on screen stay. Undefined clears it.
+
+###### Returns
+
+`string` \| `undefined`
+
+###### Set Signature
+
+> **set** **error**(`message`): `void`
+
+###### Parameters
+
+###### message
+
+`string` \| `undefined`
+
+###### Returns
+
+`void`
+
+##### items
+
+###### Get Signature
+
+> **get** **items**(): readonly `any`[] \| `undefined`
+
+The app's data. Set a new array whenever it changes: the element redraws and keeps what the
+person was doing (setting the same array again does nothing). Undefined means it's still
+loading, unless the config has `items` of its own. tropes never changes the array.
+
+###### Returns
+
+readonly `any`[] \| `undefined`
+
+###### Set Signature
+
+> **set** **items**(`items`): `void`
+
+###### Parameters
+
+###### items
+
+readonly `any`[] \| `undefined`
+
+###### Returns
+
+`void`
+
 ##### renderer
 
 ###### Get Signature
@@ -239,16 +293,17 @@ Key of the field holding each item's unique, URL-safe id.
 
 [`CollectionConfig`](list-detail.md#collectionconfig).[`id`](list-detail.md#id)
 
-##### items
+##### items?
 
-> **items**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
+> `optional` **items?**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
 
-The items, or a function that returns them for a query ({ text, filters, sort }). Tropes is
-UI only: you own the fetching. See `filtering` for who applies the query.
+The items, if they never change, or a function that returns them for a query ({ text, filters,
+sort }). Leave this out when your app holds the data, and set the element's `items` property
+instead. Agent tools need it here. See `filtering` for who applies the query.
 
 ###### Inherited from
 
-[`CollectionConfig`](list-detail.md#collectionconfig).[`items`](list-detail.md#items)
+[`CollectionConfig`](list-detail.md#collectionconfig).[`items`](list-detail.md#items-1)
 
 ##### labels?
 
@@ -367,6 +422,8 @@ Names the board, e.g. "Project board".
 
 > **load**(): `Promise`\<`void`\>
 
+Ask the config's `items`. The element does this when the app hasn't set its `items` property.
+
 ###### Returns
 
 `Promise`\<`void`\>
@@ -394,6 +451,37 @@ Move a card. Shown at once; undone if onMove fails. Resolves true if it stuck.
 ###### Returns
 
 `Promise`\<`boolean`\>
+
+##### setError()
+
+> **setError**(`message`): `void`
+
+###### Parameters
+
+###### message
+
+`string` \| `undefined`
+
+###### Returns
+
+`void`
+
+##### setItems()
+
+> **setItems**(`items`): `void`
+
+Show the app's items. Undefined means loading. A card whose move is still being saved stays
+where it was put; everything else follows the items.
+
+###### Parameters
+
+###### items
+
+readonly `Item`[] \| `undefined`
+
+###### Returns
+
+`void`
 
 ##### subscribe()
 
@@ -588,6 +676,12 @@ The last thing to announce, with a counter so repeats are announced again.
 > **columns**: `Record`\<`string`, `string`[]\>
 
 Card ids per column id, in order.
+
+##### error?
+
+> `optional` **error?**: `string`
+
+A message from the app about loading, shown along with whatever cards there are.
 
 ##### moved?
 

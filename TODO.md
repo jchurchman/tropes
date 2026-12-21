@@ -7,29 +7,13 @@ only the packed package and its docs. Numbers like F7 are entries in `../tropes-
 first. Each bug fix starts with a failing test. Record decisions in `docs/decisions.md`, and delete
 items here as they land.
 
-## 2. The app owns the data
+## 2. Keep state out of the components
 
-Decided: loading and refreshing data belongs to the app, not the components. Don't document
-`controller.load()` as the way to refresh.
-
-- [ ] **Let the app hand over new items without a reset** (F7, F8, confirmed). Today the only
-  documented way is to set `config` again, which remounts and loses search, filters, sort and page.
-  Add a settable `items` property on table, board and list-detail:
-
-  ```ts
-  table.items = batches; // redraws; keeps search, filters, sort, page and focus
-  ```
-
-  This also covers stale board cards: the app updates its data in `onMove`, then sets
-  `board.items`. No `{ item }` return value is needed.
-- [ ] Decide with it:
-  - How the app shows loading and failure when it does the fetching, e.g. `items` left undefined
-    means loading.
-  - What happens to `items` as a function. It supports server-side search
-    (`filtering: "source"`), and the agent tools call it. Suggestion: keep it as a convenience.
-  - What list-detail does when `onSave` returns nothing. Today it asks `items` again
-    (decision 24), which does nothing useful when `items` is an array.
-  - What a new `items` does while a board move is still saving.
+- [ ] **Consent: don't store the choice.** It writes `localStorage` by default. Take the choice as a
+  property and report changes through `onChange`. It's the only storage in `src/`.
+- [ ] **list-detail: let the app own the open item.** It writes the URL by default, and with
+  `routing: "none"` there's no documented way to pass in which item is open. Do it with `onNavigate`
+  (section 3).
 
 ## 3. Design changes
 

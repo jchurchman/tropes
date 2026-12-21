@@ -1,6 +1,6 @@
 import { resolveConfig, type ListDetailConfig, type ResolvedConfig } from "./config";
 import type { SubmitResult } from "../form/config";
-import { createItemSource, distinctValues } from "../shared/query";
+import { createItemSource, distinctValues, ITEMS_WITH_SOURCE } from "../shared/query";
 
 export type { Query } from "../shared/query";
 
@@ -8,7 +8,9 @@ export type LoadStatus = "idle" | "loading" | "ready" | "error";
 
 export interface ListDetailState<Item> {
   status: LoadStatus;
-  /** What `items` last returned. */
+  /** A message from the app about loading, shown along with whatever items there are. */
+  error?: string;
+  /** The app's items, or what the config's `items` last returned. */
   items: readonly Item[];
   query: { text: string; filters: Record<string, string> };
   selectedId: string | null;
@@ -28,7 +30,11 @@ export interface ListDetailController<Item> {
   /** Distinct values of a field, for filter dropdowns. With filtering "source", from the unfiltered list. */
   options(key: string): string[];
   idOf(item: Item): string;
+  /** Ask the config's `items`. The element does this when the app hasn't set its `items` property. */
   load(): Promise<void>;
+  /** Show the app's items, keeping search, filters, the open item and an edit form. Undefined means loading. */
+  setItems(items: readonly Item[] | undefined): void;
+  setError(message: string | undefined): void;
   setText(text: string): void;
   setFilter(key: string, value: string): void;
   select(id: string | null): void;
@@ -65,6 +71,10 @@ export function createListDetailController<Item>(
   // With filtering "source", filter dropdowns offer the values from the unfiltered list.
   let unfiltered: readonly Item[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // The app's items are in use, so there's nothing to ask for after a save.
+  let given = false;
+  // The newest version seen of the item being edited, in case it leaves the list meanwhile.
+  let editingItem: Item | undefined;
 
   function update(patch: Partial<ListDetailState<Item>>) {
     state = { ...state, ...patch };
@@ -86,6 +96,16 @@ export function createListDetailController<Item>(
     if (!items) return; // a newer request is on its way
     if (!query.text && !Object.values(query.filters).some(Boolean)) unfiltered = items;
     update({ status: "ready", items });
+  }
+
+  async function load() {
+    update({ status: "loading" });
+    if (config.items === undefined) return; // the app will set them
+    try {
+      await fetchNow();
+    } catch {
+      update({ status: "error" });
+    }
   }
 
   function queryChanged(query: ListDetailState<Item>["query"], wait: number) {
@@ -111,14 +131,19 @@ export function createListDetailController<Item>(
       return distinctValues(resolved.field(key), source.source ? unfiltered : state.items);
     },
 
-    async load() {
-      update({ status: "loading" });
-      try {
-        await fetchNow();
-      } catch {
-        update({ status: "error" });
-      }
+    load,
+
+    setItems(items) {
+      if (items && source.source) throw new Error(ITEMS_WITH_SOURCE("list-detail"));
+      source.cancel();
+      given = items !== undefined;
+      if (items) {
+        update({ status: "ready", items });
+        editingItem = selected() ?? editingItem;
+      } else if (config.items !== undefined) void load();
+      else update({ status: "loading", items: [] });
     },
+    setError: (error) => update({ error }),
 
     setText(text) {
       queryChanged({ ...state.query, text }, SEARCH_DELAY);
@@ -134,7 +159,10 @@ export function createListDetailController<Item>(
     },
 
     edit() {
-      if (config.edit && selected()) update({ editing: true, notice: undefined });
+      const item = selected();
+      if (!config.edit || !item) return;
+      editingItem = item;
+      update({ editing: true, notice: undefined });
     },
 
     stopEditing() {
@@ -142,7 +170,7 @@ export function createListDetailController<Item>(
     },
 
     async save(values) {
-      const item = selected();
+      const item = selected() ?? editingItem;
       if (!item || !config.edit) return;
       const result = await config.edit.onSave(item, values);
       if (result && ("error" in result || "fieldErrors" in result) && (result.error || result.fieldErrors)) {
@@ -156,7 +184,7 @@ export function createListDetailController<Item>(
         update({ items: swap(state.items), editing: false, notice: resolved.labels.saved, selectedId: idOf(updated) });
       } else {
         update({ editing: false, notice: resolved.labels.saved });
-        await fetchNow().catch(() => update({ status: "error" }));
+        if (!given && config.items !== undefined) await fetchNow().catch(() => update({ status: "error" }));
       }
     },
 

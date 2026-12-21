@@ -1,26 +1,44 @@
-import { defineBoard, defineBoardElement, type TropeBoardElement } from "../src/board";
+import { defineBoard, defineBoardElement, type MoveTarget, type TropeBoardElement } from "../src/board";
+import { pretendApi } from "./api";
 
-interface Card {
+type Card = {
   id: string;
   title: string;
   status: string;
   trope: string;
-}
+};
 
-const cards: Card[] = [
+const api = pretendApi<Card>([
   { id: "1", title: "Kanban board", status: "doing", trope: "board" },
   { id: "2", title: "Cookie consent", status: "done", trope: "consent" },
   { id: "3", title: "Command palette", status: "done", trope: "command" },
   { id: "4", title: "Ship tabs", status: "todo", trope: "tabs" },
   { id: "5", title: "Write board docs", status: "todo", trope: "docs" },
   { id: "6", title: "Publish to npm", status: "todo", trope: "release" },
-];
+], "id");
 
 defineBoardElement();
-document.querySelector<TropeBoardElement>("#board")!.config = defineBoard<Card>({
+const board = document.querySelector<TropeBoardElement>("#board")!;
+
+// The page holds the data. The board gets it through `items`, and says what people did through onMove.
+let cards: readonly Card[] = [];
+function show(next: readonly Card[]) {
+  cards = next;
+  board.items = next;
+}
+
+/** The cards with one moved: a new array, in the order the board shows. */
+function withMove(card: Card, to: MoveTarget): readonly Card[] {
+  const others = cards.filter((c) => c.id !== card.id);
+  const above = others.findIndex((c) => c.id === to.before);
+  const below = others.findIndex((c) => c.id === to.after);
+  const at = above >= 0 ? above + 1 : below >= 0 ? below : others.length;
+  return [...others.slice(0, at), { ...card, status: to.column }, ...others.slice(at)];
+}
+
+board.config = defineBoard<Card>({
   name: { singular: "card" },
   title: "tropes roadmap",
-  items: cards,
   id: "id",
   fields: [{ key: "id" }, { key: "title" }, { key: "status" }, { key: "trope", label: "Trope" }],
   columns: [
@@ -30,8 +48,21 @@ document.querySelector<TropeBoardElement>("#board")!.config = defineBoard<Card>(
   ],
   board: { column: "status", title: "title", meta: ["trope"] },
   onMove: async (card, to) => {
-    await new Promise((r) => setTimeout(r, 300));
     if (card.id === "4") return { error: "Couldn't move “Ship tabs”: the server said no." };
-    card.status = to.column;
+    const next = withMove(card, to);
+    await api.replace(next);
+    show(next);
   },
 });
+
+async function load(request: () => Promise<readonly Card[]>) {
+  try {
+    show(await request());
+    board.error = undefined;
+  } catch {
+    board.error = "Couldn't refresh the board. Check your connection and try again.";
+  }
+}
+void load(api.list);
+document.querySelector("#refresh")!.addEventListener("click", () => load(api.list));
+document.querySelector("#fail")!.addEventListener("click", () => load(() => Promise.reject(new Error("offline"))));

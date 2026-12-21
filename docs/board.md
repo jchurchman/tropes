@@ -17,10 +17,10 @@ import { defineBoard, defineBoardElement } from "tropes/board";
 
 defineBoardElement(); // registers <trope-board>
 
-document.querySelector("trope-board").config = defineBoard({
+const board = document.querySelector("trope-board");
+board.config = defineBoard({
   name: { singular: "card" },
   title: "Roadmap",
-  items: () => fetch("/api/cards").then((r) => r.json()),
   id: "id",
   fields: [{ key: "id" }, { key: "title" }, { key: "status" }, { key: "owner" }],
   columns: [
@@ -32,9 +32,22 @@ document.querySelector("trope-board").config = defineBoard({
   onMove: async (card, to) => {
     const res = await fetch(`/api/cards/${card.id}`, { method: "PATCH", body: JSON.stringify({ status: to.column, after: to.before }) });
     if (!res.ok) return { error: `Couldn't move “${card.title}”.` };
+    void refresh(); // not awaited: if this fails, the move is still saved, so it mustn't be undone
   },
 });
+
+async function refresh() {
+  try {
+    board.items = await fetch("/api/cards").then((r) => r.json());
+    board.error = undefined;
+  } catch {
+    board.error = "Couldn't load the cards.";
+  }
+}
+void refresh();
 ```
+
+See [Your data](data.md) for loading, errors, and updating the cards yourself after a move.
 
 ## Options
 
@@ -52,7 +65,7 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 | `onMove` | `(item, { column, index, before?, after? })`. Save the move here; `before` and `after` are the ids of its new neighbours. Return `{ error }` or throw to undo it. |
 | `labels` | Every piece of text, including the announcements. |
 
-Cards keep the order `items` returns them in. A move shows at once; if `onMove` fails, the card
+Cards keep the order of `items`. A move shows at once; if `onMove` fails, the card
 goes back and the error is announced. Only that card goes back: other moves made meanwhile stay, and if
 the same card has already been moved again, the later move decides where it ends up.
 
@@ -93,6 +106,7 @@ The Move menu follows the ARIA menu button pattern:
 | Selector | What |
 |---|---|
 | `.trope-board`, `__columns` | the board and its column container |
+| `.trope-board__error`, `__status` | the `error` message, and "Loading…" |
 | `.trope-board__column`, `[data-column]`, `[data-over-limit]` | each column |
 | `.trope-board__column-title`, `__count`, `__empty` | its heading, count, and empty message |
 | `.trope-board__cards`, `__card`, `[data-id]`, `--dragging` | the list and each card |
@@ -104,7 +118,7 @@ The Move menu follows the ARIA menu button pattern:
 
 ```ts
 import { createAgentTools } from "tropes/board";
-const { tools, call } = createAgentTools(config);
+const { tools, call } = createAgentTools({ ...config, items: () => cards });
 // list_cards, get_card, and move_card({ id, column, position? })
 await call("move_card", { id: "42", column: "done" }); // → { ok: true, column: "done", position: 3 }
 ```

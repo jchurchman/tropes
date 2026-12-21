@@ -17,9 +17,9 @@ import { defineListDetail, defineListDetailElement } from "tropes/list-detail";
 
 defineListDetailElement(); // registers <trope-list-detail>
 
-document.querySelector("trope-list-detail").config = defineListDetail({
+const element = document.querySelector("trope-list-detail");
+element.config = defineListDetail({
   name: { singular: "project" },
-  items: () => fetch("/projects.json").then((r) => r.json()),
   id: "slug",
   fields: [
     { key: "slug" },
@@ -33,7 +33,10 @@ document.querySelector("trope-list-detail").config = defineListDetail({
   filters: ["stack"],
   list: { title: "name", subtitle: "summary", meta: ["stack"], sort: { key: "started", direction: "desc" } },
 });
+element.items = await fetch("/projects.json").then((r) => r.json());
 ```
+
+See [Your data](data.md) for loading, errors and updates.
 
 ## The collection
 
@@ -43,7 +46,7 @@ The base of the config is a *collection*, shared with [table](table.md) and the 
 |---|---|
 | `name` | `{ singular, plural? }`. Plural defaults to singular + "s". Used in labels and tool names. |
 | `description` | A sentence or two for agents. |
-| `items` | An array, or a function that gets the query (`{ text, filters, sort }`) and returns one (sync or async). You own the fetching. |
+| `items` | Usually left out: set the element's `items` property instead ([Your data](data.md)). An array works for data that never changes, and a function gets the query (`{ text, filters, sort }`) and returns one (sync or async). |
 | `filtering` | Who applies the query: `"local"` (default, tropes does, in the browser) or `"source"` (your `items` function did). See [Searching at the source](#searching-at-the-source). |
 | `id` | The field holding each item's unique, URL-safe id. |
 | `fields` | `{ key, label?, type?, value?, render?, description? }` per field. See below. |
@@ -125,7 +128,8 @@ edit: {
 ```
 
 - **What `onSave` returns:** errors (`{ error, fieldErrors }`) keep the form open and show them
-  in its error summary; `{ item }` replaces the item on screen; nothing makes tropes ask `items`
+  in its error summary; `{ item }` replaces the item on screen; nothing just closes the form, for
+  when you set the new `items` before returning. If the config's `items` is a function, it's asked
   again. Throwing shows a generic message.
 - **Fields:** by default the title, the body, then each detail field, never the id, picked by
   type: text, textarea for `longtext`, number, date, url for `url` and `image`, checkbox for
@@ -149,6 +153,7 @@ edit: {
 |---|---|
 | `.trope-ld` | the root; `data-collection` is the plural name |
 | `.trope-ld__controls`, `.trope-ld__control` | search and filter area, each labelled control |
+| `.trope-ld__error` | the `error` message, above both views |
 | `.trope-ld__status` | count / loading / empty message |
 | `.trope-ld__list`, `.trope-ld__row` | the `<ul>` and each row link (`data-id`) |
 | `.trope-ld__title`, `__subtitle`, `__meta` | row parts |
@@ -179,7 +184,7 @@ The detail replaces the list. For a side-by-side layout, keep both visible with 
 ```ts
 import { createAgentTools } from "tropes/list-detail";
 
-const { tools, call, itemSchema } = createAgentTools(config);
+const { tools, call, itemSchema } = createAgentTools({ ...config, items: () => projects });
 // tools: list_projects, get_project (name, description, JSON Schema inputSchema)
 await call("list_projects", { query: "web", stack: "TypeScript", limit: 10 });
 await call("get_project", { id: "tropes" });

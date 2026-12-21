@@ -3,24 +3,36 @@ import {
   defineListDetailElement,
   type TropeListDetailElement,
 } from "../src/list-detail";
-import { projectsConfig } from "./projects";
+import { pretendApi } from "./api";
+import { projects as seed, projectsConfig, type Project } from "./projects";
 
 defineListDetailElement();
-document.querySelector<TropeListDetailElement>("#projects")!.config = {
+const element = document.querySelector<TropeListDetailElement>("#projects")!;
+
+// The page holds the data: it loads and saves it, and passes each new array to the element.
+const api = pretendApi<Project>(seed, "slug");
+let projects: readonly Project[] = [];
+function show(next: readonly Project[]) {
+  projects = next;
+  element.items = next;
+}
+
+element.config = {
   ...projectsConfig,
-  // tropes doesn't store anything: onSave is where you'd call your API. Here it edits the array.
+  items: undefined,
   edit: {
     onSave: async (project, values) => {
-      await new Promise((r) => setTimeout(r, 300));
       if (String(values.name).trim().toLowerCase() === "taken") return { fieldErrors: { name: "That name is taken." } };
-      return { item: { ...project, ...values } as typeof project };
+      const saved = await api.save({ ...project, ...values } as Project);
+      show(projects.map((p) => (p.slug === saved.slug ? saved : p)));
     },
   },
 };
+api.list().then(show, () => (element.error = "Couldn't load projects."));
 
 // The agent surface, shown on the page. In a real app you'd serve these from an MCP server or
 // an API route instead.
-const agent = createAgentTools(projectsConfig);
+const agent = createAgentTools({ ...projectsConfig, items: () => projects });
 document.querySelector("#tools")!.textContent = JSON.stringify(agent.tools, null, 2);
 
 const form = document.querySelector<HTMLFormElement>("#try")!;

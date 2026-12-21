@@ -17,6 +17,8 @@ export class TropeListDetailElement extends HTMLElement {
   #config?: ListDetailConfig<any>;
   #renderer: ListDetailRenderer = htmlRenderer;
   #controller?: ListDetailController<any>;
+  #items?: readonly any[];
+  #error?: string;
   #cleanup: (() => void)[] = [];
 
   get config(): ListDetailConfig<any> | undefined {
@@ -25,6 +27,30 @@ export class TropeListDetailElement extends HTMLElement {
   set config(config: ListDetailConfig<any> | undefined) {
     this.#config = config;
     this.#remount();
+  }
+
+  /**
+   * The app's data. Set a new array whenever it changes: the element redraws and keeps what the
+   * person was doing (setting the same array again does nothing). Undefined means it's still
+   * loading, unless the config has `items` of its own. tropes never changes the array.
+   */
+  get items(): readonly any[] | undefined {
+    return this.#items;
+  }
+  set items(items: readonly any[] | undefined) {
+    if (items === this.#items) return;
+    this.#controller?.setItems(items);
+    this.#items = items;
+  }
+
+  /** A message to show when loading failed. Any items already on screen stay. Undefined clears it. */
+  get error(): string | undefined {
+    return this.#error;
+  }
+  set error(message: string | undefined) {
+    if (message === this.#error) return;
+    this.#error = message;
+    this.#controller?.setError(message);
   }
 
   get renderer(): ListDetailRenderer {
@@ -57,6 +83,9 @@ export class TropeListDetailElement extends HTMLElement {
     if (!this.isConnected || !this.#config) return;
 
     const controller = createListDetailController(this.#config);
+    if (this.#error !== undefined) controller.setError(this.#error);
+    if (this.#items) controller.setItems(this.#items);
+    else void controller.load();
     const router = createRouter(this.#config);
     controller.select(router.read());
 
@@ -83,7 +112,6 @@ export class TropeListDetailElement extends HTMLElement {
       this.#renderer.mount(this, controller, router),
     );
     this.#controller = controller;
-    void controller.load();
   }
 }
 

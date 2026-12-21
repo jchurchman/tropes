@@ -259,7 +259,8 @@ password.
 
 `edit: { onSave, fields?, schema? }` adds an Edit button that swaps the detail's fields for a
 form-trope form prefilled with the item. tropes doesn't save: `onSave` returns errors (shown in
-the form), `{ item }` (shown at once), or nothing (tropes asks `items` again). Default fields come
+the form), `{ item }` (shown at once), or nothing (tropes asks `items` again if it's a function;
+otherwise the app sets new items, decision 32). Default fields come
 from the field types; the title is included and the id never is. Focus goes to the first field
 on open and back to the Edit button on cancel or save, with "Saved." announced. Edit mode stays
 out of the URL (no new routing).
@@ -335,3 +336,19 @@ is announced; if both fail, the card goes back to the last place that was saved.
 Found in the first stress test, along with two smaller fixes: an edit form's prefill follows the form
 field's kind, not the item field's type, and visually hidden text sits in a positioned wrapper
 (`hiddenText`) so it can't widen the page from inside a scroll container.
+
+## 32. The app owns the data
+
+Table, list-detail and board take their data through an `items` property, with `undefined` meaning
+loading, and an `error` property for a message. Data goes in as properties, changes come out through
+callbacks, and tropes never changes what it's given. A property rather than a `setItems()` method,
+because frameworks set properties on elements declaratively, while a method needs a ref.
+
+New items redraw in place and keep search, filters, sort, page, focus, the open item and an open edit
+form; the board waits for an open Move menu or a drag to finish. The same array again does nothing, so
+a change means a new array. While a board move is being saved, its card stays where it was put; once
+saved, it stands until the next items; if it fails, the card goes where the newest items have it.
+
+`items` in the config stays, for fixed data, for `filtering: "source"` and for the agent tools (which
+now refuse to be made without it). Setting `config` still starts the element over. The controllers'
+`load()` is internal and not the way to refresh.

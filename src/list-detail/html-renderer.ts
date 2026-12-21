@@ -1,4 +1,5 @@
-import { el } from "../shared/dom";
+import { el, errorLine, setMessage } from "../shared/dom";
+import { keepFocus } from "../shared/keep-focus";
 import { renderControls } from "../shared/controls";
 import { createFormController } from "../form/core";
 import { htmlRenderer as formRenderer } from "../form/html-renderer";
@@ -62,7 +63,9 @@ export const htmlRenderer: ListDetailRenderer = {
     detail.append(el("p", {}, back), notice, detailBody);
     let unmountForm: (() => void) | undefined;
 
-    root.append(listView, detail);
+    // Above both views, since an item can be open before any items have arrived.
+    const error = errorLine("trope-ld__error");
+    root.append(error, listView, detail);
 
     function renderRow(item: Item): HTMLElement {
       const itemId = controller.idOf(item);
@@ -91,11 +94,12 @@ export const htmlRenderer: ListDetailRenderer = {
       return el("li", {}, link);
     }
 
-    function renderDetail(item: Item | undefined, editing: boolean) {
+    /** Without an item, shows `instead`: that it's loading, or that there's no such item. */
+    function renderDetail(item: Item | undefined, editing: boolean, instead: string) {
       unmountForm?.();
       unmountForm = undefined;
       if (!item) {
-        detailBody.replaceChildren(el("p", { className: "trope-ld__status" }, labels.notFound));
+        detailBody.replaceChildren(...(instead ? [el("p", { className: "trope-ld__status" }, instead)] : []));
         return;
       }
       const title = String(resolved.field(list.title).read(item) ?? controller.idOf(item));
@@ -135,37 +139,41 @@ export const htmlRenderer: ListDetailRenderer = {
       detailBody.replaceChildren(...parts);
     }
 
-    let lastStatus = controller.getState().status;
     let lastSelected = controller.getState().selectedId;
     let lastEditing = false;
     let lastItems: readonly Item[] | undefined;
+    let lastItem: Item | undefined;
+    let lastInstead = "";
     let firstSync = true;
 
     function sync() {
       const state = controller.getState();
-      if (state.status !== lastStatus && state.status === "ready") controls.syncOptions();
+      if (state.status === "ready" && state.items !== lastItems) controls.syncOptions();
+      setMessage(error, state.error);
 
       const open = state.selectedId !== null;
       listView.hidden = open;
       detail.hidden = !open;
 
-      if (state.status === "loading" || state.status === "idle") status.textContent = labels.loading;
-      else if (state.status === "error") status.textContent = labels.loadFailed;
-      else {
-        const visible = controller.visible();
-        status.textContent = visible.length ? labels.count(visible.length, singular, plural) : labels.empty;
-        rows.replaceChildren(...visible.map(renderRow));
-      }
+      const waiting = state.status === "idle" || state.status === "loading";
+      root.setAttribute("aria-busy", String(waiting && !state.error));
+      let message = "";
+      if (waiting) message = state.error ? "" : labels.loading;
+      else if (state.status === "error") message = labels.loadFailed;
+      const ready = state.status === "ready";
+      const visible = controller.visible();
+      const summary = visible.length ? labels.count(visible.length, singular, plural) : labels.empty;
+      if (status.textContent !== (ready ? summary : message)) status.textContent = ready ? summary : message;
+      if (state.status !== "error") keepFocus(rows, () => rows.replaceChildren(...visible.map(renderRow)), listView);
 
-      // Rebuild the detail only when what it shows changes, so an open edit form survives other
-      // updates (and keeps what's been typed).
-      const detailChanged =
-        state.selectedId !== lastSelected || state.editing !== lastEditing || state.items !== lastItems;
-      if (open && state.status === "ready" && (detailChanged || firstSync)) {
-        renderDetail(controller.selected(), state.editing);
-      }
-      notice.textContent = state.notice ?? "";
-      root.setAttribute("aria-busy", String(state.status === "loading"));
+      // Redraw the detail only when what it shows changes. An edit form is never redrawn while it's
+      // open, whatever happens to the items, so nothing typed is lost.
+      const item = controller.selected();
+      const instead = item ? "" : ready ? labels.notFound : message;
+      const sameView = !firstSync && state.selectedId === lastSelected && state.editing === lastEditing;
+      const same = sameView && (state.editing || (item === lastItem && instead === lastInstead));
+      if (open && !same) keepFocus(detailBody, () => renderDetail(item, state.editing, instead), detail);
+      if (notice.textContent !== (state.notice ?? "")) notice.textContent = state.notice ?? "";
 
       // Into the edit form's first field; back to the Edit button when editing ends.
       if (!firstSync && state.selectedId === lastSelected && state.editing !== lastEditing) {
@@ -182,15 +190,15 @@ export const htmlRenderer: ListDetailRenderer = {
           rows.querySelector<HTMLElement>(`a[data-id="${CSS.escape(lastSelected)}"]`)?.focus();
         }
       }
-      lastStatus = state.status;
       lastSelected = state.selectedId;
       lastEditing = state.editing;
       lastItems = state.items;
+      lastItem = item;
+      lastInstead = instead;
       firstSync = false;
     }
 
     const unsubscribe = controller.subscribe(sync);
-    if (controller.getState().status === "ready") controls.syncOptions();
     sync();
     host.append(root);
 

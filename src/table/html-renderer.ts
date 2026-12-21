@@ -1,5 +1,6 @@
 import { renderControls } from "../shared/controls";
-import { el } from "../shared/dom";
+import { el, errorLine, setMessage } from "../shared/dom";
+import { keepFocus } from "../shared/keep-focus";
 import { renderValue } from "../shared/render-value";
 import type { TableController } from "./core";
 
@@ -36,6 +37,7 @@ export const htmlRenderer: TableRenderer = {
     });
     if (controls.element) root.append(controls.element);
 
+    const error = errorLine("trope-table__error");
     const status = el("p", { className: "trope-table__status" });
     status.setAttribute("role", "status");
 
@@ -72,7 +74,7 @@ export const htmlRenderer: TableRenderer = {
     const pager = el("nav", { className: "trope-table__pager" }, previous, pageLabel, next);
     pager.setAttribute("aria-label", labels.pagination);
 
-    root.append(status, scroll);
+    root.append(error, status, scroll);
     if (config.pageSize) root.append(pager);
 
     function renderRow(item: Item): HTMLTableRowElement {
@@ -93,12 +95,15 @@ export const htmlRenderer: TableRenderer = {
       return tr;
     }
 
-    let lastStatus = controller.getState().status;
+    let lastItems: readonly Item[] | undefined;
 
     function sync() {
       const state = controller.getState();
-      if (state.status === "ready" && lastStatus !== "ready") controls.syncOptions();
-      lastStatus = state.status;
+      if (state.status === "ready" && state.items !== lastItems) {
+        controls.syncOptions();
+        lastItems = state.items;
+      }
+      setMessage(error, state.error);
 
       for (const [key, { th, indicator }] of headers) {
         const sorted = state.sort?.key === key;
@@ -108,28 +113,24 @@ export const htmlRenderer: TableRenderer = {
         indicator.textContent = sorted ? (direction === "ascending" ? " ▲" : " ▼") : "";
       }
 
-      root.setAttribute("aria-busy", String(state.status === "loading"));
-      if (state.status === "idle" || state.status === "loading") {
-        status.textContent = labels.loading;
-        return;
-      }
-      if (state.status === "error") {
-        status.textContent = labels.loadFailed;
-        return;
-      }
-
+      const waiting = state.status === "idle" || state.status === "loading";
+      root.setAttribute("aria-busy", String(waiting && !state.error));
       const total = controller.rows().length;
-      status.textContent = total ? labels.count(total, singular, plural) : labels.empty;
-      body.replaceChildren(...controller.pageRows().map(renderRow));
+      let message = total ? labels.count(total, singular, plural) : labels.empty;
+      if (waiting) message = state.error ? "" : labels.loading;
+      else if (state.status === "error") message = labels.loadFailed;
+      if (status.textContent !== message) status.textContent = message;
+      if (state.status === "error") return;
+
+      keepFocus(body, () => body.replaceChildren(...controller.pageRows().map(renderRow)), scroll);
 
       const pages = controller.pageCount();
-      pageLabel.textContent = labels.page(state.page, pages);
-      previous.disabled = state.page <= 1;
-      next.disabled = state.page >= pages;
+      pageLabel.textContent = waiting ? "" : labels.page(state.page, pages);
+      previous.disabled = waiting || state.page <= 1;
+      next.disabled = waiting || state.page >= pages;
     }
 
     const unsubscribe = controller.subscribe(sync);
-    if (controller.getState().status === "ready") controls.syncOptions();
     sync();
     host.append(root);
 

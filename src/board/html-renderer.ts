@@ -1,4 +1,5 @@
-import { el, hiddenText } from "../shared/dom";
+import { el, errorLine, hiddenText, setMessage } from "../shared/dom";
+import { keepFocus } from "../shared/keep-focus";
 import { renderValue } from "../shared/render-value";
 import type { BoardController } from "./core";
 
@@ -19,9 +20,10 @@ interface MenuAction {
 /**
  * The ARIA menu button pattern (https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/): the
  * button opens a role="menu" and focuses its first item; ↑/↓ (wrapping), Home and End move;
- * Enter or Space picks; Escape closes and returns focus to the button; Tab closes.
+ * Enter or Space picks; Escape closes and returns focus to the button; Tab closes. `onToggle` hears
+ * about the menu opening and closing.
  */
-function menuButton(id: string, button: HTMLButtonElement, actions: MenuAction[]): HTMLElement {
+function menuButton(id: string, button: HTMLButtonElement, actions: MenuAction[], onToggle: (open: boolean) => void): HTMLElement {
   const menu = el("ul", { id, className: "trope-board__menu", hidden: true });
   menu.setAttribute("role", "menu");
   button.setAttribute("aria-haspopup", "menu");
@@ -45,11 +47,14 @@ function menuButton(id: string, button: HTMLButtonElement, actions: MenuAction[]
     menu.hidden = false;
     button.setAttribute("aria-expanded", "true");
     items[0]?.focus();
+    onToggle(true);
   }
   function close(returnFocus: boolean) {
+    if (menu.hidden) return;
     menu.hidden = true;
     button.setAttribute("aria-expanded", "false");
     if (returnFocus) button.focus();
+    onToggle(false);
   }
 
   button.addEventListener("click", () => (menu.hidden ? open() : close(true)));
@@ -116,15 +121,34 @@ export const htmlRenderer: BoardRenderer = {
     live.style.cssText = visuallyHidden;
     const columnsEl = el("div", { className: "trope-board__columns" });
     const status = el("p", { className: "trope-board__status" });
-    root.append(live, status, columnsEl);
+    const error = errorLine("trope-board__error");
+    root.append(live, error, status, columnsEl);
 
     let focusAfterMove: string | undefined;
     let lastAnnounced = 0;
     let dragging: string | undefined;
+    // Redrawing would close an open menu or drop a dragged card, so it waits until that's over.
+    let menuOpen = false;
+    let redrawWaiting = false;
+    let mounted = true;
+    const catchUp = () =>
+      setTimeout(() => {
+        if (mounted && redrawWaiting) sync();
+      });
 
     const move = (cardId: string, column: string, index: number) => {
+      // Only for the redraw this causes: a failure later mustn't pull focus back here.
       focusAfterMove = cardId;
       void board.move(cardId, column, index);
+      focusAfterMove = undefined;
+    };
+    /** Move within the card's column as it is now, which may have changed since the menu was drawn. */
+    const moveWithin = (cardId: string, to: (index: number, last: number) => number) => {
+      const column = board.columnOf(cardId);
+      if (!column) return;
+      const ids = board.getState().columns[column]!;
+      const last = ids.length - 1;
+      move(cardId, column, Math.min(Math.max(to(ids.indexOf(cardId), last), 0), last));
     };
 
     function renderCard(cardId: string, column: string, index: number, total: number): HTMLElement {
@@ -145,13 +169,16 @@ export const htmlRenderer: BoardRenderer = {
       for (const other of config.columns) {
         if (other.id !== column) actions.push({ label: labels.moveTo(other.label), run: () => move(cardId, other.id, board.getState().columns[other.id]!.length) });
       }
-      if (index > 0) actions.push({ label: labels.moveUp, run: () => move(cardId, column, index - 1) });
-      if (index < total - 1) actions.push({ label: labels.moveDown, run: () => move(cardId, column, index + 1) });
-      if (index > 1) actions.push({ label: labels.moveTop, run: () => move(cardId, column, 0) });
-      if (index < total - 2) actions.push({ label: labels.moveBottom, run: () => move(cardId, column, total - 1) });
+      if (index > 0) actions.push({ label: labels.moveUp, run: () => moveWithin(cardId, (i) => i - 1) });
+      if (index < total - 1) actions.push({ label: labels.moveDown, run: () => moveWithin(cardId, (i) => i + 1) });
+      if (index > 1) actions.push({ label: labels.moveTop, run: () => moveWithin(cardId, () => 0) });
+      if (index < total - 2) actions.push({ label: labels.moveBottom, run: () => moveWithin(cardId, (_, last) => last) });
 
       const button = el("button", { type: "button", className: "trope-board__move" }, labels.move, hiddenText(` ${title}`));
-      const menu = menuButton(`${id}-menu-${cardId}`, button, actions);
+      const menu = menuButton(`${id}-menu-${cardId}`, button, actions, (open) => {
+        menuOpen = open;
+        if (!open) catchUp();
+      });
       card.append(el("div", { className: "trope-board__card-actions" }, button, menu));
 
       card.addEventListener("dragstart", (event) => {
@@ -164,6 +191,7 @@ export const htmlRenderer: BoardRenderer = {
         dragging = undefined;
         card.classList.remove("trope-board__card--dragging");
         root.querySelector(".trope-board__placeholder")?.remove();
+        catchUp();
       });
       return card;
     }
@@ -203,29 +231,40 @@ export const htmlRenderer: BoardRenderer = {
         if (!dragging) return;
         event.preventDefault();
         const cardId = dragging;
+        dragging = undefined;
+        // Land after the card drawn above the drop, wherever that card is in the column now.
         const at = dropIndex(list, event.clientY);
+        const drawn = [...list.querySelectorAll<HTMLElement>(".trope-board__card:not(.trope-board__card--dragging)")];
+        const ids = board.getState().columns[column.id]!.filter((x) => x !== cardId);
+        const above = at ? ids.indexOf(drawn[at - 1]!.dataset.id!) : -1;
         root.querySelector(".trope-board__placeholder")?.remove();
-        // The index counts the other cards, so moving down the same column needs no correction.
-        void board.move(cardId, column.id, at);
+        void board.move(cardId, column.id, above < 0 ? at : above + 1);
+        catchUp();
       });
       return section;
     }
 
     function sync() {
       const state = board.getState();
-      if (state.status === "loading" || state.status === "idle") status.textContent = labels.loading;
-      else if (state.status === "error") status.textContent = labels.loadFailed;
-      else status.textContent = "";
-      status.hidden = !status.textContent;
-      root.setAttribute("aria-busy", String(state.status === "loading"));
-
-      columnsEl.replaceChildren(...config.columns.map((c) => renderColumn(c, state.columns[c.id] ?? [])));
+      const waiting = state.status === "loading" || state.status === "idle";
+      setMessage(error, state.error);
+      if (waiting) setMessage(status, state.error ? "" : labels.loading);
+      else setMessage(status, state.status === "error" ? labels.loadFailed : "");
+      root.setAttribute("aria-busy", String(waiting && !state.error));
 
       if (state.announcement && state.announcement.n !== lastAnnounced) {
         lastAnnounced = state.announcement.n;
         live.textContent = state.announcement.text;
       }
-      // After a keyboard move, keep focus on the card's Move button in its new place.
+
+      redrawWaiting = menuOpen || dragging !== undefined;
+      if (redrawWaiting) return;
+      keepFocus(
+        columnsEl,
+        () => columnsEl.replaceChildren(...config.columns.map((c) => renderColumn(c, state.columns[c.id] ?? []))),
+        columnsEl,
+      );
+      // After a move from the menu, focus the card's Move button in its new place.
       if (focusAfterMove && state.moved === focusAfterMove) {
         columnsEl.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusAfterMove)}"] .trope-board__move`)?.focus();
       }
@@ -236,6 +275,7 @@ export const htmlRenderer: BoardRenderer = {
     sync();
 
     return () => {
+      mounted = false;
       unsubscribe();
       root.remove();
     };

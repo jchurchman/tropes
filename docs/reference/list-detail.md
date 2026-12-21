@@ -68,6 +68,60 @@ Renders into light DOM, keeps the open item in the URL (see config.routing), and
 
 [`ListDetailController`](#listdetailcontroller)\<`any`\> \| `undefined`
 
+##### error
+
+###### Get Signature
+
+> **get** **error**(): `string` \| `undefined`
+
+A message to show when loading failed. Any items already on screen stay. Undefined clears it.
+
+###### Returns
+
+`string` \| `undefined`
+
+###### Set Signature
+
+> **set** **error**(`message`): `void`
+
+###### Parameters
+
+###### message
+
+`string` \| `undefined`
+
+###### Returns
+
+`void`
+
+##### items
+
+###### Get Signature
+
+> **get** **items**(): readonly `any`[] \| `undefined`
+
+The app's data. Set a new array whenever it changes: the element redraws and keeps what the
+person was doing (setting the same array again does nothing). Undefined means it's still
+loading, unless the config has `items` of its own. tropes never changes the array.
+
+###### Returns
+
+readonly `any`[] \| `undefined`
+
+###### Set Signature
+
+> **set** **items**(`items`): `void`
+
+###### Parameters
+
+###### items
+
+readonly `any`[] \| `undefined`
+
+###### Returns
+
+`void`
+
 ##### renderer
 
 ###### Get Signature
@@ -199,12 +253,13 @@ Fields offered as dropdown filters.
 
 Key of the field holding each item's unique, URL-safe id.
 
-##### items
+##### items?
 
-> **items**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
+> `optional` **items?**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
 
-The items, or a function that returns them for a query ({ text, filters, sort }). Tropes is
-UI only: you own the fetching. See `filtering` for who applies the query.
+The items, if they never change, or a function that returns them for a query ({ text, filters,
+sort }). Leave this out when your app holds the data, and set the element's `items` property
+instead. Agent tools need it here. See `filtering` for who applies the query.
 
 ##### name
 
@@ -437,16 +492,17 @@ Key of the field holding each item's unique, URL-safe id.
 
 [`CollectionConfig`](#collectionconfig).[`id`](#id)
 
-##### items
+##### items?
 
-> **items**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
+> `optional` **items?**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
 
-The items, or a function that returns them for a query ({ text, filters, sort }). Tropes is
-UI only: you own the fetching. See `filtering` for who applies the query.
+The items, if they never change, or a function that returns them for a query ({ text, filters,
+sort }). Leave this out when your app holds the data, and set the element's `items` property
+instead. Agent tools need it here. See `filtering` for who applies the query.
 
 ###### Inherited from
 
-[`CollectionConfig`](#collectionconfig).[`items`](#items)
+[`CollectionConfig`](#collectionconfig).[`items`](#items-1)
 
 ##### labels?
 
@@ -575,6 +631,8 @@ Start editing the open item (needs config.edit).
 
 > **load**(): `Promise`\<`void`\>
 
+Ask the config's `items`. The element does this when the app hasn't set its `items` property.
+
 ###### Returns
 
 `Promise`\<`void`\>
@@ -636,6 +694,20 @@ The open item, or undefined if none is open or the id matches nothing.
 
 `Item` \| `undefined`
 
+##### setError()
+
+> **setError**(`message`): `void`
+
+###### Parameters
+
+###### message
+
+`string` \| `undefined`
+
+###### Returns
+
+`void`
+
 ##### setFilter()
 
 > **setFilter**(`key`, `value`): `void`
@@ -649,6 +721,22 @@ The open item, or undefined if none is open or the id matches nothing.
 ###### value
 
 `string`
+
+###### Returns
+
+`void`
+
+##### setItems()
+
+> **setItems**(`items`): `void`
+
+Show the app's items, keeping search, filters, the open item and an edit form. Undefined means loading.
+
+###### Parameters
+
+###### items
+
+readonly `Item`[] \| `undefined`
 
 ###### Returns
 
@@ -824,11 +912,17 @@ same shape.
 
 The open item is being edited.
 
+##### error?
+
+> `optional` **error?**: `string`
+
+A message from the app about loading, shown along with whatever items there are.
+
 ##### items
 
 > **items**: readonly `Item`[]
 
-What `items` last returned.
+The app's items, or what the config's `items` last returned.
 
 ##### notice?
 

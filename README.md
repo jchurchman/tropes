@@ -43,6 +43,7 @@ UI kit, see [Writing a renderer](docs/renderers.md).
 
 - One page per trope (linked above): quick start, options, events, styling hooks,
   accessibility, agent surface.
+- [Your data](docs/data.md): how to pass data in, show loading and errors, and update it.
 - [Writing a renderer](docs/renderers.md): the adapter contract.
 - [API reference](docs/reference/index.md): every exported type and option, generated from
   the source by TypeDoc. Don't edit it by hand; run `npm run docs`.

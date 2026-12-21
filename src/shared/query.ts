@@ -71,7 +71,7 @@ export function distinctValues<Item>(field: ResolvedField<Item>, items: readonly
 }
 
 export async function loadItems<Item>(config: CollectionConfig<Item>, query: Query = {}): Promise<readonly Item[]> {
-  return typeof config.items === "function" ? await config.items(query) : config.items;
+  return typeof config.items === "function" ? await config.items(query) : (config.items ?? []);
 }
 
 /**
@@ -87,8 +87,17 @@ export function createItemSource<Item>(config: CollectionConfig<Item>, resolved:
     /** Resolves undefined if a newer fetch started meanwhile. */
     async fetch(query: Query): Promise<readonly Item[] | undefined> {
       const mine = ++request;
-      const items = await loadItems(config, query);
-      return mine === request ? items : undefined;
+      try {
+        const items = await loadItems(config, query);
+        return mine === request ? items : undefined;
+      } catch (error) {
+        if (mine === request) throw error;
+        return undefined;
+      }
+    },
+    /** Ignore the answer to any fetch still under way. */
+    cancel() {
+      request++;
     },
     /** The rows to show for a query, given what fetch returned. */
     apply(items: readonly Item[], query: Query): Item[] {
@@ -96,3 +105,7 @@ export function createItemSource<Item>(config: CollectionConfig<Item>, resolved:
     },
   };
 }
+
+/** Why setting the app's items is refused when the items function answers each query itself. */
+export const ITEMS_WITH_SOURCE = (module: string) =>
+  `tropes/${module}: can't set items with filtering: "source", where the config's items function answers each search. Use one or the other.`;
