@@ -63,6 +63,9 @@ export function collectionAgentTools<Item>(
   config: CollectionConfig<Item>,
   summary?: string[],
 ): AgentTools {
+  if (config.items === undefined) {
+    throw new Error("tropes: createAgentTools needs `items` in the config, e.g. createAgentTools({ ...config, items: () => currentItems })");
+  }
   const resolved = resolveCollection(config, "agent", summary);
   const { singular, plural } = resolved;
   const listName = `list_${snake(plural)}`;

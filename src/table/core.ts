@@ -1,10 +1,12 @@
-import { createItemSource, distinctValues, type Sort } from "../shared/query";
+import { createItemSource, distinctValues, ITEMS_WITH_SOURCE, type Sort } from "../shared/query";
 import { resolveTable, type ResolvedTable, type TableConfig } from "./config";
 
 export type LoadStatus = "idle" | "loading" | "ready" | "error";
 
 export interface TableState<Item> {
   status: LoadStatus;
+  /** A message from the app about loading, shown along with whatever items there are. */
+  error?: string;
   items: readonly Item[];
   text: string;
   filters: Record<string, string>;
@@ -23,7 +25,11 @@ export interface TableController<Item> {
   pageCount(): number;
   options(key: string): string[];
   idOf(item: Item): string;
+  /** Ask the config's `items`. The element does this when the app hasn't set its `items` property. */
   load(): Promise<void>;
+  /** Show the app's items, keeping search, filters, sort and page. Undefined means loading. */
+  setItems(items: readonly Item[] | undefined): void;
+  setError(message: string | undefined): void;
   setText(text: string): void;
   setFilter(key: string, value: string): void;
   /** Sort by a column: ascending first, then flips direction on each call. */
@@ -64,7 +70,14 @@ export function createTableController<Item>(config: TableConfig<Item>): TableCon
     const items = await source.fetch(q);
     if (!items) return;
     if (!q.text && !Object.values(q.filters).some(Boolean)) unfiltered = items;
-    update({ status: "ready", items });
+    show(items);
+  }
+
+  /** Put items on screen, moving to the last page if there are now fewer. */
+  function show(items: readonly Item[]) {
+    state = { ...state, status: "ready", items };
+    rowsCache = undefined;
+    update({ page: Math.min(state.page, pageCount()) });
   }
 
   /** With filtering "source", a changed query is a new request (typing waits a moment first). */
@@ -75,6 +88,16 @@ export function createTableController<Item>(config: TableConfig<Item>): TableCon
   }
   const pageCount = () =>
     config.pageSize ? Math.max(1, Math.ceil(rows().length / config.pageSize)) : 1;
+
+  async function load() {
+    update({ status: "loading" });
+    if (config.items === undefined) return; // the app will set them
+    try {
+      await fetchNow();
+    } catch {
+      update({ status: "error" });
+    }
+  }
 
   return {
     resolved,
@@ -91,14 +114,16 @@ export function createTableController<Item>(config: TableConfig<Item>): TableCon
 
     options: (key) => distinctValues(resolved.field(key), source.source ? unfiltered : state.items),
 
-    async load() {
-      update({ status: "loading" });
-      try {
-        await fetchNow();
-      } catch {
-        update({ status: "error" });
-      }
+    load,
+
+    setItems(items) {
+      if (items && source.source) throw new Error(ITEMS_WITH_SOURCE("table"));
+      source.cancel();
+      if (items) show(items);
+      else if (config.items !== undefined) void load();
+      else update({ status: "loading", items: [] });
     },
+    setError: (error) => update({ error }),
 
     // Narrowing or reordering the rows sends you back to page 1.
     setText(text) {

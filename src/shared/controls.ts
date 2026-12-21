@@ -18,7 +18,7 @@ export interface ControlsOptions<Item> {
 export interface Controls {
   /** The search box and filter dropdowns, or null when the config has neither. */
   element: HTMLElement | null;
-  /** Refill the filter dropdowns from the loaded items. */
+  /** Bring the filter dropdowns up to date with the items. */
   syncOptions(): void;
 }
 
@@ -48,10 +48,20 @@ export function renderControls<Item>(o: ControlsOptions<Item>): Controls {
       const filters = o.currentFilters();
       for (const [key, select] of selects) {
         const current = filters[key] ?? "";
+        const values = o.options(key);
+        // Keep a chosen value that no item has any more, so the filter in force stays visible.
+        if (current && !values.includes(current)) {
+          values.push(current);
+          values.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        }
+        // Unchanged choices stay as they are: replacing them would disturb an open dropdown.
+        const shown = [...select.options].slice(1).map((option) => option.value);
+        if (select.options.length && shown.join("\n") === values.join("\n")) continue;
         select.replaceChildren(
           el("option", { value: "" }, o.labels.allOption),
-          ...o.options(key).map((value) => el("option", { value, selected: value === current }, value)),
+          ...values.map((value) => el("option", { value }, value)),
         );
+        select.value = current;
       }
     },
   };

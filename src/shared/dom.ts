@@ -20,3 +20,16 @@ export function hiddenText(text: string): HTMLElement {
   wrapper.style.position = "relative";
   return wrapper;
 }
+
+/** An error line, announced when it appears. Set it with setMessage. */
+export function errorLine(className: string): HTMLElement {
+  const line = el("p", { className, hidden: true });
+  line.setAttribute("role", "alert");
+  return line;
+}
+
+/** Show a message, or hide its element when there's none. Unchanged text isn't announced again. */
+export function setMessage(node: HTMLElement, text = ""): void {
+  node.hidden = !text;
+  if (node.textContent !== text) node.textContent = text;
+}

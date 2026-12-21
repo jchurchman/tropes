@@ -37,10 +37,11 @@ export interface CollectionConfig<Item = Record<string, unknown>> {
   /** One or two sentences telling agents what this collection is. */
   description?: string;
   /**
-   * The items, or a function that returns them for a query ({ text, filters, sort }). Tropes is
-   * UI only: you own the fetching. See `filtering` for who applies the query.
+   * The items, if they never change, or a function that returns them for a query ({ text, filters,
+   * sort }). Leave this out when your app holds the data, and set the element's `items` property
+   * instead. Agent tools need it here. See `filtering` for who applies the query.
    */
-  items: readonly Item[] | ((query: Query) => readonly Item[] | Promise<readonly Item[]>);
+  items?: readonly Item[] | ((query: Query) => readonly Item[] | Promise<readonly Item[]>);
   /**
    * Who searches, filters and sorts. "local" (default): tropes does, in the browser, on whatever
    * `items` returns. "source": your `items` function already did, so tropes shows its results as

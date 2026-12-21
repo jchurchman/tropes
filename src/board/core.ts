@@ -1,5 +1,5 @@
 import { resolveCollection, type CollectionConfig, type ResolvedCollection } from "../shared/collection";
-import { loadItems } from "../shared/query";
+import { createItemSource } from "../shared/query";
 
 export interface BoardColumn {
   id: string;
@@ -92,6 +92,8 @@ export type LoadStatus = "idle" | "loading" | "ready" | "error";
 
 export interface BoardState {
   status: LoadStatus;
+  /** A message from the app about loading, shown along with whatever cards there are. */
+  error?: string;
   /** Card ids per column id, in order. */
   columns: Record<string, string[]>;
   /** The last thing to announce, with a counter so repeats are announced again. */
@@ -106,7 +108,14 @@ export interface BoardController<Item> {
   item(id: string): Item | undefined;
   titleOf(id: string): string;
   columnOf(id: string): string | undefined;
+  /** Ask the config's `items`. The element does this when the app hasn't set its `items` property. */
   load(): Promise<void>;
+  /**
+   * Show the app's items. Undefined means loading. A card whose move is still being saved stays
+   * where it was put; everything else follows the items.
+   */
+  setItems(items: readonly Item[] | undefined): void;
+  setError(message: string | undefined): void;
   /** Move a card. Shown at once; undone if onMove fails. Resolves true if it stuck. */
   move(id: string, column: string, index: number): Promise<boolean>;
   subscribe(listener: (state: BoardState) => void): () => void;
@@ -151,8 +160,10 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
   const idField = resolved.field(config.id);
   const titleField = resolved.field(config.board.title);
   const listeners = new Set<(state: BoardState) => void>();
+  const source = createItemSource(config, resolved);
+  const noCards = () => groupCards(resolved, []);
   let byId = new Map<string, Item>();
-  let state: BoardState = { status: "idle", columns: Object.fromEntries(config.columns.map((c) => [c.id, []])) };
+  let state: BoardState = { status: "idle", columns: noCards() };
   let announced = 0;
   // Each card's moves that aren't settled yet, oldest first, with where the card was before each. A
   // failed save only undoes its own move, so moves of other cards (and later ones of this card) stand.
@@ -169,6 +180,35 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
     return item === undefined ? id : String(titleField.read(item) ?? id);
   };
 
+  function show(items: readonly Item[]) {
+    byId = new Map(items.map((item) => [String(idField.read(item)), item]));
+    const columns = groupCards(resolved, items);
+    const saving = [...unsaved].filter(([, moves]) => moves.length);
+    // If a save fails, its card goes where the newest items have it.
+    for (const [id, moves] of saving) {
+      const home = Object.keys(columns).find((c) => columns[c]!.includes(id));
+      if (home) moves[0]!.from = { column: home, order: columns[home]! };
+    }
+    for (const [id] of saving) {
+      const at = columnOf(id);
+      if (!byId.has(id) || !at) continue;
+      for (const c of Object.keys(columns)) columns[c] = columns[c]!.filter((x) => x !== id);
+      columns[at] = putBack(columns[at]!, id, state.columns[at]!);
+    }
+    update({ status: "ready", columns });
+  }
+
+  async function load() {
+    update({ status: "loading" });
+    if (config.items === undefined) return; // the app will set them
+    try {
+      const items = await source.fetch({});
+      if (items) show(items);
+    } catch {
+      update({ status: "error" });
+    }
+  }
+
   return {
     resolved,
     getState: () => state,
@@ -176,16 +216,18 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
     titleOf,
     columnOf,
 
-    async load() {
-      update({ status: "loading" });
-      try {
-        const items = await loadItems(config);
-        byId = new Map(items.map((item) => [String(idField.read(item)), item]));
-        update({ status: "ready", columns: groupCards(resolved, items) });
-      } catch {
-        update({ status: "error" });
+    load,
+
+    setItems(items) {
+      source.cancel();
+      if (items) show(items);
+      else if (config.items !== undefined) void load();
+      else {
+        byId = new Map();
+        update({ status: "loading", columns: noCards() });
       }
     },
+    setError: (error) => update({ error }),
 
     async move(id, column, index) {
       const from = columnOf(id);
@@ -199,15 +241,16 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
       target.splice(at, 0, id);
       const thisMove = { from: { column: from, order: before[from]! } };
       unsaved.set(id, [...(unsaved.get(id) ?? []), thisMove]);
+      const title = titleOf(id);
       const label = config.columns.find((c) => c.id === column)!.label;
-      update({ columns, moved: id, announcement: announce(resolved.labels.moved(titleOf(id), label, at + 1, target.length)) });
+      update({ columns, moved: id, announcement: announce(resolved.labels.moved(title, label, at + 1, target.length)) });
 
       let error: string | undefined;
       try {
         const result = await config.onMove(item, { column, index: at, before: target[at - 1], after: target[at + 1] });
         if (result && result.error) error = result.error;
       } catch {
-        error = resolved.labels.moveFailed(titleOf(id));
+        error = resolved.labels.moveFailed(title);
       }
 
       const moves = unsaved.get(id) ?? [];
@@ -225,6 +268,7 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
         next.from = thisMove.from;
         return false;
       }
+      if (!byId.has(id)) return false; // no longer in the items, so there's nothing to put back
       const { column: home, order } = thisMove.from;
       const without = Object.fromEntries(Object.entries(state.columns).map(([k, ids]) => [k, ids.filter((x) => x !== id)]));
       update({ columns: { ...without, [home]: putBack(without[home]!, id, order) }, moved: id, announcement: announce(error) });

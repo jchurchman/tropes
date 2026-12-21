@@ -6,6 +6,8 @@ export class TropeBoardElement extends HTMLElement {
   #config?: BoardConfig<any>;
   #renderer: BoardRenderer = htmlRenderer;
   #controller?: BoardController<any>;
+  #items?: readonly any[];
+  #error?: string;
   #unmount?: () => void;
 
   get config(): BoardConfig<any> | undefined {
@@ -14,6 +16,30 @@ export class TropeBoardElement extends HTMLElement {
   set config(config: BoardConfig<any> | undefined) {
     this.#config = config;
     this.#remount();
+  }
+
+  /**
+   * The app's data. Set a new array whenever it changes: the element redraws and keeps what the
+   * person was doing (setting the same array again does nothing). Undefined means it's still
+   * loading, unless the config has `items` of its own. tropes never changes the array.
+   */
+  get items(): readonly any[] | undefined {
+    return this.#items;
+  }
+  set items(items: readonly any[] | undefined) {
+    if (items === this.#items) return;
+    this.#controller?.setItems(items);
+    this.#items = items;
+  }
+
+  /** A message to show when loading failed. Any items already on screen stay. Undefined clears it. */
+  get error(): string | undefined {
+    return this.#error;
+  }
+  set error(message: string | undefined) {
+    if (message === this.#error) return;
+    this.#error = message;
+    this.#controller?.setError(message);
   }
 
   get renderer(): BoardRenderer {
@@ -43,9 +69,11 @@ export class TropeBoardElement extends HTMLElement {
     this.#controller = undefined;
     if (!this.isConnected || !this.#config) return;
     const board = createBoardController(this.#config);
+    if (this.#error !== undefined) board.setError(this.#error);
+    if (this.#items) board.setItems(this.#items);
+    else void board.load();
     this.#controller = board;
     this.#unmount = this.#renderer.mount(this, board);
-    void board.load();
   }
 }
 
