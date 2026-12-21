@@ -13,6 +13,7 @@ config that draws the UI also produces tools and an `llms.txt` that agents can u
 | [Form](docs/form.md) | `tropes/form` | `<trope-form>`: accessible config-driven forms with an error summary and combobox, plus an agent tool. |
 | [Wizard](docs/wizard.md) | `tropes/wizard` | `<trope-wizard>`: a form in steps with "Check your answers", plus one agent tool. |
 | [List → detail](docs/list-detail.md) | `tropes/list-detail` | `<trope-list-detail>`: a searchable, filterable list whose rows open a detail view, plus agent tools. |
+| [Detail](docs/detail.md) | `tropes/detail` | `<trope-detail>`: one item on its own page, with editing, for table and board rows to link to. |
 | [Table](docs/table.md) | `tropes/table` | `<trope-table>`: sortable, searchable, paged table from the same collection config. |
 | [Query](docs/query.md) | `tropes/query` | The search, filter and sort list-detail and table use, as plain functions for servers and tests. |
 | [Board](docs/board.md) | `tropes/board` | `<trope-board>`: Kanban with a keyboard Move menu, drag and drop, announced moves, and a `move_card` agent tool. |

@@ -21,6 +21,10 @@
       "types": "./dist/shell/index.d.ts",
       "import": "./dist/shell/index.js"
     },
+    "./detail": {
+      "types": "./dist/detail/index.d.ts",
+      "import": "./dist/detail/index.js"
+    },
     "./dialog": {
       "types": "./dist/dialog/index.d.ts",
       "import": "./dist/dialog/index.js"

@@ -7,6 +7,10 @@ export function pretendApi<T extends { readonly [key: string]: unknown }>(rows: 
       await wait();
       return stored;
     },
+    async get(key: unknown): Promise<T | null> {
+      await wait();
+      return stored.find((row) => row[id] === key) ?? null;
+    },
     /** Replace the whole list, as a server that saves an order would. */
     async replace(next: readonly T[]): Promise<void> {
       await wait();

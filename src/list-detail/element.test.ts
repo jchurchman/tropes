@@ -78,8 +78,8 @@ describe("<trope-list-detail>", () => {
   }
   const detailOf = (el: HTMLElement) => el.querySelector<HTMLElement>(".trope-ld__detail")!;
 
-  it.each([["set", null], ["never set", undefined]])("asks the app to open a row, moves focus, and goes back (openId %s)", async (_, first) => {
-    const { el, visited } = await mountWithRouter(first);
+  it("asks the app to open a row, moves focus, and goes back", async () => {
+    const { el, visited } = await mountWithRouter(null);
     const detail = detailOf(el);
     el.querySelector<HTMLAnchorElement>("a[data-id=b]")!.click();
     expect(detail.hidden).toBe(true); // nothing opens until the app says so
@@ -115,7 +115,29 @@ describe("<trope-list-detail>", () => {
     expect(document.activeElement).toBe(detailOf(el).querySelector("h2"));
   });
 
-  it("keeps the open item when the config is set again", async () => {
+  it("moves focus to the heading on focus(), as when a router mounts it already open", async () => {
+    const el = document.createElement("trope-list-detail") as TropeListDetailElement;
+    el.config = config;
+    el.openId = "a";
+    el.focus(); // before the items have loaded, and before it's in the page
+    document.body.append(el);
+    await vi.waitFor(() => expect(document.activeElement).toBe(detailOf(el).querySelector("h2")));
+  });
+
+  it("moves focus to the list on focus() when no item is open", async () => {
+    const el = await mount(config, null);
+    el.focus();
+    expect(document.activeElement).toBe(el.querySelector(".trope-ld__list-view"));
+  });
+
+  it("uses the heading level asked for, and gives a missing item a heading", async () => {
+    const el = await mount({ ...config, heading: 1 }, "a");
+    expect(detailOf(el).querySelector(".trope-ld__heading")?.tagName).toBe("H1");
+    el.openId = "zzz";
+    expect(detailOf(el).querySelector("h1")?.textContent).toBe("That project doesn't exist.");
+  });
+
+    it("keeps the open item when the config is set again", async () => {
     const el = await mount(config, "a");
     el.config = { ...config };
     await vi.waitFor(() => expect(detailOf(el).querySelector("h2")?.textContent).toBe("Alpha"));

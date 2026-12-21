@@ -42,7 +42,9 @@ A click doesn't open anything by itself: it calls `onNavigate`, and the view cha
 about unsaved changes.
 
 Set `openId` as soon as you know the URL, even when it's `null`. The first value is where the page
-starts, so it doesn't move keyboard focus. Later changes are navigation: focus goes to the item's
+starts, so it doesn't move keyboard focus. If your router mounts the element as part of in-app
+navigation, call `list.focus()` as well: the open item's heading takes focus once it has loaded, or
+the list does. Later changes are navigation: focus goes to the item's
 heading, or back to its row in the list.
 
 If `onSave` returns an item whose id has changed, tropes calls `onNavigate` with its new URL and keeps

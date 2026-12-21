@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tropes · detail example</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
+      [hidden] { display: none !important; }
+      /* Host-page styling of the unstyled semantic output. */
+      .trope-table table { border-collapse: collapse; width: 100%; }
+      .trope-table caption { text-align: left; font-weight: 600; padding-bottom: 0.5rem; }
+      .trope-table th, .trope-table td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ddd; }
+      .trope-table thead th { border-bottom: 2px solid #333; }
+      .trope-table__sort { all: unset; cursor: pointer; font-weight: 600; }
+      .trope-detail__heading { font-size: 2rem; margin: 0.25rem 0 0.75rem; }
+      .trope-detail__error { color: #b00020; font-weight: 600; }
+      .trope-detail__notice { color: #1a6b3a; font-weight: 600; margin: 0; }
+      .trope-detail__status { color: #555; }
+      .trope-detail__fields { display: grid; gap: 0.75rem; }
+      .trope-detail__field dt { font-weight: 600; font-size: 0.85rem; color: #555; }
+      .trope-detail__field dd { margin: 0.1rem 0 0; }
+      .trope-value__tags { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; padding: 0; margin: 0; }
+      .trope-value__tags li { background: #eee; border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; }
+      .trope-value__longtext p { margin: 0 0 0.5rem; }
+      .trope-detail__edit, .trope-form button { font: inherit; padding: 0.4rem 0.9rem; }
+      .trope-form { display: grid; gap: 0.9rem; }
+      .trope-form__field { display: grid; gap: 0.25rem; }
+      .trope-form__label { font-weight: 600; }
+      .trope-form__hint { color: #555; margin: 0; font-size: 0.9rem; }
+      .trope-form input, .trope-form textarea { font: inherit; padding: 0.4rem; }
+      .trope-form__error { color: #b00020; font-weight: 600; margin: 0; }
+      .trope-form__summary { border: 3px solid #b00020; padding: 0.5rem 0.75rem; }
+      .trope-form__actions { display: flex; gap: 0.5rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="list-page">
+        <h1>Projects</h1>
+        <p>A table whose rows open one shared detail page. The page owns the URL: <code>?project=…</code>.</p>
+        <trope-table id="projects"></trope-table>
+      </section>
+      <section id="detail-page" hidden>
+        <trope-detail id="project"></trope-detail>
+      </section>
+    </main>
+    <script type="module" src="./detail.ts"></script>
+  </body>
+</html>

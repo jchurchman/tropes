@@ -191,6 +191,22 @@ An id that isn't in `items` shows "doesn't exist" once they've loaded.
 
 `void`
 
+##### focus()
+
+> **focus**(): `void`
+
+Move focus to the open item's heading (once it has loaded), or to the list. Call it when your
+router mounts the element during in-app navigation; changes to `openId` after the first move
+focus by themselves.
+
+###### Returns
+
+`void`
+
+###### Overrides
+
+`HTMLElement.focus`
+
 ## Interfaces
 
 ### AgentTools
@@ -333,8 +349,7 @@ url and image, checkbox for boolean, and comma-separated text for tags.
 > **onSave**: (`item`, `values`) => `void` \| [`SubmitResult`](form.md#submitresult) \| \{ `item`: `Item`; \} \| `Promise`\<`void` \| [`SubmitResult`](form.md#submitresult) \| \{ `item`: `Item`; \}\>
 
 Save the changes: tropes doesn't. Return errors to show them in the form; return
-`{ item }` with the updated item to show it at once; return nothing and tropes asks
-`items` again.
+`{ item }` with the updated item to show it at once; return nothing and set the new item yourself.
 
 ###### Parameters
 
@@ -437,6 +452,7 @@ the agent tools read.
 #### Extends
 
 - [`CollectionConfig`](#collectionconfig)\<`Item`\>
+- [`DetailContent`](detail.md#detailcontent)\<`Item`\>
 
 #### Type Parameters
 
@@ -471,13 +487,21 @@ e.g. an article's body. It's left out of the default `fields`.
 
 > `optional` **fields?**: `string`[]
 
-Fields shown in the detail view, in order. Default: every field except the title and body.
+Fields shown in the detail view, in order. Default: every field except the id, title and body.
+
+###### Inherited from
+
+[`DetailContent`](detail.md#detailcontent).[`detail`](detail.md#detail-1)
 
 ##### edit?
 
 > `optional` **edit?**: [`EditConfig`](#editconfig)\<`Item`\>
 
-Adds an Edit button to the detail view that swaps the fields for a form.
+Adds an Edit button that swaps the fields for a form.
+
+###### Inherited from
+
+[`DetailContent`](detail.md#detailcontent).[`edit`](detail.md#edit-1)
 
 ##### fields
 
@@ -508,6 +532,16 @@ Fields offered as dropdown filters.
 ###### Inherited from
 
 [`CollectionConfig`](#collectionconfig).[`filters`](#filters)
+
+##### heading?
+
+> `optional` **heading?**: [`HeadingLevel`](#headinglevel)
+
+The level of the item's heading, and of the "doesn't exist" heading. Default 2.
+
+###### Inherited from
+
+[`DetailContent`](detail.md#detailcontent).[`heading`](detail.md#heading-1)
 
 ##### id
 
@@ -910,15 +944,15 @@ Items after search, filters and sort.
 
 ### ListDetailRenderer
 
-An adapter that draws a list-detail controller into a host element. Returns a function that
-removes what it drew. Semantic HTML is the first; component-library renderers implement the
+An adapter that draws a list-detail controller into a host element. Returns `focus()`, for the open
+item's heading or the list, and `unmount()`. Semantic HTML is the first; component-library renderers implement the
 same shape.
 
 #### Methods
 
 ##### mount()
 
-> **mount**\<`Item`\>(`host`, `controller`): () => `void`
+> **mount**\<`Item`\>(`host`, `controller`): [`MountedDetail`](#mounteddetail)
 
 ###### Type Parameters
 
@@ -938,7 +972,7 @@ same shape.
 
 ###### Returns
 
-() => `void`
+[`MountedDetail`](#mounteddetail)
 
 ***
 
@@ -1000,6 +1034,32 @@ The open item, or null for the list. Undefined until the app says; the list show
 
 ***
 
+### MountedDetail
+
+What a mounted renderer gives back: a way to move focus to it, and to remove it.
+
+#### Methods
+
+##### focus()
+
+> **focus**(): `void`
+
+Focus the heading, now or as soon as the item (or "doesn't exist") is shown.
+
+###### Returns
+
+`void`
+
+##### unmount()
+
+> **unmount**(): `void`
+
+###### Returns
+
+`void`
+
+***
+
 ### Query
 
 #### Properties
@@ -1027,6 +1087,7 @@ field key → required value. Empty strings are ignored.
 - [`ResolvedConfig`](#resolvedconfig)
 - [`ResolvedTable`](table.md#resolvedtable)
 - [`ResolvedBoard`](board.md#resolvedboard)
+- [`ResolvedDetail`](detail.md#resolveddetail)
 
 #### Type Parameters
 
@@ -1117,6 +1178,12 @@ Look up a field by key; throws a clear error for unknown keys.
 ###### Inherited from
 
 [`ResolvedCollection`](#resolvedcollection).[`singular`](#singular)
+
+##### view
+
+> **view**: [`ResolvedDetail`](detail.md#resolveddetail)\<`Item`\>
+
+The open item's half: what `<trope-detail>` would show for it.
 
 #### Methods
 
@@ -1243,6 +1310,12 @@ take the same three things under slightly different keys.
 
 ***
 
+### HeadingLevel
+
+> **HeadingLevel** = `1` \| `2` \| `3` \| `4` \| `5` \| `6`
+
+***
+
 ### JsonSchema
 
 > **JsonSchema** = `Record`\<`string`, `unknown`\>
@@ -1263,7 +1336,7 @@ JSON Schema, as plain data.
 
 Plain semantic HTML. The list is a <ul> of real links (so they open in new tabs, work for
 crawlers and agents, and degrade without JS); the detail is an <article> with a <dl> of fields.
-Focus moves to the detail heading on open and back to the row on close. Unstyled except for
+Focus moves to the detail heading on open and back to the row on close, and focus() moves it there. Unstyled except for
 trope-ld* class names the host page can target.
 
 ## Functions

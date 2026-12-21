@@ -9,10 +9,6 @@ items here as they land.
 
 ## 3. Design changes
 
-- [ ] **A detail view without its list** (F4). Table and board rows need one shared detail and edit
-  page; the test app mounted a list-detail and hid its list. Settle focus here too (F5): not
-  focusing the heading on first paint is deliberate, but it's wrong when a router mounts the
-  element as part of in-app navigation.
 - [ ] **Field `options: [{ value, label }]`** (F9). One field gives the stored value, the label
   shown, and the order for sorting and filters. The test app needed three fields for one stage.
   Use it in display, filters, sort, edit forms and the agent schema.
@@ -33,8 +29,7 @@ items here as they land.
 - [ ] Wizard: format dates and numbers on the review page, or accept a `format` (F18, confirmed).
 - [ ] Wizard: label the first step's button "Cancel", or give it its own label (F20).
 - [ ] Wizard: let a step's defaults depend on earlier answers (F12).
-- [ ] Use a field's `render` for board card titles and the detail heading, as table does (F19).
-- [ ] Make the detail heading level configurable, and give "not found" a heading (F21).
+- [ ] Use a field's `render` for board card titles, as table and the detail heading do (F19).
 
 ## 5. Types, docs and packaging
 

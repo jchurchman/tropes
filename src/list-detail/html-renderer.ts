@@ -2,10 +2,8 @@ import { el, errorLine, setMessage } from "../shared/dom";
 import { routedLink } from "../shared/link";
 import { keepFocus } from "../shared/keep-focus";
 import { renderControls } from "../shared/controls";
-import { createFormController } from "../form/core";
-import { htmlRenderer as formRenderer } from "../form/html-renderer";
 import { renderValue } from "../shared/render-value";
-import { editForm } from "./edit";
+import { detailView } from "../detail/view";
 import type { ListDetailController } from "./core";
 import type { ListDetailRenderer } from "./renderer";
 
@@ -14,7 +12,7 @@ let instanceCount = 0;
 /**
  * Plain semantic HTML. The list is a <ul> of real links (so they open in new tabs, work for
  * crawlers and agents, and degrade without JS); the detail is an <article> with a <dl> of fields.
- * Focus moves to the detail heading on open and back to the row on close. Unstyled except for
+ * Focus moves to the detail heading on open and back to the row on close, and focus() moves it there. Unstyled except for
  * trope-ld* class names the host page can target.
  */
 export const htmlRenderer: ListDetailRenderer = {
@@ -24,18 +22,13 @@ export const htmlRenderer: ListDetailRenderer = {
     const { config, labels, singular, plural } = resolved;
     const { list } = config;
 
-    // Someone followed one of our links, so the next change of openId is their doing.
-    let followed = false;
-    const onNavigate = config.onNavigate && ((href: string) => {
-      followed = true;
-      config.onNavigate!(href);
-    });
+    const { onNavigate } = config;
 
     const root = el("div", { className: "trope-ld" });
     root.dataset.collection = plural;
 
     // --- list view ---
-    const listView = el("section", { className: "trope-ld__list-view" });
+    const listView = el("section", { className: "trope-ld__list-view", tabIndex: -1 });
     listView.setAttribute("aria-label", plural);
 
     const controls = renderControls({
@@ -59,11 +52,10 @@ export const htmlRenderer: ListDetailRenderer = {
     // --- detail view ---
     const detail = el("article", { className: "trope-ld__detail", hidden: true });
     const back = routedLink({ className: "trope-ld__back", href: config.itemHref(null) }, onNavigate, labels.back);
-    const detailBody = el("div", { className: "trope-ld__detail-body" });
+    const view = detailView(resolved.view, "trope-ld", controller);
     const notice = el("p", { className: "trope-ld__notice" });
     notice.setAttribute("role", "status");
-    detail.append(el("p", {}, back), notice, detailBody);
-    let unmountForm: (() => void) | undefined;
+    detail.append(el("p", {}, back), notice, view.element);
 
     // Above both views, since an item can be open before any items have arrived.
     const error = errorLine("trope-ld__error");
@@ -90,57 +82,13 @@ export const htmlRenderer: ListDetailRenderer = {
       return el("li", {}, link);
     }
 
-    /** Without an item, shows `instead`: that it's loading, or that there's no such item. */
-    function renderDetail(item: Item | undefined, editing: boolean, instead: string) {
-      unmountForm?.();
-      unmountForm = undefined;
-      if (!item) {
-        detailBody.replaceChildren(...(instead ? [el("p", { className: "trope-ld__status" }, instead)] : []));
-        return;
-      }
-      const title = String(resolved.field(list.title).read(item) ?? controller.idOf(item));
-      const heading = el("h2", { className: "trope-ld__heading", tabIndex: -1 }, title);
-      const parts: Node[] = [heading];
-
-      if (editing) {
-        const formHost = el("div", { className: "trope-ld__edit-form" });
-        const form = createFormController(
-          editForm(resolved, item, (values) => controller.save(values), controller.stopEditing),
-        );
-        unmountForm = formRenderer.mount(formHost, form);
-        detailBody.replaceChildren(heading, formHost);
-        return;
-      }
-
-      if (config.edit) {
-        const edit = el("button", { type: "button", className: "trope-ld__edit" }, labels.edit);
-        edit.addEventListener("click", controller.edit);
-        parts.push(el("p", {}, edit));
-      }
-      const bodyKey = config.detail?.body;
-      if (bodyKey) {
-        const body = renderValue(resolved.field(bodyKey), item, title);
-        if (body) parts.push(el("div", { className: "trope-ld__body" }, body));
-      }
-      const dl = el("dl", { className: "trope-ld__fields" });
-      for (const field of resolved.detailFields) {
-        const value = renderValue(field, item, title);
-        if (!value) continue;
-        const group = el("div", { className: `trope-ld__field trope-ld__field--${field.type}` });
-        group.dataset.field = field.key;
-        group.append(el("dt", {}, field.label), el("dd", {}, value));
-        dl.append(group);
-      }
-      if (dl.childElementCount) parts.push(dl);
-      detailBody.replaceChildren(...parts);
-    }
-
     let lastOpenId = controller.getState().openId;
     let lastEditing = false;
     let lastItems: readonly Item[] | undefined;
     let lastItem: Item | undefined;
     let lastInstead = "";
     let firstSync = true;
+    let focusWanted = false;
 
     function sync() {
       const state = controller.getState();
@@ -166,29 +114,37 @@ export const htmlRenderer: ListDetailRenderer = {
       // Redraw the detail only when what it shows changes. An edit form is never redrawn while it's
       // open, whatever happens to the items, so nothing typed is lost.
       const item = controller.openItem();
-      const instead = item ? "" : ready ? labels.notFound : message;
+      const missing = !item && ready;
+      const instead = item ? "" : missing ? labels.notFound : message;
       const sameView = !firstSync && state.openId === lastOpenId && state.editing === lastEditing;
       const same = sameView && (state.editing || (item === lastItem && instead === lastInstead));
-      if (open && !same) keepFocus(detailBody, () => renderDetail(item, state.editing, instead), detail);
+      if (open && !same) {
+        keepFocus(
+          view.element,
+          () => view.show(item ? { item, editing: state.editing } : missing ? { missing: true } : { message }),
+          detail,
+        );
+      }
       if (notice.textContent !== (state.notice ?? "")) notice.textContent = state.notice ?? "";
 
       // Into the edit form's first field; back to the Edit button when editing ends.
       if (!firstSync && state.openId === lastOpenId && state.editing !== lastEditing) {
-        const target = state.editing
-          ? detailBody.querySelector<HTMLElement>(".trope-form input, .trope-form textarea, .trope-form select")
-          : detailBody.querySelector<HTMLElement>(".trope-ld__edit");
-        target?.focus();
+        if (state.editing) view.focusFirstField();
+        else view.focusEditButton();
       }
 
-      // Move focus only when someone navigates, not on first paint, a background load, or the app
-      // saying for the first time which item is open.
-      const navigated = !firstSync && state.openId !== lastOpenId && (lastOpenId !== undefined || followed);
-      if (state.openId !== lastOpenId) followed = false;
+      // Move focus when the open item changes, but not when the app first says which one is open: that's
+      // where the page starts. focus() is for the app to ask.
+      const navigated = !firstSync && state.openId !== lastOpenId && lastOpenId !== undefined;
       if (navigated && state.status === "ready") {
-        if (open) detailBody.querySelector<HTMLElement>(".trope-ld__heading")?.focus();
+        if (open) view.focusHeading();
         else if (lastOpenId) {
           rows.querySelector<HTMLElement>(`a[data-id="${CSS.escape(lastOpenId)}"]`)?.focus();
         }
+      }
+      if (focusWanted && root.isConnected && (!open || !waiting)) {
+        focusWanted = false;
+        if (!open || !view.focusHeading()) listView.focus();
       }
       lastOpenId = state.openId;
       lastEditing = state.editing;
@@ -202,10 +158,16 @@ export const htmlRenderer: ListDetailRenderer = {
     sync();
     host.append(root);
 
-    return () => {
-      unmountForm?.();
-      unsubscribe();
-      root.remove();
+    return {
+      focus() {
+        focusWanted = true;
+        sync();
+      },
+      unmount() {
+        view.unmount();
+        unsubscribe();
+        root.remove();
+      },
     };
   },
 };
