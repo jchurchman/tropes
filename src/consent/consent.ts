@@ -20,12 +20,6 @@ export interface Consent {
   categories: Record<string, boolean>;
 }
 
-export interface ConsentStorage {
-  get(): Consent | null;
-  set(consent: Consent): void;
-  clear(): void;
-}
-
 export interface ConsentLabels {
   region: string;
   heading: string;
@@ -52,9 +46,12 @@ export interface ConsentConfig {
   policyHref?: string;
   /** Change this when the categories change, to ask everyone again. Default "1". */
   version?: string;
-  /** Where the choice is kept. Default: localStorage under "tropes-consent". */
-  storage?: ConsentStorage;
-  /** Called with the choice whenever it's made or changed. Load or remove scripts here. */
+  /**
+   * The choice your app has saved: undefined while you're still loading it (nothing is shown), or
+   * null if there isn't one (the banner asks). Change it later with the controller's `choice`.
+   */
+  choice: Consent | null | undefined;
+  /** Called with the choice whenever it's made or changed. Save it, and load or remove scripts here. */
   onChange?: (consent: Consent) => void;
   /**
    * Treat a browser's Global Privacy Control signal (navigator.globalPrivacyControl) as rejecting
@@ -67,46 +64,20 @@ export interface ConsentConfig {
 }
 
 export interface ConsentController {
-  /** The current choice, or null if none has been made (optional cookies are off). */
-  get(): Consent | null;
+  /**
+   * The current choice; see the config's `choice`. Set it when your app's copy arrives or changes,
+   * or to null to ask again. No need to set what onChange just gave you.
+   */
+  choice: Consent | null | undefined;
   /** True if this category may be used now. Required categories always are. */
   has(category: string): boolean;
   /** Open the settings dialog, e.g. from a "Cookie settings" link in your footer. */
   openSettings(): void;
-  /** Forget the choice and show the banner again. */
-  reset(): void;
   destroy(): void;
 }
 
 export function defineConsent(config: ConsentConfig): ConsentConfig {
   return config;
-}
-
-export function localStorageConsent(key = "tropes-consent"): ConsentStorage {
-  return {
-    get() {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? (JSON.parse(raw) as Consent) : null;
-      } catch {
-        return null;
-      }
-    },
-    set(consent) {
-      try {
-        localStorage.setItem(key, JSON.stringify(consent));
-      } catch {
-        // Storage can be full or blocked; the choice still applies for this page.
-      }
-    },
-    clear() {
-      try {
-        localStorage.removeItem(key);
-      } catch {
-        // ignore
-      }
-    },
-  };
 }
 
 function resolveLabels(config: ConsentConfig): ConsentLabels {
@@ -136,28 +107,32 @@ function resolveLabels(config: ConsentConfig): ConsentLabels {
  * accept and reject are equally prominent buttons, the banner sits first in the page (not a
  * modal, never takes focus on load), and after a choice a short confirmation replaces it and
  * takes focus. "Choose" opens a native modal <dialog> with a labelled checkbox per category;
- * required ones are shown as always on. Unstyled except trope-consent* classes.
+ * required ones are shown as always on. Unstyled except trope-consent* classes. Your app keeps the
+ * choice: pass it in as `choice`, and save what `onChange` gives you.
  */
 export function setupConsent(config: ConsentConfig): ConsentController {
   const labels = resolveLabels(config);
   const version = config.version ?? "1";
-  const storage = config.storage ?? localStorageConsent();
   const optional = config.categories.filter((c) => !c.required);
 
-  let current: Consent | null = storage.get();
-  if (current && current.version !== version) current = null;
+  let current: Consent | null | undefined;
+  let asking = false;
 
   const root = el("section", { className: "trope-consent" });
   root.setAttribute("aria-label", labels.region);
   (config.container ?? document.body).prepend(root);
   let dialog: HTMLDialogElement | undefined;
 
-  function record(source: Consent["source"], categories: Record<string, boolean>, announce: boolean) {
+  function consentOf(source: Consent["source"], categories: Record<string, boolean>): Consent {
     for (const c of config.categories) if (c.required) categories[c.id] = true;
-    current = { version, given: new Date().toISOString(), source, categories };
-    storage.set(current);
-    config.onChange?.(current);
-    if (announce) showConfirmation(source);
+    return { version, given: new Date().toISOString(), source, categories };
+  }
+
+  function record(source: Consent["source"], categories: Record<string, boolean>) {
+    const made = consentOf(source, categories);
+    current = made;
+    config.onChange?.(made);
+    showConfirmation(source);
   }
 
   const all = (value: boolean) => Object.fromEntries(optional.map((c) => [c.id, value]));
@@ -167,32 +142,40 @@ export function setupConsent(config: ConsentConfig): ConsentController {
   }
 
   function showBanner() {
-    const heading = el("h2", { className: "trope-consent__heading" }, labels.heading);
+    if (asking) return;
+    asking = true;
+    const hadFocus = root.contains(document.activeElement);
+    const heading = el("h2", { className: "trope-consent__heading", tabIndex: -1 }, labels.heading);
     const accept = el("button", { type: "button", className: "trope-consent__accept" }, labels.accept);
     const reject = el("button", { type: "button", className: "trope-consent__reject" }, labels.reject);
     const choose = el("button", { type: "button", className: "trope-consent__choose" }, labels.choose);
-    accept.addEventListener("click", () => record("accept-all", all(true), true));
-    reject.addEventListener("click", () => record("reject-all", all(false), true));
+    accept.addEventListener("click", () => record("accept-all", all(true)));
+    reject.addEventListener("click", () => record("reject-all", all(false)));
     choose.addEventListener("click", () => openSettings());
     const actions = el("div", { className: "trope-consent__actions" }, accept, reject, choose);
     const link = policyLink();
     if (link) actions.append(link);
     root.replaceChildren(heading, el("p", { className: "trope-consent__message" }, labels.message), actions);
     root.hidden = false;
+    if (hadFocus) heading.focus();
+  }
+
+  function hide() {
+    asking = false;
+    root.hidden = true;
+    root.replaceChildren();
   }
 
   function showConfirmation(source: Consent["source"]) {
+    asking = false;
     const text = source === "accept-all" ? labels.accepted : source === "reject-all" ? labels.rejected : labels.saved;
     const change = el("button", { type: "button", className: "trope-consent__change" }, labels.change);
     change.addEventListener("click", () => openSettings());
     const message = el("p", { className: "trope-consent__confirmation", tabIndex: -1 }, `${text} You can `, change, " at any time.");
     message.setAttribute("role", "status");
-    const hide = el("button", { type: "button", className: "trope-consent__hide" }, labels.hide);
-    hide.addEventListener("click", () => {
-      root.hidden = true;
-      root.replaceChildren();
-    });
-    root.replaceChildren(message, el("div", { className: "trope-consent__actions" }, hide));
+    const hideButton = el("button", { type: "button", className: "trope-consent__hide" }, labels.hide);
+    hideButton.addEventListener("click", hide);
+    root.replaceChildren(message, el("div", { className: "trope-consent__actions" }, hideButton));
     root.hidden = false;
     // Focus the confirmation, so keyboard and screen-reader users hear what happened and
     // don't land on <body> now that the button they pressed is gone.
@@ -238,7 +221,7 @@ export function setupConsent(config: ConsentConfig): ConsentController {
       d.remove();
       if (dialog === d) dialog = undefined;
       if (saved) {
-        record("choose", Object.fromEntries(boxes.filter((b) => !b.disabled).map((b) => [b.name, b.checked])), true);
+        record("choose", Object.fromEntries(boxes.filter((b) => !b.disabled).map((b) => [b.name, b.checked])));
       } else if (opener?.isConnected) {
         opener.focus();
       }
@@ -247,22 +230,37 @@ export function setupConsent(config: ConsentConfig): ConsentController {
     boxes.find((b) => !b.disabled)?.focus();
   }
 
-  const gpc = (config.honorGlobalPrivacyControl ?? true) && (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
-  if (!current && gpc) {
-    record("gpc", all(false), false);
+  let gpcChoice: Consent | undefined;
+  function globalPrivacyControl(): Consent | undefined {
+    const signal = (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+    if (!signal || config.honorGlobalPrivacyControl === false) return undefined;
+    if (!gpcChoice) {
+      const made = (gpcChoice = consentOf("gpc", all(false)));
+      // Reported once, and after setupConsent has returned, so onChange can use the controller.
+      queueMicrotask(() => config.onChange?.(made));
+    }
+    return gpcChoice;
   }
-  if (current) root.hidden = true;
-  else showBanner();
+
+  function setChoice(next: Consent | null | undefined) {
+    if (next && next.version !== version) next = null;
+    current = next === null ? (globalPrivacyControl() ?? null) : next;
+    if (current === null) showBanner();
+    else if (asking) hide();
+  }
+
+  root.hidden = true;
+  setChoice(config.choice);
 
   return {
-    get: () => current,
+    get choice() {
+      return current;
+    },
+    set choice(next) {
+      setChoice(next);
+    },
     has: (id) => config.categories.some((c) => c.id === id && c.required) || current?.categories[id] === true,
     openSettings,
-    reset() {
-      storage.clear();
-      current = null;
-      showBanner();
-    },
     destroy() {
       dialog?.remove();
       root.remove();

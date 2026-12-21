@@ -10,8 +10,8 @@ follows the GOV.UK Design System's cookie banner.
 marketing, embeds.
 **Skip it** if you only set essential cookies; then you don't need to ask.
 
-tropes doesn't load or block scripts for you: `onChange` and `has()` tell you what's allowed, and
-you load your analytics accordingly. This isn't legal advice; check what your jurisdiction needs.
+tropes doesn't store the choice, or load or block scripts. Your app saves what `onChange` gives it,
+passes it back as `choice` on the next visit, and loads its analytics accordingly. This isn't legal advice; check what your jurisdiction needs.
 
 ## Quick start
 
@@ -24,7 +24,9 @@ const consent = setupConsent({
     { id: "essential", label: "Essential", description: "Keep you signed in and remember this choice.", required: true },
     { id: "analytics", label: "Analytics", description: "Count visits anonymously so we know what's useful." },
   ],
+  choice: savedChoice, // null if there isn't one yet
   onChange: (choice) => {
+    saveChoice(choice);
     if (choice.categories.analytics) loadAnalytics();
   },
 });
@@ -38,6 +40,22 @@ document.querySelector("#cookie-settings").addEventListener("click", (e) => {
 });
 ```
 
+Where you save it is up to you: a cookie, your API, or wherever the rest of your settings live. If it
+takes a moment to load, start with `choice: undefined` and set it when it arrives:
+
+```ts
+consent.choice = await api.getConsent(); // a choice, or null
+```
+
+| `choice` | Banner |
+|---|---|
+| `undefined` | Hidden: you're still loading it. Optional categories are off. |
+| `null` | Shown: there's no choice yet. |
+| a choice | Hidden, unless its `version` isn't the current one. |
+
+Set it to `null` later to ask again. There's no need to set what `onChange` just gave you. If a choice
+is never saved, the banner is back on the next visit, with everything optional off.
+
 ## Options
 
 | Option | |
@@ -45,13 +63,13 @@ document.querySelector("#cookie-settings").addEventListener("click", (e) => {
 | `categories` | `{ id, label, description, required? }[]`. `required` ones are always on and shown as such. |
 | `policyHref` | Your cookie policy, linked from the banner and the dialog. |
 | `version` | Change it when your categories change, to ask everyone again. Default `"1"`. |
-| `storage` | `{ get, set, clear }` for where the choice lives. Default: `localStorage` under `"tropes-consent"` (`localStorageConsent(key)` to change the key). |
-| `onChange` | Called with the choice whenever it's made or changed. |
+| `choice` | The choice you saved, `null` or `undefined`, as above. Required. |
+| `onChange` | Called with the choice whenever it's made or changed. Save it here. |
 | `honorGlobalPrivacyControl` | Treat `navigator.globalPrivacyControl` as rejecting every optional category, with no banner. Default `true`. |
 | `container` | Where the banner goes (inserted first). Default `document.body`. |
 | `labels` | Every piece of text: heading, message, buttons, confirmation, dialog. |
 
-`setupConsent` returns `{ get, has, openSettings, reset, destroy }`. A choice is
+`setupConsent` returns `{ choice, has, openSettings, destroy }`. A choice is
 `{ version, given, source, categories }`, where `source` is `"accept-all"`, `"reject-all"`,
 `"choose"` or `"gpc"`.
 
@@ -66,8 +84,8 @@ document.querySelector("#cookie-settings").addEventListener("click", (e) => {
   the choice; Cancel or Escape changes nothing.
 - **Later visits:** no banner. Offer `openSettings()` from a "Cookie settings" link so people can
   change their mind.
-- **Global Privacy Control:** if the browser sends it and there's no choice yet, every optional
-  category is recorded as rejected and the banner isn't shown.
+- **Global Privacy Control:** if the browser sends it and `choice` is `null`, every optional
+  category is rejected, `onChange` is told once, and the banner isn't shown.
 
 ## Accessibility
 
