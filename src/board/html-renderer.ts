@@ -1,4 +1,4 @@
-import { el } from "../shared/dom";
+import { el, hiddenText } from "../shared/dom";
 import { renderValue } from "../shared/render-value";
 import type { BoardController } from "./core";
 
@@ -8,12 +8,6 @@ export interface BoardRenderer {
 
 const visuallyHidden =
   "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
-
-function hidden(text: string): HTMLElement {
-  const span = el("span", {}, text);
-  span.style.cssText = visuallyHidden;
-  return span;
-}
 
 let count = 0;
 
@@ -156,7 +150,7 @@ export const htmlRenderer: BoardRenderer = {
       if (index > 1) actions.push({ label: labels.moveTop, run: () => move(cardId, column, 0) });
       if (index < total - 2) actions.push({ label: labels.moveBottom, run: () => move(cardId, column, total - 1) });
 
-      const button = el("button", { type: "button", className: "trope-board__move" }, labels.move, hidden(` ${title}`));
+      const button = el("button", { type: "button", className: "trope-board__move" }, labels.move, hiddenText(` ${title}`));
       const menu = menuButton(`${id}-menu-${cardId}`, button, actions);
       card.append(el("div", { className: "trope-board__card-actions" }, button, menu));
 

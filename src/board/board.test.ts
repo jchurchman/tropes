@@ -190,6 +190,17 @@ describe("<trope-board>", () => {
     expect(document.activeElement).toBe(moveButton(el, "a"));
   });
 
+  it("keeps hidden text inside the columns, so it can't widen the page past their scroll container", async () => {
+    const el = await mount();
+    const columns = el.querySelector(".trope-board__columns")!;
+    const absolute = [...columns.querySelectorAll<HTMLElement>("*")].filter((n) => n.style.position === "absolute");
+    expect(absolute).toHaveLength(4); // one per Move button
+    for (const node of absolute) {
+      const positioned = node.parentElement!.closest<HTMLElement>('[style*="position"]');
+      expect(positioned && columns.contains(positioned)).toBe(true);
+    }
+  });
+
   it("marks a column over its limit", async () => {
     const el = await mount();
     await el.controller!.move("a", "doing", 0);
