@@ -1,19 +1,10 @@
 import { createFormController, type FormController } from "../form/core";
 import { htmlRenderer as formRenderer } from "../form/html-renderer";
-import { el } from "../shared/dom";
+import { el, hiddenText } from "../shared/dom";
 import type { WizardController, WizardState } from "./core";
 
 export interface WizardRenderer {
   mount(host: HTMLElement, wizard: WizardController): () => void;
-}
-
-const visuallyHidden =
-  "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
-
-function hidden(text: string): HTMLElement {
-  const span = el("span", {}, text);
-  span.style.cssText = visuallyHidden;
-  return span;
 }
 
 /**
@@ -44,7 +35,7 @@ export const htmlRenderer: WizardRenderer = {
           if (step.id === state.at) li.setAttribute("aria-current", "step");
           if (state.completed.includes(step.id) && step.id !== state.at) {
             li.dataset.done = "";
-            li.append(" ", hidden(labels.done));
+            li.append(" ", hiddenText(labels.done));
           }
           return li;
         }),
@@ -92,7 +83,7 @@ export const htmlRenderer: WizardRenderer = {
       for (const step of wizard.steps()) {
         const dl = el("dl", { className: "trope-wizard__answers" });
         for (const answer of wizard.answers(step)) {
-          const change = el("button", { type: "button", className: "trope-wizard__change" }, labels.change, hidden(` ${answer.label}`));
+          const change = el("button", { type: "button", className: "trope-wizard__change" }, labels.change, hiddenText(` ${answer.label}`));
           change.addEventListener("click", () => wizard.change(answer.name));
           dl.append(
             el(

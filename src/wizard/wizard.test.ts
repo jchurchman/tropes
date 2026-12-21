@@ -65,6 +65,17 @@ describe("<trope-wizard>", () => {
     expect(el.querySelector(".trope-wizard__step[data-done]")?.textContent).toBe("About you (done)");
   });
 
+  it("keeps the hidden (done) text inside the step list, so a scrolling list can't widen the page", async () => {
+    const el = mount();
+    type(el, "name", "Wedge");
+    press(el, ".trope-form__submit");
+    await vi.waitFor(() => expect(el.querySelector(".trope-wizard__step[data-done]")).not.toBeNull());
+    const done = el.querySelector(".trope-wizard__step[data-done]")!;
+    const text = [...done.querySelectorAll<HTMLElement>("*")].find((n) => n.style.position === "absolute")!;
+    const positioned = text.parentElement!.closest<HTMLElement>('[style*="position"]');
+    expect(positioned && done.contains(positioned)).toBe(true);
+  });
+
   it("reveals a conditional step, and Back keeps what was typed without checking it", async () => {
     const el = mount();
     type(el, "name", "Wedge");
