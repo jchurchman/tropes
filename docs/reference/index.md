@@ -10,6 +10,7 @@
 - [board](board.md)
 - [command](command.md)
 - [consent](consent.md)
+- [detail](detail.md)
 - [dialog](dialog.md)
 - [form](form.md)
 - [list-detail](list-detail.md)

@@ -1,6 +1,6 @@
 import type { FieldSpec, FormConfig, Values } from "../form/config";
 import type { ResolvedField } from "../shared/collection";
-import type { ResolvedConfig } from "./config";
+import type { ResolvedDetail } from "./config";
 
 function specFor<Item>(field: ResolvedField<Item>): FieldSpec {
   const base = { name: field.key, label: field.label, description: field.description };
@@ -44,34 +44,30 @@ function toInput(spec: FieldSpec, value: unknown): unknown {
  * before `submit` sees them.
  */
 export function editForm<Item>(
-  resolved: ResolvedConfig<Item>,
+  detail: ResolvedDetail<Item>,
   item: Item,
   submit: (values: Values) => ReturnType<FormConfig["onSubmit"]>,
   cancel: () => void,
 ): FormConfig {
-  const { config, labels } = resolved;
-  const derived = [
-    resolved.field(config.list.title),
-    ...(config.detail?.body ? [resolved.field(config.detail.body)] : []),
-    ...resolved.detailFields,
-  ]
-    .filter((field, i, all) => field.key !== config.id && all.indexOf(field) === i)
+  const { labels, edit } = detail;
+  const derived = [detail.title, ...(detail.body ? [detail.body] : []), ...detail.detailFields]
+    .filter((field, i, all) => field.key !== detail.id && all.indexOf(field) === i)
     .map(specFor);
-  const fields = config.edit?.fields ?? derived;
+  const fields = edit?.fields ?? derived;
 
   const specs = fields.flatMap((f) => ("group" in f ? f.fields : [f]));
-  const known = (name: string) => resolved.fields.get(name);
+  const known = (name: string) => detail.fields.get(name);
   const initialValues = Object.fromEntries(
     specs.map((spec) => [spec.name, toInput(spec, known(spec.name)?.read(item) ?? (item as Values)[spec.name])]),
   );
-  const tagFields = specs.map((s) => s.name).filter((name) => known(name)?.type === "tags" && !config.edit?.fields);
+  const tagFields = specs.map((s) => s.name).filter((name) => known(name)?.type === "tags" && !edit?.fields);
 
   return {
-    name: `edit_${resolved.singular}`,
+    name: `edit_${detail.singular}`,
     title: labels.edit,
     fields,
     initialValues,
-    schema: config.edit?.schema,
+    schema: edit?.schema,
     labels: { submit: labels.save },
     onSubmit: (values) => {
       const out = { ...values };

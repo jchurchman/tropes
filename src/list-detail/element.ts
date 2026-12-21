@@ -1,6 +1,7 @@
 import type { ListDetailConfig } from "./config";
 import { createListDetailController, type ListDetailController } from "./core";
 import { htmlRenderer } from "./html-renderer";
+import type { MountedDetail } from "../detail/renderer";
 import type { ListDetailRenderer } from "./renderer";
 
 /**
@@ -15,7 +16,8 @@ export class TropeListDetailElement extends HTMLElement {
   #items?: readonly any[];
   #error?: string;
   #openId?: string | null;
-  #unmount?: () => void;
+  #mounted?: MountedDetail;
+  #focusWanted = false;
 
   get config(): ListDetailConfig<any> | undefined {
     return this.#config;
@@ -73,6 +75,16 @@ export class TropeListDetailElement extends HTMLElement {
     return this.#controller;
   }
 
+  /**
+   * Move focus to the open item's heading (once it has loaded), or to the list. Call it when your
+   * router mounts the element during in-app navigation; changes to `openId` after the first move
+   * focus by themselves.
+   */
+  override focus(): void {
+    if (this.#mounted) this.#mounted.focus();
+    else this.#focusWanted = true;
+  }
+
   connectedCallback() {
     this.#remount();
   }
@@ -82,8 +94,8 @@ export class TropeListDetailElement extends HTMLElement {
   }
 
   #teardown() {
-    this.#unmount?.();
-    this.#unmount = undefined;
+    this.#mounted?.unmount();
+    this.#mounted = undefined;
     this.#controller = undefined;
   }
 
@@ -96,7 +108,11 @@ export class TropeListDetailElement extends HTMLElement {
     if (this.#items) controller.setItems(this.#items);
     else void controller.load();
     controller.setOpenId(this.#openId);
-    this.#unmount = this.#renderer.mount(this, controller);
+    this.#mounted = this.#renderer.mount(this, controller);
+    if (this.#focusWanted) {
+      this.#focusWanted = false;
+      this.#mounted.focus();
+    }
     this.#controller = controller;
   }
 }

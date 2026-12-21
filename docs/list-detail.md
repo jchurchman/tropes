@@ -9,6 +9,7 @@ which item is open, usually from the URL. The same config also produces tools an
 products, ships.
 **Use [table](table.md) instead** when people compare items across columns rather than
 reading them one at a time. Both take the same [collection](#the-collection) config.
+**Use [detail](detail.md)** for an item's own page, opened from a table or a board.
 
 ## Quick start
 
@@ -110,6 +111,7 @@ defineListDetail({
 | `list.sort` | `{ key, direction? }`, fixed order of the list. |
 | `detail.body` | A field shown as the detail's main content, right under the heading with no label (an article's text). |
 | `detail.fields` | Fields in the detail view, in order. Default: all except the title, id and body. |
+| `heading` | The detail heading's level, 1 to 6. Default 2. |
 | `itemHref` | `(id) => url`, with `null` for the list (required). |
 | `onNavigate` | `(href) => void`. Called on a plain click on a row or the back link; pass it to your router. Without it the browser follows the link. |
 | `edit` | Adds editing to the detail view. See [Editing](#editing). |
@@ -175,8 +177,8 @@ The detail replaces the list. For a side-by-side layout, keep both visible with 
 - The count is a `role="status"` region, so narrowing the list is announced.
 - Opening an item moves focus to its heading; going back returns focus to that row.
 - The page you land on doesn't take focus; moving between items afterwards does, including with
-  Back and Forward.
-- An unknown id shows a "doesn't exist" message.
+  Back and Forward. Call `focus()` when your router mounts the element during in-app navigation.
+- An unknown id shows a "doesn't exist" heading.
 
 ## Agent surface
 

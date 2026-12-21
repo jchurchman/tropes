@@ -2,6 +2,7 @@ export {
   defineListDetail,
   resolveConfig,
   type EditConfig,
+  type HeadingLevel,
   type FieldDef,
   type FieldType,
   type ListDetailConfig,
@@ -18,6 +19,7 @@ export {
 export { distinctValues, queryItems, type Query, type Sort } from "../shared/query";
 export type { CollectionConfig, ResolvedCollection } from "../shared/collection";
 export type { ListDetailRenderer } from "./renderer";
+export type { MountedDetail } from "../detail/renderer";
 export { htmlRenderer } from "./html-renderer";
 export { renderValue } from "../shared/render-value";
 export { TropeListDetailElement, defineListDetailElement } from "./element";

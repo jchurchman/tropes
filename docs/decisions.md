@@ -375,3 +375,18 @@ fails safely: the banner returns and optional cookies stay off. A Global Privacy
 reported once, so an app that clears the choice when saving fails doesn't loop.
 
 Search, filters, sort, page and edit mode stay inside the elements until an app needs them outside.
+
+## 34. One item on its own: `<trope-detail>`
+
+Table and board rows needed a shared page for one item; the stress test mounted a list-detail and hid
+its list. `<trope-detail>` takes the same collection config plus a `title`, and one `item` property
+(`undefined` loading, `null` missing) rather than `items` and an id, since a detail page usually
+fetches one record. list-detail's detail view is now the same code (`detailView`), so they can't
+drift.
+
+Focus is the app's call: drawing never moves it, because the element can't tell a fresh page load from
+a router mounting it, and `focus()` (the element's own method) moves it to the heading, now or once the
+item arrives. list-detail has it too, which replaced the rule that a link followed before the first
+`openId` moved focus. The heading level is configurable (`heading`), "doesn't exist" is a heading, and
+the heading uses the title field's `render`.
+
