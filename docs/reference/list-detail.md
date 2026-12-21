@@ -159,6 +159,7 @@ the agent tools read.
 
 - [`ListDetailConfig`](#listdetailconfig)
 - [`TableConfig`](table.md#tableconfig)
+- [`BoardConfig`](board.md#boardconfig)
 
 #### Type Parameters
 
@@ -909,6 +910,7 @@ field key → required value. Empty strings are ignored.
 
 - [`ResolvedConfig`](#resolvedconfig)
 - [`ResolvedTable`](table.md#resolvedtable)
+- [`ResolvedBoard`](board.md#resolvedboard)
 
 #### Type Parameters
 

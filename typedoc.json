@@ -5,6 +5,7 @@
     "src/list-detail/index.ts",
     "src/table/index.ts",
     "src/shell/index.ts",
+    "src/board/index.ts",
     "src/command/index.ts",
     "src/consent/index.ts",
     "src/dialog/index.ts",
