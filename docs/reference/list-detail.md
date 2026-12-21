@@ -10,9 +10,9 @@
 
 ### TropeListDetailElement
 
-<trope-list-detail>: give it a config (and optionally a renderer) as properties.
-Renders into light DOM, keeps the open item in the URL (see config.routing), and fires
-"trope-list-detail:select" (bubbling, composed) whenever the open item changes.
+<trope-list-detail>: give it a config (and optionally a renderer) as properties, and set `items`
+and `openId` from your app. Renders into light DOM. It never reads or changes the URL: clicks go
+to the config's `onNavigate`.
 
 #### Extends
 
@@ -117,6 +117,33 @@ readonly `any`[] \| `undefined`
 ###### items
 
 readonly `any`[] \| `undefined`
+
+###### Returns
+
+`void`
+
+##### openId
+
+###### Get Signature
+
+> **get** **openId**(): `string` \| `null` \| `undefined`
+
+The open item's id, or null for the list. Set it from your URL, on load and whenever it changes.
+An id that isn't in `items` shows "doesn't exist" once they've loaded.
+
+###### Returns
+
+`string` \| `null` \| `undefined`
+
+###### Set Signature
+
+> **set** **openId**(`id`): `void`
+
+###### Parameters
+
+###### id
+
+`string` \| `null` \| `undefined`
 
 ###### Returns
 
@@ -492,6 +519,22 @@ Key of the field holding each item's unique, URL-safe id.
 
 [`CollectionConfig`](#collectionconfig).[`id`](#id)
 
+##### itemHref
+
+> **itemHref**: (`id`) => `string`
+
+The URL that shows an item, or the list for null. Your app decides what its URLs look like.
+
+###### Parameters
+
+###### id
+
+`string` \| `null`
+
+###### Returns
+
+`string`
+
 ##### items?
 
 > `optional` **items?**: readonly `Item`[] \| ((`query`) => readonly `Item`[] \| `Promise`\<readonly `Item`[]\>)
@@ -554,18 +597,23 @@ What the items are called, e.g. { singular: "project" }. Plural defaults to sing
 
 [`CollectionConfig`](#collectionconfig).[`name`](#name)
 
-##### param?
+##### onNavigate?
 
-> `optional` **param?**: `string`
+> `optional` **onNavigate?**: (`href`) => `void`
 
-URL parameter name. Default: the singular name.
+Called with the href when someone opens an item or goes back to the list; pass it to your router,
+then set the element's `openId`. Without it the browser follows the link. New-tab clicks are
+always the browser's.
 
-##### routing?
+###### Parameters
 
-> `optional` **routing?**: `"none"` \| `"hash"` \| `"query"`
+###### href
 
-Keep the open item in the URL so it can be linked, bookmarked and fetched by agents.
-"query" (default) uses ?<param>=<id>, "hash" uses #<param>=<id>, "none" keeps it in memory.
+`string`
+
+###### Returns
+
+`void`
 
 ##### search?
 
@@ -637,6 +685,16 @@ Ask the config's `items`. The element does this when the app hasn't set its `ite
 
 `Promise`\<`void`\>
 
+##### openItem()
+
+> **openItem**(): `Item` \| `undefined`
+
+The open item, or undefined if none is open or the id matches nothing.
+
+###### Returns
+
+`Item` \| `undefined`
+
 ##### options()
 
 > **options**(`key`): `string`[]
@@ -669,30 +727,6 @@ the form to show; otherwise editing ends and the list updates.
 ###### Returns
 
 `Promise`\<`void` \| [`SubmitResult`](form.md#submitresult)\>
-
-##### select()
-
-> **select**(`id`): `void`
-
-###### Parameters
-
-###### id
-
-`string` \| `null`
-
-###### Returns
-
-`void`
-
-##### selected()
-
-> **selected**(): `Item` \| `undefined`
-
-The open item, or undefined if none is open or the id matches nothing.
-
-###### Returns
-
-`Item` \| `undefined`
 
 ##### setError()
 
@@ -737,6 +771,22 @@ Show the app's items, keeping search, filters, the open item and an edit form. U
 ###### items
 
 readonly `Item`[] \| `undefined`
+
+###### Returns
+
+`void`
+
+##### setOpenId()
+
+> **setOpenId**(`id`): `void`
+
+Show an item, or the list for null. The app calls this (through `openId`) when its URL changes.
+
+###### Parameters
+
+###### id
+
+`string` \| `null` \| `undefined`
 
 ###### Returns
 
@@ -868,7 +918,7 @@ same shape.
 
 ##### mount()
 
-> **mount**\<`Item`\>(`host`, `controller`, `nav`): () => `void`
+> **mount**\<`Item`\>(`host`, `controller`): () => `void`
 
 ###### Type Parameters
 
@@ -885,10 +935,6 @@ same shape.
 ###### controller
 
 [`ListDetailController`](#listdetailcontroller)\<`Item`\>
-
-###### nav
-
-[`Navigation`](#navigation)
 
 ###### Returns
 
@@ -930,6 +976,12 @@ The app's items, or what the config's `items` last returned.
 
 A short message about the last action, e.g. "Saved.", for a status region.
 
+##### openId
+
+> **openId**: `string` \| `null` \| `undefined`
+
+The open item, or null for the list. Undefined until the app says; the list shows meanwhile.
+
 ##### query
 
 > **query**: `object`
@@ -942,39 +994,9 @@ A short message about the last action, e.g. "Saved.", for a status region.
 
 > **text**: `string`
 
-##### selectedId
-
-> **selectedId**: `string` \| `null`
-
 ##### status
 
 > **status**: [`LoadStatus`](#loadstatus)
-
-***
-
-### Navigation
-
-#### Extended by
-
-- [`Router`](#router)
-
-#### Methods
-
-##### hrefFor()
-
-> **hrefFor**(`id`): `string`
-
-The URL that opens an item (or the list, for null). Lets renderers emit real links.
-
-###### Parameters
-
-###### id
-
-`string` \| `null`
-
-###### Returns
-
-`string`
 
 ***
 
@@ -1180,88 +1202,6 @@ Look up a field by key; throws a clear error for unknown keys.
 
 ***
 
-### Router
-
-#### Extends
-
-- [`Navigation`](#navigation)
-
-#### Methods
-
-##### hrefFor()
-
-> **hrefFor**(`id`): `string`
-
-The URL that opens an item (or the list, for null). Lets renderers emit real links.
-
-###### Parameters
-
-###### id
-
-`string` \| `null`
-
-###### Returns
-
-`string`
-
-###### Inherited from
-
-[`Navigation`](#navigation).[`hrefFor`](#hreffor)
-
-##### listen()
-
-> **listen**(`onChange`): () => `void`
-
-Call back when the user goes back/forward. Returns a function that stops listening.
-
-###### Parameters
-
-###### onChange
-
-(`id`) => `void`
-
-###### Returns
-
-() => `void`
-
-##### read()
-
-> **read**(): `string` \| `null`
-
-The id in the current URL, or null.
-
-###### Returns
-
-`string` \| `null`
-
-##### write()
-
-> **write**(`id`): `void`
-
-Put an id in the URL, adding a history entry.
-
-###### Parameters
-
-###### id
-
-`string` \| `null`
-
-###### Returns
-
-`void`
-
-***
-
-### SelectEventDetail
-
-#### Properties
-
-##### id
-
-> **id**: `string` \| `null`
-
-***
-
 ### Sort
 
 #### Properties
@@ -1371,22 +1311,6 @@ Agent tools for a list-detail config; list results carry the fields its rows sho
 #### Returns
 
 [`ListDetailController`](#listdetailcontroller)\<`Item`\>
-
-***
-
-### createRouter()
-
-> **createRouter**(`config`): [`Router`](#router)
-
-#### Parameters
-
-##### config
-
-[`ListDetailConfig`](#listdetailconfig)\<`unknown`\>
-
-#### Returns
-
-[`Router`](#router)
 
 ***
 

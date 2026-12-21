@@ -31,6 +31,7 @@ const config = defineListDetail<Ship>({
   search: ["name"],
   filters: ["size", "tags"],
   list: { title: "name", sort: { key: "points" } },
+  itemHref: (id) => (id ? `/ships/${id}` : "/ships"),
 });
 
 const ids = (items: Ship[]) => items.map((s) => s.id);
@@ -68,7 +69,7 @@ describe("queryItems", () => {
 });
 
 describe("controller", () => {
-  it("loads, narrows, selects and reports filter options", async () => {
+  it("loads, narrows, opens and reports filter options", async () => {
     const c = createListDetailController(config);
     expect(c.getState().status).toBe("idle");
     await c.load();
@@ -76,10 +77,10 @@ describe("controller", () => {
     expect(c.options("tags")).toEqual(["Bomber", "Fighter", "Freighter", "Rebel", "Scum"]);
     c.setFilter("size", "Small");
     expect(ids(c.visible())).toEqual(["ywing", "xwing"]);
-    c.select("falcon");
-    expect(c.selected()?.name).toBe("Millennium Falcon");
-    c.select("nope");
-    expect(c.selected()).toBeUndefined();
+    c.setOpenId("falcon");
+    expect(c.openItem()?.name).toBe("Millennium Falcon");
+    c.setOpenId("nope");
+    expect(c.openItem()).toBeUndefined();
   });
 
   it("reports load failures", async () => {

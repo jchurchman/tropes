@@ -53,6 +53,60 @@ describe("<trope-shell>", () => {
     expect(current).toEqual(["Main", "Footer"]);
   });
 
+  const marked = (el: HTMLElement) =>
+    [...el.querySelectorAll(".trope-shell__nav-list a, .trope-shell__sections a")]
+      .filter((a) => a.hasAttribute("aria-current"))
+      .map((a) => `${a.textContent}=${a.getAttribute("aria-current")}`);
+
+  it("marks the page the app says is current, and follows it without a refresh", () => {
+    const el = mount("/about");
+    el.current = "/projects";
+    expect(marked(el)).toEqual(["Projects=page"]);
+    el.current = "/guides/setup";
+    expect(marked(el)).toEqual(["Setup=page"]);
+    expect("refresh" in el).toBe(false);
+  });
+
+  it("reads the address only until the app sets current, and never listens to it", () => {
+    const el = mount("/about");
+    expect(marked(el)).toEqual(["About=page"]);
+    el.current = "/projects";
+    history.pushState(null, "", "/about");
+    dispatchEvent(new PopStateEvent("popstate"));
+    expect(marked(el)).toEqual(["Projects=page"]);
+  });
+
+  it("keeps current when the config is set again", () => {
+    const el = mount("/about");
+    el.current = "/projects";
+    el.config = { ...config };
+    expect(marked(el)).toEqual(["Projects=page"]);
+  });
+
+  it("marks a link's section with aria-current=true through its own `active`", () => {
+    const el = mount();
+    el.config = {
+      ...config,
+      nav: [
+        { label: "Projects", href: "/projects", active: (current) => new URL(current, location.href).pathname.startsWith("/projects/") },
+        { label: "About", href: "/about" },
+      ],
+    };
+    el.current = "/projects/tropes";
+    expect(marked(el)).toEqual(["Projects=true"]);
+    el.current = "/projects";
+    expect(marked(el)).toEqual(["Projects=page"]); // the exact page wins
+    el.current = "/about";
+    expect(marked(el)).toEqual(["About=page"]);
+  });
+
+  it("gives isCurrent the current page", () => {
+    const el = mount();
+    el.config = { ...config, isCurrent: (href, current) => href === "/about" && current === "x" };
+    el.current = "x";
+    expect(marked(el)).toEqual(["About=page"]);
+  });
+
   it("toggles the menu and closes it on Escape, returning focus", () => {
     const el = mount();
     const menu = el.querySelector<HTMLButtonElement>(".trope-shell__menu")!;

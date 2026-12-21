@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createAgentTools, createListDetailController, defineListDetail, defineListDetailElement, type TropeListDetailElement } from ".";
+import { createAgentTools, createListDetailController, defineListDetail, defineListDetailElement, type ListDetailConfig, type TropeListDetailElement } from ".";
 import { filterValues, searchItems } from "../query";
 
 interface Project {
@@ -24,6 +24,7 @@ const base = (items: Project[] | ((q: any) => Project[]) = seed()) =>
     search: ["name"],
     filters: ["status"],
     list: { title: "name" },
+    itemHref: (id) => (id ? `/projects/${id}` : "/projects"),
   });
 
 describe("filtering: source", () => {
@@ -80,13 +81,12 @@ describe("edit mode", () => {
   beforeAll(() => defineListDetailElement());
   afterEach(() => {
     document.body.replaceChildren();
-    history.replaceState(null, "", "/");
   });
 
-  async function mount(onSave: (item: Project, values: Record<string, unknown>) => unknown, items = seed()) {
-    history.replaceState(null, "", "/?project=tropes");
+  async function mount(onSave: (item: Project, values: Record<string, unknown>) => unknown, items = seed(), extra: Partial<ListDetailConfig<Project>> = {}) {
     const el = document.createElement("trope-list-detail") as TropeListDetailElement;
-    el.config = { ...base(items), edit: { onSave: onSave as never } };
+    el.config = { ...base(items), edit: { onSave: onSave as never }, ...extra };
+    el.openId = "tropes";
     document.body.append(el);
     await vi.waitFor(() => expect(el.querySelector(".trope-ld__edit")).not.toBeNull());
     return el;
@@ -126,6 +126,19 @@ describe("edit mode", () => {
     expect(document.activeElement).toBe(el.querySelector(".trope-ld__edit"));
   });
 
+  it("asks the app to navigate when saving changes the id, and shows the saved item meanwhile", async () => {
+    const onNavigate = vi.fn();
+    const el = await mount((item) => ({ item: { ...item, slug: "tropes-2", name: "Renamed" } }), seed(), { onNavigate });
+    const heading = () => el.querySelector(".trope-ld__heading")?.textContent;
+    el.querySelector<HTMLButtonElement>(".trope-ld__edit")!.click();
+    el.querySelector<HTMLButtonElement>(".trope-form__submit")!.click();
+    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledExactlyOnceWith("/projects/tropes-2"));
+    expect(heading()).toBe("Renamed");
+    el.openId = "tropes-2";
+    expect(heading()).toBe("Renamed");
+    expect(el.querySelector(".trope-ld__notice")?.textContent).toBe("Saved.");
+  });
+
   it("keeps the form open and shows errors onSave returns, even for fields the form lacks", async () => {
     const el = await mount(() => ({ fieldErrors: { name: "That name is taken.", owner: "You can't edit this one." } }));
     el.querySelector<HTMLButtonElement>(".trope-ld__edit")!.click();
@@ -152,7 +165,6 @@ describe("edit mode with configured fields", () => {
   beforeAll(() => defineListDetailElement());
   afterEach(() => {
     document.body.replaceChildren();
-    history.replaceState(null, "", "/");
   });
 
   interface Batch {
@@ -163,7 +175,6 @@ describe("edit mode with configured fields", () => {
   }
 
   async function edit(batch: Batch) {
-    history.replaceState(null, "", `/?batch=${batch.id}`);
     const onSave = vi.fn((_item: Batch, _values: Record<string, unknown>) => {});
     const el = document.createElement("trope-list-detail") as TropeListDetailElement;
     el.config = defineListDetail<Batch>({
@@ -173,6 +184,7 @@ describe("edit mode with configured fields", () => {
       // `kegged` has no type on purpose: the form field's kind has to be enough.
       fields: [{ key: "id" }, { key: "name" }, { key: "hops", type: "tags" }, { key: "kegged" }],
       list: { title: "name" },
+      itemHref: (id) => (id ? `/batches/${id}` : "/batches"),
       edit: {
         fields: [
           { kind: "checkboxes", name: "hops", label: "Hops", options: ["Citra", "Mosaic", "Saaz"] },
@@ -181,6 +193,7 @@ describe("edit mode with configured fields", () => {
         onSave,
       },
     });
+    el.openId = batch.id;
     document.body.append(el);
     await vi.waitFor(() => expect(el.querySelector(".trope-ld__edit")).not.toBeNull());
     el.querySelector<HTMLButtonElement>(".trope-ld__edit")!.click();

@@ -1,4 +1,5 @@
 import { el, errorLine, setMessage } from "../shared/dom";
+import { routedLink } from "../shared/link";
 import { keepFocus } from "../shared/keep-focus";
 import { renderControls } from "../shared/controls";
 import { createFormController } from "../form/core";
@@ -6,7 +7,7 @@ import { htmlRenderer as formRenderer } from "../form/html-renderer";
 import { renderValue } from "../shared/render-value";
 import { editForm } from "./edit";
 import type { ListDetailController } from "./core";
-import type { ListDetailRenderer, Navigation } from "./renderer";
+import type { ListDetailRenderer } from "./renderer";
 
 let instanceCount = 0;
 
@@ -17,11 +18,18 @@ let instanceCount = 0;
  * trope-ld* class names the host page can target.
  */
 export const htmlRenderer: ListDetailRenderer = {
-  mount<Item>(host: HTMLElement, controller: ListDetailController<Item>, nav: Navigation) {
+  mount<Item>(host: HTMLElement, controller: ListDetailController<Item>) {
     const id = `trope-ld-${++instanceCount}`;
     const { resolved } = controller;
     const { config, labels, singular, plural } = resolved;
     const { list } = config;
+
+    // Someone followed one of our links, so the next change of openId is their doing.
+    let followed = false;
+    const onNavigate = config.onNavigate && ((href: string) => {
+      followed = true;
+      config.onNavigate!(href);
+    });
 
     const root = el("div", { className: "trope-ld" });
     root.dataset.collection = plural;
@@ -50,13 +58,7 @@ export const htmlRenderer: ListDetailRenderer = {
 
     // --- detail view ---
     const detail = el("article", { className: "trope-ld__detail", hidden: true });
-    const back = el("a", { className: "trope-ld__back", href: nav.hrefFor(null) }, labels.back);
-    back.addEventListener("click", (event) => {
-      if (isPlainClick(event)) {
-        event.preventDefault();
-        controller.select(null);
-      }
-    });
+    const back = routedLink({ className: "trope-ld__back", href: config.itemHref(null) }, onNavigate, labels.back);
     const detailBody = el("div", { className: "trope-ld__detail-body" });
     const notice = el("p", { className: "trope-ld__notice" });
     notice.setAttribute("role", "status");
@@ -70,14 +72,8 @@ export const htmlRenderer: ListDetailRenderer = {
     function renderRow(item: Item): HTMLElement {
       const itemId = controller.idOf(item);
       const title = String(resolved.field(list.title).read(item) ?? itemId);
-      const link = el("a", { className: "trope-ld__row", href: nav.hrefFor(itemId) });
+      const link = routedLink({ className: "trope-ld__row", href: config.itemHref(itemId) }, onNavigate);
       link.dataset.id = itemId;
-      link.addEventListener("click", (event) => {
-        if (isPlainClick(event)) {
-          event.preventDefault();
-          controller.select(itemId);
-        }
-      });
       if (list.image) {
         const image = renderValue(resolved.field(list.image), item, "");
         if (image) link.append(image); // decorative here: the title is right next to it
@@ -139,7 +135,7 @@ export const htmlRenderer: ListDetailRenderer = {
       detailBody.replaceChildren(...parts);
     }
 
-    let lastSelected = controller.getState().selectedId;
+    let lastOpenId = controller.getState().openId;
     let lastEditing = false;
     let lastItems: readonly Item[] | undefined;
     let lastItem: Item | undefined;
@@ -151,9 +147,10 @@ export const htmlRenderer: ListDetailRenderer = {
       if (state.status === "ready" && state.items !== lastItems) controls.syncOptions();
       setMessage(error, state.error);
 
-      const open = state.selectedId !== null;
+      const open = state.openId != null;
       listView.hidden = open;
       detail.hidden = !open;
+      back.href = config.itemHref(null); // it may carry the app's own state, as the rows' links may
 
       const waiting = state.status === "idle" || state.status === "loading";
       root.setAttribute("aria-busy", String(waiting && !state.error));
@@ -168,29 +165,32 @@ export const htmlRenderer: ListDetailRenderer = {
 
       // Redraw the detail only when what it shows changes. An edit form is never redrawn while it's
       // open, whatever happens to the items, so nothing typed is lost.
-      const item = controller.selected();
+      const item = controller.openItem();
       const instead = item ? "" : ready ? labels.notFound : message;
-      const sameView = !firstSync && state.selectedId === lastSelected && state.editing === lastEditing;
+      const sameView = !firstSync && state.openId === lastOpenId && state.editing === lastEditing;
       const same = sameView && (state.editing || (item === lastItem && instead === lastInstead));
       if (open && !same) keepFocus(detailBody, () => renderDetail(item, state.editing, instead), detail);
       if (notice.textContent !== (state.notice ?? "")) notice.textContent = state.notice ?? "";
 
       // Into the edit form's first field; back to the Edit button when editing ends.
-      if (!firstSync && state.selectedId === lastSelected && state.editing !== lastEditing) {
+      if (!firstSync && state.openId === lastOpenId && state.editing !== lastEditing) {
         const target = state.editing
           ? detailBody.querySelector<HTMLElement>(".trope-form input, .trope-form textarea, .trope-form select")
           : detailBody.querySelector<HTMLElement>(".trope-ld__edit");
         target?.focus();
       }
 
-      // Move focus only on user navigation, not on first paint or a background load.
-      if (!firstSync && state.selectedId !== lastSelected && state.status === "ready") {
+      // Move focus only when someone navigates, not on first paint, a background load, or the app
+      // saying for the first time which item is open.
+      const navigated = !firstSync && state.openId !== lastOpenId && (lastOpenId !== undefined || followed);
+      if (state.openId !== lastOpenId) followed = false;
+      if (navigated && state.status === "ready") {
         if (open) detailBody.querySelector<HTMLElement>(".trope-ld__heading")?.focus();
-        else if (lastSelected) {
-          rows.querySelector<HTMLElement>(`a[data-id="${CSS.escape(lastSelected)}"]`)?.focus();
+        else if (lastOpenId) {
+          rows.querySelector<HTMLElement>(`a[data-id="${CSS.escape(lastOpenId)}"]`)?.focus();
         }
       }
-      lastSelected = state.selectedId;
+      lastOpenId = state.openId;
       lastEditing = state.editing;
       lastItems = state.items;
       lastItem = item;
@@ -209,8 +209,3 @@ export const htmlRenderer: ListDetailRenderer = {
     };
   },
 };
-
-/** A left click without modifier keys: anything else should keep the browser's link behavior. */
-function isPlainClick(event: MouseEvent): boolean {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-}

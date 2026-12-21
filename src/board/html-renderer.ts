@@ -1,4 +1,5 @@
 import { el, errorLine, hiddenText, setMessage } from "../shared/dom";
+import { routedLink } from "../shared/link";
 import { keepFocus } from "../shared/keep-focus";
 import { renderValue } from "../shared/render-value";
 import type { BoardController } from "./core";
@@ -157,7 +158,7 @@ export const htmlRenderer: BoardRenderer = {
       const card = el("li", { className: "trope-board__card", draggable: true });
       card.dataset.id = cardId;
       const heading = el("h3", { className: "trope-board__card-title" });
-      heading.append(config.cardHref ? el("a", { href: config.cardHref(cardId) }, title) : title);
+      heading.append(config.cardHref ? routedLink({ href: config.cardHref(cardId) }, config.onNavigate, title) : title);
       card.append(heading);
 
       const meta = (config.board.meta ?? [])

@@ -60,13 +60,14 @@ export interface ListDetailConfig<Item = Record<string, unknown>> extends Collec
     /** Fields shown in the detail view, in order. Default: every field except the title and body. */
     fields?: string[];
   };
+  /** The URL that shows an item, or the list for null. Your app decides what its URLs look like. */
+  itemHref: (id: string | null) => string;
   /**
-   * Keep the open item in the URL so it can be linked, bookmarked and fetched by agents.
-   * "query" (default) uses ?<param>=<id>, "hash" uses #<param>=<id>, "none" keeps it in memory.
+   * Called with the href when someone opens an item or goes back to the list; pass it to your router,
+   * then set the element's `openId`. Without it the browser follows the link. New-tab clicks are
+   * always the browser's.
    */
-  routing?: "query" | "hash" | "none";
-  /** URL parameter name. Default: the singular name. */
-  param?: string;
+  onNavigate?: (href: string) => void;
   labels?: Partial<ListDetailLabels>;
   /** Adds an Edit button to the detail view that swaps the fields for a form. */
   edit?: EditConfig<Item>;
@@ -84,6 +85,7 @@ export interface ResolvedConfig<Item> extends ResolvedCollection<Item> {
 
 export function resolveConfig<Item>(config: ListDetailConfig<Item>): ResolvedConfig<Item> {
   const { list } = config;
+  if (!config.itemHref) throw new Error("tropes: list-detail needs `itemHref`, e.g. (id) => (id ? `/projects/${id}` : \"/projects\")");
   const collection = resolveCollection(config, "list-detail", [
     list.title,
     list.subtitle,

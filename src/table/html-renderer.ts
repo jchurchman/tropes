@@ -1,5 +1,6 @@
 import { renderControls } from "../shared/controls";
 import { el, errorLine, setMessage } from "../shared/dom";
+import { routedLink } from "../shared/link";
 import { keepFocus } from "../shared/keep-focus";
 import { renderValue } from "../shared/render-value";
 import type { TableController } from "./core";
@@ -86,7 +87,7 @@ export const htmlRenderer: TableRenderer = {
         const value = renderValue(column, item, name);
         if (column === rowHeader) {
           const th = el("th", { scope: "row" });
-          th.append(config.rowHref ? el("a", { href: config.rowHref(itemId) }, value ?? name) : (value ?? name));
+          th.append(config.rowHref ? routedLink({ href: config.rowHref(itemId) }, config.onNavigate, value ?? name) : (value ?? name));
           tr.append(th);
         } else {
           tr.append(el("td", {}, ...(value ? [value] : [])));

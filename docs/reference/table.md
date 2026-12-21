@@ -353,6 +353,23 @@ What the items are called, e.g. { singular: "project" }. Plural defaults to sing
 
 [`CollectionConfig`](list-detail.md#collectionconfig).[`name`](list-detail.md#name)
 
+##### onNavigate?
+
+> `optional` **onNavigate?**: (`href`) => `void`
+
+Called with the href when someone clicks a row's link; pass it to your router. Without it the
+browser follows the link. New-tab clicks are always the browser's.
+
+###### Parameters
+
+###### href
+
+`string`
+
+###### Returns
+
+`void`
+
 ##### pageSize?
 
 > `optional` **pageSize?**: `number`

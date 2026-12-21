@@ -2,8 +2,8 @@
 
 `tropes/list-detail` · `<trope-list-detail>`
 
-A searchable, filterable list of items; choosing one opens its detail view. The open item lives
-in the URL. The same config also produces tools an agent can call.
+A searchable, filterable list of items; choosing one opens its detail view. Your app says
+which item is open, usually from the URL. The same config also produces tools an agent can call.
 
 **Use it** for anything that's "a list of things you click to see more": projects, posts,
 products, ships.
@@ -32,11 +32,15 @@ element.config = defineListDetail({
   search: ["name", "summary"],
   filters: ["stack"],
   list: { title: "name", subtitle: "summary", meta: ["stack"], sort: { key: "started", direction: "desc" } },
+  itemHref: (id) => (id ? `/projects/${id}` : "/projects"),
+  onNavigate: (href) => router.push(href), // leave out if each URL is its own page
 });
+element.openId = idFromUrl; // null shows the list
 element.items = await fetch("/projects.json").then((r) => r.json());
 ```
 
-See [Your data](data.md) for loading, errors and updates.
+See [Your data](data.md) for loading, errors and updates, and [Navigation](navigation.md) for
+`openId`, including a version without a router.
 
 ## The collection
 
@@ -106,8 +110,8 @@ defineListDetail({
 | `list.sort` | `{ key, direction? }`, fixed order of the list. |
 | `detail.body` | A field shown as the detail's main content, right under the heading with no label (an article's text). |
 | `detail.fields` | Fields in the detail view, in order. Default: all except the title, id and body. |
-| `routing` | `"query"` (default, `?project=slug`), `"hash"` (`#project=slug`) or `"none"`. |
-| `param` | URL parameter name. Default: the singular name. |
+| `itemHref` | `(id) => url`, with `null` for the list (required). |
+| `onNavigate` | `(href) => void`. Called on a plain click on a row or the back link; pass it to your router. Without it the browser follows the link. |
 | `edit` | Adds editing to the detail view. See [Editing](#editing). |
 | `labels` | Override any text, including the count ("5 projects"). |
 
@@ -139,13 +143,8 @@ edit: {
 - **Keyboard and focus:** opening the form moves focus to its first field; Cancel or a
   successful save moves it back to the Edit button, and "Saved." is announced from a status
   region. Choosing another item leaves edit mode.
+- **If saving changes the id,** return the item and tropes calls `onNavigate` with its new URL.
 - Edit mode isn't in the URL; reloading shows the item, not the form.
-
-## Events
-
-| Event | `detail` | When |
-|---|---|---|
-| `trope-list-detail:select` | `{ id }` (`null` for the list) | the open item changes, including back/forward |
 
 ## Styling hooks
 
@@ -171,13 +170,13 @@ The detail replaces the list. For a side-by-side layout, keep both visible with 
 ## Accessibility
 
 - Rows are real `<a href>` links: they open in new tabs, can be bookmarked, and work for
-  crawlers and browser agents. Only plain left-clicks are handled in the page.
+  crawlers and browser agents. Only plain left-clicks go to `onNavigate`.
 - Search and filters are labelled and sit in a `role="search"` region.
 - The count is a `role="status"` region, so narrowing the list is announced.
 - Opening an item moves focus to its heading; going back returns focus to that row.
-- Back/forward and direct links to `?project=slug` work, including `?project=slug#section`.
-  Moving to another item drops the previous item's `#section`. An unknown id shows a "doesn't
-  exist" message.
+- The page you land on doesn't take focus; moving between items afterwards does, including with
+  Back and Forward.
+- An unknown id shows a "doesn't exist" message.
 
 ## Agent surface
 

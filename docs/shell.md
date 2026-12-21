@@ -41,15 +41,40 @@ document.querySelector("trope-shell").config = defineShell({
 |---|---|
 | `brand` | `{ label, href, logo? }`, top left. The logo is decorative (`alt=""`); the label names the link. |
 | `description` | A sentence or two, used in `llms.txt`. |
-| `nav` | `{ label, href, description? }[]`, the primary navigation. |
+| `nav` | `{ label, href, description?, active? }[]`, the primary navigation. See [Current links](#current-links) for `active`. |
 | `sidebar` | `{ label, links }[]`. Omit for no sidebar. |
 | `footer.groups` | `{ label, links }[]`. Default: one group, headed by the brand, holding `nav`. |
 | `footer.note` | A line under the footer links. |
-| `isCurrent` | `(href) => boolean`. Default: same path as the page, ignoring query, hash, a trailing slash and `index.html`. |
+| `isCurrent` | `(href, current) => boolean`. Default: same path as `current`, ignoring query, hash, a trailing slash and `index.html`. |
+| `onNavigate` | `(href) => void`. Called on a plain click on a link within your site; pass it to your router ([Navigation](navigation.md)). Without it the browser follows the link. |
 | `labels` | Skip link, menu button and the three nav names. |
 
-**Client-side routing:** the current page is re-marked on back/forward. After your own
-`pushState` navigation, call `shell.refresh()`.
+## Current links
+
+The shell marks links against its `current` property, the URL of the page you're on. If every link
+loads a new page, you don't need to set it: it's the address when the shell was drawn. If your app
+navigates without loading a page, set it every time, Back and Forward included. The shell never
+watches the URL itself.
+
+```ts
+shell.config = defineShell({ /* … */ onNavigate: (href) => router.push(href) });
+router.subscribe((url) => (shell.current = url));
+```
+
+A link to the current page gets `aria-current="page"`. A link whose section is current gets
+`aria-current="true"` from its `active` function, which receives `current`, so "Batches" stays marked
+while a batch is open:
+
+```ts
+{ label: "Batches", href: "/batches", active: (current) => new URL(current, location.href).pathname.startsWith("/batches/") }
+```
+
+tropes is unstyled, but there's an opt-in stylesheet for these two states. It uses weight and an
+underline, not color alone, and sits in a cascade layer so your own styles win:
+
+```ts
+import "tropes/shell/current.css";
+```
 
 **Your content:** whatever is inside `<trope-shell>` moves into `<main>`. If the element is
 removed, or given a new config, the content is handed back first.
@@ -71,6 +96,7 @@ Layout and the small-screen breakpoint are yours: tropes only reports state.
 | `.trope-shell__main` | `<main>` |
 | `.trope-shell__footer`, `__footer-nav`, `__note` | footer parts |
 | `a[aria-current="page"]` | links to the current page |
+| `a[aria-current="true"]` | links whose section is current (`active`) |
 
 A typical small-screen rule:
 
@@ -87,7 +113,8 @@ A typical small-screen rule:
 - A skip link jumps to `<main>`, which can take focus.
 - Three `<nav>`s with distinct labels (Main, Sections, Footer), so screen readers can tell them
   apart.
-- Every link to the current page gets `aria-current="page"`, in every nav it appears in.
+- Every link to the current page gets `aria-current="page"`, in every nav it appears in, and a
+  link to its section gets `aria-current="true"`.
 - The menu button has `aria-expanded` and `aria-controls`. Escape closes the menu and returns
   focus to the button; following a link closes it.
 - Sidebar groups are native `<details>`, collapsible without script.

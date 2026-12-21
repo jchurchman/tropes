@@ -93,4 +93,5 @@ export const projectsConfig = defineListDetail<Project>({
     sort: { key: "started", direction: "desc" },
   },
   detail: { fields: ["tagline", "description", "status", "started", "stack", "repo"] },
+  itemHref: (id) => (id ? `?project=${encodeURIComponent(id)}` : location.pathname),
 });

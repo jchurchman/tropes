@@ -13,7 +13,8 @@ export interface ListDetailState<Item> {
   /** The app's items, or what the config's `items` last returned. */
   items: readonly Item[];
   query: { text: string; filters: Record<string, string> };
-  selectedId: string | null;
+  /** The open item, or null for the list. Undefined until the app says; the list shows meanwhile. */
+  openId: string | null | undefined;
   /** The open item is being edited. */
   editing: boolean;
   /** A short message about the last action, e.g. "Saved.", for a status region. */
@@ -26,7 +27,7 @@ export interface ListDetailController<Item> {
   /** Items after search, filters and sort. */
   visible(): Item[];
   /** The open item, or undefined if none is open or the id matches nothing. */
-  selected(): Item | undefined;
+  openItem(): Item | undefined;
   /** Distinct values of a field, for filter dropdowns. With filtering "source", from the unfiltered list. */
   options(key: string): string[];
   idOf(item: Item): string;
@@ -37,7 +38,8 @@ export interface ListDetailController<Item> {
   setError(message: string | undefined): void;
   setText(text: string): void;
   setFilter(key: string, value: string): void;
-  select(id: string | null): void;
+  /** Show an item, or the list for null. The app calls this (through `openId`) when its URL changes. */
+  setOpenId(id: string | null | undefined): void;
   /** Start editing the open item (needs config.edit). */
   edit(): void;
   stopEditing(): void;
@@ -64,7 +66,7 @@ export function createListDetailController<Item>(
     status: "idle",
     items: [],
     query: { text: "", filters: {} },
-    selectedId: null,
+    openId: undefined,
     editing: false,
   };
   let visibleCache: Item[] | undefined;
@@ -75,6 +77,8 @@ export function createListDetailController<Item>(
   let given = false;
   // The newest version seen of the item being edited, in case it leaves the list meanwhile.
   let editingItem: Item | undefined;
+  // An item whose id changed when it was saved, shown under its old id until the app navigates.
+  let renamed: { from: string; item: Item } | undefined;
 
   function update(patch: Partial<ListDetailState<Item>>) {
     state = { ...state, ...patch };
@@ -83,11 +87,12 @@ export function createListDetailController<Item>(
   }
 
   const idOf = (item: Item) => String(idField.read(item));
-  const selected = () =>
-    state.selectedId === null
-      ? undefined
-      : (state.items.find((item) => idOf(item) === state.selectedId) ??
-        unfiltered.find((item) => idOf(item) === state.selectedId));
+  function openItem(): Item | undefined {
+    const { openId } = state;
+    if (openId == null) return undefined;
+    const isOpen = (item: Item) => idOf(item) === openId;
+    return state.items.find(isOpen) ?? unfiltered.find(isOpen) ?? (renamed?.from === openId ? renamed.item : undefined);
+  }
   const currentQuery = () => ({ ...state.query, sort: config.list.sort });
 
   async function fetchNow() {
@@ -125,7 +130,7 @@ export function createListDetailController<Item>(
       return visibleCache;
     },
 
-    selected,
+    openItem,
 
     options(key) {
       return distinctValues(resolved.field(key), source.source ? unfiltered : state.items);
@@ -139,7 +144,7 @@ export function createListDetailController<Item>(
       given = items !== undefined;
       if (items) {
         update({ status: "ready", items });
-        editingItem = selected() ?? editingItem;
+        editingItem = openItem() ?? editingItem;
       } else if (config.items !== undefined) void load();
       else update({ status: "loading", items: [] });
     },
@@ -154,12 +159,15 @@ export function createListDetailController<Item>(
       queryChanged({ ...state.query, filters: { ...state.query.filters, [key]: value } }, 0);
     },
 
-    select(id) {
-      if (id !== state.selectedId) update({ selectedId: id, editing: false, notice: undefined });
+    setOpenId(openId) {
+      if (openId === state.openId) return;
+      const sameItem = renamed !== undefined && renamed.from === state.openId && idOf(renamed.item) === openId;
+      renamed = undefined;
+      update({ openId, editing: false, notice: sameItem ? state.notice : undefined });
     },
 
     edit() {
-      const item = selected();
+      const item = openItem();
       if (!config.edit || !item) return;
       editingItem = item;
       update({ editing: true, notice: undefined });
@@ -170,7 +178,7 @@ export function createListDetailController<Item>(
     },
 
     async save(values) {
-      const item = selected() ?? editingItem;
+      const item = openItem() ?? editingItem;
       if (!item || !config.edit) return;
       const result = await config.edit.onSave(item, values);
       if (result && ("error" in result || "fieldErrors" in result) && (result.error || result.fieldErrors)) {
@@ -181,7 +189,11 @@ export function createListDetailController<Item>(
         const id = idOf(item);
         const swap = (list: readonly Item[]) => list.map((i) => (idOf(i) === id ? updated : i));
         unfiltered = swap(unfiltered);
-        update({ items: swap(state.items), editing: false, notice: resolved.labels.saved, selectedId: idOf(updated) });
+        const newId = idOf(updated);
+        const moved = newId !== id && state.openId === id;
+        if (moved) renamed = { from: id, item: updated };
+        update({ items: swap(state.items), editing: false, notice: resolved.labels.saved });
+        if (moved) config.onNavigate?.(config.itemHref(newId));
       } else {
         update({ editing: false, notice: resolved.labels.saved });
         if (!given && config.items !== undefined) await fetchNow().catch(() => update({ status: "error" }));

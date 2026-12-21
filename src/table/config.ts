@@ -33,6 +33,11 @@ export interface TableConfig<Item = Record<string, unknown>> extends CollectionC
   pageSize?: number;
   /** Turns the row header into a link, e.g. to the item's list-detail page. */
   rowHref?: (id: string) => string;
+  /**
+   * Called with the href when someone clicks a row's link; pass it to your router. Without it the
+   * browser follows the link. New-tab clicks are always the browser's.
+   */
+  onNavigate?: (href: string) => void;
   labels?: Partial<TableLabels>;
 }
 

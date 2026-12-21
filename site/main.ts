@@ -46,7 +46,7 @@ const docs = defineListDetail<Page>({
   filters: ["section"],
   list: { title: "title", subtitle: "summary", meta: ["section"], sort: { key: "order" } },
   detail: { body: "body", fields: [] },
-  param: "page",
+  itemHref: href,
   labels: { search: "Search the docs", back: "All pages" },
 });
 
@@ -56,7 +56,7 @@ defineListDetailElement();
 const shell = document.querySelector<TropeShellElement>("trope-shell")!;
 shell.config = defineShell({
   ...siteShell(pages, href),
-  isCurrent: (link) => pageParam(link) === pageParam(location.href),
+  isCurrent: (link, current) => pageParam(link) === pageParam(current),
 });
 const list = document.querySelector<TropeListDetailElement>("trope-list-detail")!;
 list.config = docs;
@@ -66,19 +66,21 @@ function scrollToAnchor() {
   if (id) document.getElementById(id)?.scrollIntoView();
 }
 
-// After every page change: mark it in the nav, retitle the tab, and honor a #section anchor
-// once the page has drawn.
-function onPageChange() {
-  shell.refresh();
-  const page = pages.find((p) => p.slug === pageParam(location.href));
+// The URL decides which page is open: show it, mark it in the nav, retitle the tab, and go to a
+// #section anchor once the page has drawn.
+function showPage() {
+  const slug = pageParam(location.href);
+  list.openId = slug;
+  shell.current = location.href;
+  const page = pages.find((p) => p.slug === slug);
   document.title = page ? `${page.title} · tropes docs` : "tropes docs";
   requestAnimationFrame(scrollToAnchor);
 }
-list.addEventListener("trope-list-detail:select", onPageChange);
-onPageChange();
+addEventListener("popstate", showPage);
+showPage();
 
-// Links between docs (?page=...) stay in the page: push the URL and let list-detail follow it,
-// as it does for back/forward.
+// One handler for every link between pages: the shell's, the list's, and those inside the markdown,
+// which is why neither trope is given `onNavigate`.
 document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = (event.target as Element).closest("a");
@@ -87,6 +89,5 @@ document.addEventListener("click", (event) => {
   if (!url.searchParams.has("page") && url.search) return;
   event.preventDefault();
   if (url.href !== location.href) history.pushState(null, "", url);
-  dispatchEvent(new PopStateEvent("popstate"));
-  onPageChange();
+  showPage();
 });

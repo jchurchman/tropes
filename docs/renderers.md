@@ -32,7 +32,7 @@ controller, calls the controller's methods, and redraws when the controller noti
 | list-detail | `ListDetailRenderer` | `(host, controller, nav)` | `unmount()` |
 | table | `TableRenderer` | `(host, controller)` | `unmount()` |
 | board | `BoardRenderer` | `(host, board)` | `unmount()` |
-| shell | `ShellRenderer` | `(host, config, content)` | `{ refresh(), unmount() }` |
+| shell | `ShellRenderer` | `(host, config, content, current)` | `{ setCurrent(current), unmount() }` |
 
 Dialog has no renderer: it's a thin layer on native `<dialog>`.
 
@@ -46,9 +46,10 @@ change, and `subscribe` returns a function that stops listening. Beyond that:
   `optionLabel(name, value)` for comboboxes, `submit()`. State holds `values`, `errors`,
   `formError`, `status` and `failedSubmits` (move focus to the summary when it goes up).
   `attachCombobox` gives a renderer the keyboard-complete combobox.
-- **list-detail:** `visible()`, `selected()`, `options(key)`, `idOf(item)`, `setText`,
-  `setFilter`, `select(id | null)`. `resolved` holds labels and resolved fields (each field has
-  a `read(item)`). `nav.hrefFor(id)` gives the URL for an item, so rows can be real links.
+- **list-detail:** `visible()`, `openItem()`, `options(key)`, `idOf(item)`, `setText`,
+  `setFilter`. State holds `openId`. `resolved` holds labels and resolved fields (each field has
+  a `read(item)`). `config.itemHref(id)` gives
+  the URL for an item (`null` for the list), so rows can be real links.
 - **table:** `pageRows()`, `rows()`, `pageCount()`, `options(key)`, `idOf(item)`, `setText`,
   `setFilter`, `toggleSort(key)`, `setPage(n)`. `resolved` holds columns, the row-header field
   and the set of sortable keys.
@@ -68,7 +69,8 @@ The semantic-HTML renderers set the accessibility bar. A replacement should keep
 - errors tied to their fields (`aria-invalid` and `aria-describedby`, or the kit's equivalent);
 - focus moves: the error summary on a failed submit, the detail heading on open, the row on
   return;
-- real links for anything that navigates (rows, row headers, nav);
+- real links for anything that navigates (rows, row headers, nav), with plain left-clicks going to
+  `config.onNavigate` when there is one;
 - `aria-sort` on the sorted column, and `aria-current="page"` on current-page links.
 
 The tests under `src/*/` show the behavior each renderer is expected to keep.
