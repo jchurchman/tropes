@@ -1,9 +1,16 @@
 import type { FieldSpec, FormConfig, Values } from "../form/config";
 import type { ResolvedField } from "../shared/collection";
+import { withUnlisted } from "../shared/options";
 import type { ResolvedDetail } from "./config";
 
-function specFor<Item>(field: ResolvedField<Item>): FieldSpec {
+/** The form field for an item's field. A current value its options don't list is added, so saving keeps it. */
+function specFor<Item>(field: ResolvedField<Item>, item: Item): FieldSpec {
   const base = { name: field.key, label: field.label, description: field.description };
+  if (field.options && field.type !== "boolean") {
+    const value = field.read(item);
+    const current = value === undefined || value === null || value === "" ? [] : [value].flat().map(String);
+    return { ...base, kind: field.type === "tags" ? "checkboxes" : "select", options: withUnlisted(field.options, current) };
+  }
   switch (field.type) {
     case "longtext":
       return { ...base, kind: "textarea" };
@@ -40,7 +47,7 @@ function toInput(spec: FieldSpec, value: unknown): unknown {
 
 /**
  * The form config for editing one item: the configured fields (or ones derived from the detail
- * fields' types), prefilled from the item. Tags typed as comma-separated text go back to arrays
+ * fields' types and options), prefilled from the item. Tags typed as comma-separated text go back to arrays
  * before `submit` sees them.
  */
 export function editForm<Item>(
@@ -52,7 +59,7 @@ export function editForm<Item>(
   const { labels, edit } = detail;
   const derived = [detail.title, ...(detail.body ? [detail.body] : []), ...detail.detailFields]
     .filter((field, i, all) => field.key !== detail.id && all.indexOf(field) === i)
-    .map(specFor);
+    .map((field) => specFor(field, item));
   const fields = edit?.fields ?? derived;
 
   const specs = fields.flatMap((f) => ("group" in f ? f.fields : [f]));
@@ -60,7 +67,11 @@ export function editForm<Item>(
   const initialValues = Object.fromEntries(
     specs.map((spec) => [spec.name, toInput(spec, known(spec.name)?.read(item) ?? (item as Values)[spec.name])]),
   );
-  const tagFields = specs.map((s) => s.name).filter((name) => known(name)?.type === "tags" && !edit?.fields);
+  // Fields derived here hold text where the item holds an array or a number.
+  const ofType = (type: string, kind: string) =>
+    edit?.fields ? [] : specs.filter((s) => s.kind === kind && known(s.name)?.type === type).map((s) => s.name);
+  const tagFields = ofType("tags", "text");
+  const numberSelects = ofType("number", "select");
 
   return {
     name: `edit_${detail.singular}`,
@@ -77,6 +88,7 @@ export function editForm<Item>(
           .map((t) => t.trim())
           .filter(Boolean);
       }
+      for (const name of numberSelects) out[name] = out[name] ? Number(out[name]) : undefined;
       return submit(out);
     },
     onCancel: cancel,

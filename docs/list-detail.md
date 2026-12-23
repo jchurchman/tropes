@@ -54,9 +54,9 @@ The base of the config is a *collection*, shared with [table](table.md) and the 
 | `items` | Usually left out: set the element's `items` property instead ([Your data](data.md)). An array works for data that never changes, and a function gets the query (`{ text, filters, sort }`) and returns one (sync or async). |
 | `filtering` | Who applies the query: `"local"` (default, tropes does, in the browser) or `"source"` (your `items` function did). See [Searching at the source](#searching-at-the-source). |
 | `id` | The field holding each item's unique, URL-safe id. |
-| `fields` | `{ key, label?, type?, value?, render?, description? }` per field. See below. |
+| `fields` | `{ key, label?, type?, options?, value?, render?, description? }` per field. See below. |
 | `search` | Fields the search box looks in. Omit for no search box. |
-| `filters` | Fields offered as dropdown filters; options come from the data. |
+| `filters` | Fields offered as dropdown filters. The choices are the field's [`options`](#fields-with-options), or the values in the data. |
 
 Field types decide both how a value is shown and how it's described to agents:
 
@@ -75,6 +75,35 @@ Field types decide both how a value is shown and how it's described to agents:
 => Node | string` draws it yourself (an X-Wing maneuver dial, a markdown body); `type` still
 describes it to agents. What `render` returns is inserted as-is, so only return HTML you trust. Labels default to the key
 in title case. Referring to a key that isn't a field throws at setup, naming the key.
+
+### Fields with options
+
+When a field holds one of a known set of values, list them once:
+
+```ts
+{
+  key: "stage",
+  options: [
+    { value: "planned", label: "Planned" },
+    { value: "fermenting", label: "Fermenting" },
+    { value: "ready", label: "Ready to drink" },
+  ],
+}
+```
+
+- **Shown** by label, everywhere the field appears. `render` still wins, and gets the stored value.
+- **Sorted** in the order you list them. Unlisted values come after, then empty ones.
+- **Filters** offer every option in that order, even one no item has right now.
+- **Search** finds labels as well as stored values.
+- **The default edit form** uses a select, or checkboxes for `tags`.
+- **Agents** get the stored values as an `enum`, with the labels in the description.
+- **A [board](board.md)** grouped by the field gets a column for each option.
+
+A plain string is its own label: `options: ["Keg", "Bottles"]`. For a `number` field, write each value
+as a string (`"1"`); saving still gives you a number. A stored value that isn't listed shows as it is,
+can be filtered by, and survives an edit.
+
+### Searching and filtering
 
 Search is case-insensitive and matches anywhere in the text. Filters match exact values; for
 `tags`, an item matches if any tag does. The same function is exported on its own as
@@ -139,8 +168,9 @@ edit: {
   again. Throwing shows a generic message.
 - **Fields:** by default the title, the body, then each detail field, never the id, picked by
   type: text, textarea for `longtext`, number, date, url for `url` and `image`, checkbox for
-  `boolean`, and comma-separated text for `tags` (turned back into an array before `onSave`).
-  For anything more (required fields, selects, hints), pass `edit.fields` as form field specs,
+  `boolean`, and comma-separated text for `tags` (turned back into an array before `onSave`). A field
+  with [`options`](#fields-with-options) gets a select, or checkboxes for `tags`. For anything more
+  (required fields, hints), pass `edit.fields` as form field specs,
   and `edit.schema` for extra validation.
 - **Keyboard and focus:** opening the form moves focus to its first field; Cancel or a
   successful save moves it back to the Edit button, and "Saved." is announced from a status

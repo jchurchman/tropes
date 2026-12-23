@@ -93,6 +93,12 @@ Re-exports [FieldType](list-detail.md#fieldtype)
 
 ***
 
+### Option
+
+Re-exports [Option](list-detail.md#option)
+
+***
+
 ### Query
 
 Re-exports [Query](list-detail.md#query-1)

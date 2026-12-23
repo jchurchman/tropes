@@ -38,6 +38,23 @@ const fieldSchemas: Record<FieldType, JsonSchema> = {
   boolean: { type: "boolean" },
 };
 
+/** A field's options as an enum of stored values, in the type they're stored as. */
+function enumOf<Item>({ options, type }: ResolvedField<Item>): JsonSchema {
+  if (!options || type === "boolean") return {};
+  return { enum: options.map((o) => (type === "number" ? Number(o.value) : o.value)) };
+}
+
+function schemaOf<Item>(field: ResolvedField<Item>): JsonSchema {
+  if (field.type === "tags") return { type: "array", items: { type: "string", ...enumOf(field) } };
+  return { ...fieldSchemas[field.type], ...enumOf(field) };
+}
+
+/** What each stored value means, e.g. " (ready: Ready to drink)", if any label says more than its value. */
+function legend<Item>({ options = [] }: ResolvedField<Item>): string {
+  if (options.every((o) => o.label === o.value)) return "";
+  return ` (${options.map((o) => `${o.value}: ${o.label}`).join(", ")})`;
+}
+
 function snake(name: string): string {
   return name
     .trim()
@@ -82,8 +99,8 @@ export function collectionAgentTools<Item>(
     properties: Object.fromEntries(
       keys.map((key) => {
         const f = resolved.field(key);
-        const description = f.description ?? f.label;
-        return [key, { ...fieldSchemas[f.type], description }];
+        const description = (f.description ?? f.label) + legend(f);
+        return [key, { ...schemaOf(f), description }];
       }),
     ),
     required: [config.id],
@@ -95,9 +112,11 @@ export function collectionAgentTools<Item>(
     listProps.query = { type: "string", description: `Case-insensitive text to look for in: ${where}.` };
   }
   for (const key of config.filters ?? []) {
+    const f = resolved.field(key);
     listProps[key] = {
       type: "string",
-      description: `Only ${plural} whose ${resolved.field(key).label.toLowerCase()} includes this exact value. Valid values are listed in the "facets" of any ${listName} result.`,
+      ...(f.options ? { enum: f.options.map((o) => o.value) } : {}),
+      description: `Only ${plural} whose ${f.label.toLowerCase()}${legend(f)} includes this exact value. Valid values are listed in the "facets" of any ${listName} result.`,
     };
   }
   listProps.limit = { type: "integer", minimum: 1, maximum: 100, default: 20 };

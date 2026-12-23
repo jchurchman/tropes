@@ -35,7 +35,8 @@ export interface BoardLabels {
 export interface BoardConfig<Item = Record<string, unknown>> extends CollectionConfig<Item> {
   /** Names the board, e.g. "Project board". */
   title: string;
-  columns: BoardColumn[];
+  /** The columns, in order. Default: one for each of the column field's `options`. */
+  columns?: BoardColumn[];
   board: {
     /** Field holding the id of the column each card is in. */
     column: string;
@@ -65,16 +66,20 @@ export function defineBoard<Item>(config: BoardConfig<Item>): BoardConfig<Item> 
 
 export interface ResolvedBoard<Item> extends ResolvedCollection<Item> {
   config: BoardConfig<Item>;
+  columns: BoardColumn[];
   labels: BoardLabels;
 }
 
 export function resolveBoard<Item>(config: BoardConfig<Item>): ResolvedBoard<Item> {
   const { board } = config;
   const collection = resolveCollection(config, "board", [board.column, board.title, ...(board.meta ?? [])]);
-  if (!config.columns.length) throw new Error("tropes/board: needs at least one column");
+  const columns = config.columns ?? collection.field(board.column).options?.map(({ value, label }) => ({ id: value, label }));
+  if (!columns) throw new Error(`tropes/board: needs \`columns\`, or \`options\` on the "${board.column}" field`);
+  if (!columns.length) throw new Error("tropes/board: needs at least one column");
   return {
     ...collection,
     config,
+    columns,
     labels: {
       move: "Move",
       moveTo: (column) => `Move to ${column}`,
@@ -131,10 +136,10 @@ export function groupCards<Item>(resolved: ResolvedBoard<Item>, items: readonly 
   const { config } = resolved;
   const idField = resolved.field(config.id);
   const columnField = resolved.field(config.board.column);
-  const columns: Record<string, string[]> = Object.fromEntries(config.columns.map((c) => [c.id, []]));
+  const columns: Record<string, string[]> = Object.fromEntries(resolved.columns.map((c) => [c.id, []]));
   for (const item of items) {
     const column = String(columnField.read(item));
-    (columns[column] ?? columns[config.columns[0]!.id]!).push(String(idField.read(item)));
+    (columns[column] ?? columns[resolved.columns[0]!.id]!).push(String(idField.read(item)));
   }
   return columns;
 }
@@ -247,7 +252,7 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
       const thisMove = { from: { column: from, order: before[from]! } };
       unsaved.set(id, [...(unsaved.get(id) ?? []), thisMove]);
       const title = titleOf(id);
-      const label = config.columns.find((c) => c.id === column)!.label;
+      const label = resolved.columns.find((c) => c.id === column)!.label;
       update({ columns, moved: id, announcement: announce(resolved.labels.moved(title, label, at + 1, target.length)) });
 
       let error: string | undefined;

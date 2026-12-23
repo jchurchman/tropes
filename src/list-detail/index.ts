@@ -25,3 +25,4 @@ export { renderValue } from "../shared/render-value";
 export { TropeListDetailElement, defineListDetailElement } from "./element";
 export { createAgentTools } from "./agent";
 export type { AgentTools, JsonSchema, ToolDefinition } from "../shared/agent";
+export type { Option } from "../shared/options";

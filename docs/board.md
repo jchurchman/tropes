@@ -57,7 +57,7 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 | Option | |
 |---|---|
 | `title` | Names the board. |
-| `columns` | `{ id, label, limit? }[]`, in order. A `limit` shows as "3 of 5" and marks the column when it's over; moves past it still work. |
+| `columns` | `{ id, label, limit? }[]`, in order. Default: one for each of the column field's [`options`](list-detail.md#fields-with-options); write them out to set a limit. A `limit` shows as "3 of 5" and marks the column when it's over; moves past it still work. |
 | `board.column` | Field holding each card's column id. Cards in an unknown column go to the first. |
 | `board.title` | Field shown as each card's title. |
 | `board.meta` | Small extra fields on each card. |

@@ -799,6 +799,12 @@ Re-exports [MountedDetail](list-detail.md#mounteddetail)
 
 ***
 
+### Option
+
+Re-exports [Option](list-detail.md#option)
+
+***
+
 ### ResolvedField
 
 Re-exports [ResolvedField](list-detail.md#resolvedfield)

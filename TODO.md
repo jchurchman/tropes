@@ -9,9 +9,6 @@ items here as they land.
 
 ## 3. Design changes
 
-- [ ] **Field `options: [{ value, label }]`** (F9). One field gives the stored value, the label
-  shown, and the order for sorting and filters. The test app needed three fields for one stage.
-  Use it in display, filters, sort, edit forms and the agent schema.
 - [ ] **Unsaved changes** (F6). Expose whether a form or wizard has changes, and let the app
   intercept Cancel. The warning itself is the app's.
 - [ ] **Shell: a header slot for actions** (F10), such as Sign out, a "New" button or a ⌘K trigger.

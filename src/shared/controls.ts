@@ -1,5 +1,6 @@
 import type { CollectionConfig, ResolvedCollection } from "./collection";
 import { el } from "./dom";
+import { optionLabel } from "./options";
 
 export interface ControlsOptions<Item> {
   /** Unique prefix for element ids. */
@@ -49,17 +50,18 @@ export function renderControls<Item>(o: ControlsOptions<Item>): Controls {
       for (const [key, select] of selects) {
         const current = filters[key] ?? "";
         const values = o.options(key);
+        const { options } = o.resolved.field(key);
         // Keep a chosen value that no item has any more, so the filter in force stays visible.
         if (current && !values.includes(current)) {
           values.push(current);
-          values.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          if (!options) values.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
         }
         // Unchanged choices stay as they are: replacing them would disturb an open dropdown.
         const shown = [...select.options].slice(1).map((option) => option.value);
         if (select.options.length && shown.join("\n") === values.join("\n")) continue;
         select.replaceChildren(
           el("option", { value: "" }, o.labels.allOption),
-          ...values.map((value) => el("option", { value }, value)),
+          ...values.map((value) => el("option", { value }, optionLabel(options, value))),
         );
         select.value = current;
       }

@@ -12,7 +12,7 @@ export function createAgentTools<Item>(config: BoardConfig<Item>): AgentTools {
   const { board } = config;
   const base = collectionAgentTools(config, [board.title, board.column, ...(board.meta ?? [])]);
   const name = `move_${resolved.singular.replace(/[^A-Za-z0-9]+/g, "_").toLowerCase()}`;
-  const columnIds = config.columns.map((c) => c.id);
+  const columnIds = resolved.columns.map((c) => c.id);
 
   return {
     ...base,
@@ -20,7 +20,7 @@ export function createAgentTools<Item>(config: BoardConfig<Item>): AgentTools {
       ...base.tools,
       {
         name,
-        description: `Move a ${resolved.singular} to a column (${config.columns.map((c) => `${c.id}: ${c.label}`).join(", ")}), optionally at a position.`,
+        description: `Move a ${resolved.singular} to a column (${resolved.columns.map((c) => `${c.id}: ${c.label}`).join(", ")}), optionally at a position.`,
         inputSchema: {
           type: "object",
           properties: {

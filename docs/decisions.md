@@ -390,3 +390,13 @@ item arrives. list-detail has it too, which replaced the rule that a link follow
 `openId` moved focus. The heading level is configurable (`heading`), "doesn't exist" is a heading, and
 the heading uses the title field's `render`.
 
+## 35. A field lists its options once
+
+One field can say which values it holds, what to call each, and in what order: `options` on the field.
+Display, sorting, filters, search, the default edit form, board columns and the agent schema all read it.
+The stress test needed three fields for one brewing stage, and agents saw all three.
+
+Filters offer every option, not just those in the data, so the dropdown doesn't change as items do.
+Values that aren't listed still show, filter, sort (after the listed ones) and survive an edit, so one bad
+record can't break a page or be changed by accident. There's no `compare` function: the options' order
+covers the known cases.

@@ -929,6 +929,12 @@ Re-exports [JsonSchema](list-detail.md#jsonschema)
 
 ***
 
+### Option
+
+Re-exports [Option](list-detail.md#option)
+
+***
+
 ### Sort
 
 Re-exports [Sort](list-detail.md#sort-1)
