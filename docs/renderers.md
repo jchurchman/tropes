@@ -55,6 +55,9 @@ change, and `subscribe` returns a function that stops listening. Beyond that:
   `setFilter`, `toggleSort(key)`, `setPage(n)`. `resolved` holds columns, the row-header field
   and the set of sortable keys.
 
+`options(key)` returns a filter's stored values. `resolved.field(key).options` has their labels, if the
+field lists any. A board's columns are in `resolved.columns`.
+
 Table, list-detail and board states also carry `status` and an `error` message from the app
 ([Your data](data.md)). Items can change at any time, so a renderer for them has to redraw without
 losing focus, an open edit form, an open menu or a drag.

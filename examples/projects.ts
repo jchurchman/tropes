@@ -6,7 +6,7 @@ export type Project = {
   name: string;
   tagline: string;
   description: string;
-  status: "Active" | "Planning" | "Paused";
+  status: "active" | "planning" | "paused";
   started: string;
   stack: string[];
   repo?: string;
@@ -19,7 +19,7 @@ export const projects: Project[] = [
     tagline: "Config-driven UI flows as Web Components, for people and agents.",
     description:
       "Reusable flows — auth, list → detail — that you configure instead of rebuilding. Each module has a headless core, swappable renderers, and an agent surface generated from the same config.\n\nYes, this list is rendered by it.",
-    status: "Active",
+    status: "active",
     started: "2026-12-20",
     stack: ["TypeScript", "Web Components"],
   },
@@ -28,7 +28,7 @@ export const projects: Project[] = [
     name: "XWA Squad Builder",
     tagline: "A squad builder for X-Wing.",
     description: "Pick a faction, pick ships and pilots, stay under the points limit.",
-    status: "Active",
+    status: "active",
     started: "2026-01-01",
     stack: ["TypeScript"],
   },
@@ -37,7 +37,7 @@ export const projects: Project[] = [
     name: "Pious Guy Puzzle",
     tagline: "A pixel-art puzzle game drawn on canvas.",
     description: "Placeholder write-up.",
-    status: "Active",
+    status: "active",
     started: "2026-01-01",
     stack: ["TypeScript", "Canvas"],
   },
@@ -46,7 +46,7 @@ export const projects: Project[] = [
     name: "Adjunct Brewing",
     tagline: "Personal and portfolio site.",
     description: "The site this list will eventually live on.",
-    status: "Planning",
+    status: "planning",
     started: "2026-12-20",
     stack: ["Web"],
   },
@@ -55,7 +55,7 @@ export const projects: Project[] = [
     name: "Setup notes",
     tagline: "Notes on how my machine and tools are set up.",
     description: "Placeholder write-up.",
-    status: "Paused",
+    status: "paused",
     started: "2026-01-01",
     stack: ["Markdown"],
   },
@@ -75,7 +75,14 @@ export const projectsCollection: CollectionConfig<Project> = {
     { key: "name", label: "Name" },
     { key: "tagline", label: "Summary" },
     { key: "description", type: "longtext", description: "A longer write-up of the project." },
-    { key: "status", description: "Active, Planning or Paused." },
+    {
+      key: "status",
+      options: [
+        { value: "planning", label: "Planning" },
+        { value: "active", label: "Active" },
+        { value: "paused", label: "On hold" },
+      ],
+    },
     { key: "started", type: "date", description: "When work began (YYYY-MM-DD)." },
     { key: "stack", type: "tags", description: "Main languages and technologies." },
     { key: "repo", label: "Repository", type: "url" },

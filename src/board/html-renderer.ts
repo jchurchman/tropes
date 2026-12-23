@@ -167,7 +167,7 @@ export const htmlRenderer: BoardRenderer = {
       if (meta.length) card.append(el("div", { className: "trope-board__card-meta" }, ...meta));
 
       const actions: MenuAction[] = [];
-      for (const other of config.columns) {
+      for (const other of resolved.columns) {
         if (other.id !== column) actions.push({ label: labels.moveTo(other.label), run: () => move(cardId, other.id, board.getState().columns[other.id]!.length) });
       }
       if (index > 0) actions.push({ label: labels.moveUp, run: () => moveWithin(cardId, (i) => i - 1) });
@@ -207,7 +207,7 @@ export const htmlRenderer: BoardRenderer = {
       return i < 0 ? cards.length : i;
     }
 
-    function renderColumn(column: (typeof config.columns)[number], ids: string[]): HTMLElement {
+    function renderColumn(column: (typeof resolved.columns)[number], ids: string[]): HTMLElement {
       const headingId = `${id}-col-${column.id}`;
       const countText = labels.count(ids.length, column.limit);
       const heading = el("h2", { id: headingId, className: "trope-board__column-title" }, column.label, " ", el("span", { className: "trope-board__count" }, countText));
@@ -262,7 +262,7 @@ export const htmlRenderer: BoardRenderer = {
       if (redrawWaiting) return;
       keepFocus(
         columnsEl,
-        () => columnsEl.replaceChildren(...config.columns.map((c) => renderColumn(c, state.columns[c.id] ?? []))),
+        () => columnsEl.replaceChildren(...resolved.columns.map((c) => renderColumn(c, state.columns[c.id] ?? []))),
         columnsEl,
       );
       // After a move from the menu, focus the card's Move button in its new place.

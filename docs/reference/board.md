@@ -239,9 +239,11 @@ Makes each card's title a link, e.g. to its list-detail page.
 
 `string`
 
-##### columns
+##### columns?
 
-> **columns**: [`BoardColumn`](#boardcolumn)[]
+> `optional` **columns?**: [`BoardColumn`](#boardcolumn)[]
+
+The columns, in order. Default: one for each of the column field's `options`.
 
 ##### description?
 
@@ -752,6 +754,10 @@ Position in the column after the move, from 0.
 
 #### Properties
 
+##### columns
+
+> **columns**: [`BoardColumn`](#boardcolumn)[]
+
 ##### config
 
 > **config**: [`BoardConfig`](#boardconfig)\<`Item`\>
@@ -983,6 +989,12 @@ Re-exports [FieldDef](list-detail.md#fielddef)
 ### FieldType
 
 Re-exports [FieldType](list-detail.md#fieldtype)
+
+***
+
+### Option
+
+Re-exports [Option](list-detail.md#option)
 
 ***
 

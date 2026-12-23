@@ -18,3 +18,4 @@ export function searchItems<Item>(collection: CollectionConfig<Item>, items: rea
 export function filterValues<Item>(collection: CollectionConfig<Item>, key: string, items: readonly Item[]): string[] {
   return distinctValues(resolveCollection(collection, "query").field(key), items);
 }
+export type { Option } from "../shared/options";

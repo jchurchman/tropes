@@ -399,6 +399,14 @@ Property name on the item, or any unique name when `value` computes it.
 
 > `optional` **label?**: `string`
 
+##### options?
+
+> `optional` **options?**: readonly (`string` \| [`Option`](#option))[]
+
+The values this field can hold, with the label to show for each, in order. The label is what
+people see and can search for; the order is used for sorting, filters and the edit form; agents
+get the stored values. A plain string is its own label. Values that aren't listed still show.
+
 ##### render?
 
 > `optional` **render?**: (`value`, `item`) => `string` \| `Node`
@@ -1060,6 +1068,26 @@ Focus the heading, now or as soon as the item (or "doesn't exist") is shown.
 
 ***
 
+### Option
+
+#### Properties
+
+##### hint?
+
+> `optional` **hint?**: `string`
+
+Extra text shown after the label in a combobox list, e.g. a group or a shortcut.
+
+##### label
+
+> **label**: `string`
+
+##### value
+
+> **value**: `string`
+
+***
+
 ### Query
 
 #### Properties
@@ -1230,6 +1258,10 @@ Look up a field by key; throws a clear error for unknown keys.
 ##### label
 
 > **label**: `string`
+
+##### options?
+
+> `optional` **options?**: [`Option`](#option)[]
 
 ##### read
 
@@ -1428,6 +1460,8 @@ Agent tools for a list-detail config; list results carry the fields its rows sho
 ### distinctValues()
 
 > **distinctValues**\<`Item`\>(`field`, `items`): `string`[]
+
+The values to filter by: every option in order, then others found in the items, A to Z.
 
 #### Type Parameters
 

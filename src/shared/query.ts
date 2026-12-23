@@ -1,4 +1,5 @@
 import type { CollectionConfig, ResolvedCollection, ResolvedField } from "./collection";
+import { optionLabel, withUnlisted } from "./options";
 
 export interface Sort {
   key: string;
@@ -31,6 +32,23 @@ function compare(a: unknown, b: unknown): number {
   return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
 }
 
+/** Compare two items by a field: in its options' order if it has them (unlisted values after). */
+function compareBy<Item>(field: ResolvedField<Item>, a: Item, b: Item): number {
+  const [x, y] = [field.read(a), field.read(b)];
+  const { options } = field;
+  if (options) {
+    const rank = (value: unknown) => {
+      const [first] = asStrings(value);
+      if (first === undefined) return options.length + 1;
+      const at = options.findIndex((o) => o.value === first);
+      return at < 0 ? options.length : at;
+    };
+    const order = rank(x) - rank(y);
+    if (order) return order;
+  }
+  return compare(x, y);
+}
+
 /**
  * Search, filter and sort. Shared by every data trope's UI and by the agent tools, so a person
  * and an agent asking the same question get the same answer.
@@ -47,27 +65,27 @@ export function queryItems<Item>(
     .filter(([, value]) => value !== "")
     .map(([key, value]) => [resolved.field(key), value] as const);
 
+  const contains = (f: ResolvedField<Item>, item: Item) =>
+    asStrings(f.read(item)).some((s) => s.toLowerCase().includes(text) || optionLabel(f.options, s).toLowerCase().includes(text));
+
   const matches = items.filter((item) => {
-    if (
-      text &&
-      !searchFields.some((f) => asStrings(f.read(item)).some((s) => s.toLowerCase().includes(text)))
-    ) {
-      return false;
-    }
+    if (text && !searchFields.some((f) => contains(f, item))) return false;
     return filters.every(([f, value]) => asStrings(f.read(item)).includes(value));
   });
 
   if (query.sort) {
     const by = resolved.field(query.sort.key);
     const sign = query.sort.direction === "desc" ? -1 : 1;
-    matches.sort((a, b) => sign * compare(by.read(a), by.read(b)));
+    matches.sort((a, b) => sign * compareBy(by, a, b));
   }
   return matches;
 }
 
+/** The values to filter by: every option in order, then others found in the items, A to Z. */
 export function distinctValues<Item>(field: ResolvedField<Item>, items: readonly Item[]): string[] {
   const values = new Set(items.flatMap((item) => asStrings(field.read(item))));
-  return [...values].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const found = [...values].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return field.options ? withUnlisted(field.options, found).map((o) => o.value) : found;
 }
 
 export async function loadItems<Item>(config: CollectionConfig<Item>, query: Query = {}): Promise<readonly Item[]> {

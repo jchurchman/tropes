@@ -267,7 +267,7 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 ##### options
 
-> **options**: (`string` \| [`Option`](#option))[]
+> **options**: (`string` \| [`Option`](list-detail.md#option))[]
 
 ##### required?
 
@@ -425,7 +425,7 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 ##### options
 
-> **options**: (`string` \| [`Option`](#option))[] \| ((`query`) => [`Option`](#option)[] \| `Promise`\<[`Option`](#option)[]\>)
+> **options**: (`string` \| [`Option`](list-detail.md#option))[] \| ((`query`) => [`Option`](list-detail.md#option)[] \| `Promise`\<[`Option`](list-detail.md#option)[]\>)
 
 A fixed list, or a function that finds options for what's been typed.
 
@@ -539,7 +539,7 @@ An option was picked (Enter, click).
 
 ###### option
 
-[`Option`](#option)
+[`Option`](list-detail.md#option)
 
 ###### Returns
 
@@ -563,7 +563,7 @@ The text changed by typing.
 
 ##### source
 
-> **source**: (`query`) => [`Option`](#option)[] \| `Promise`\<[`Option`](#option)[]\>
+> **source**: (`query`) => [`Option`](list-detail.md#option)[] \| `Promise`\<[`Option`](list-detail.md#option)[]\>
 
 Finds options for what's been typed. Called with "" to list everything.
 
@@ -575,7 +575,7 @@ Finds options for what's been typed. Called with "" to list everything.
 
 ###### Returns
 
-[`Option`](#option)[] \| `Promise`\<[`Option`](#option)[]\>
+[`Option`](list-detail.md#option)[] \| `Promise`\<[`Option`](list-detail.md#option)[]\>
 
 ***
 
@@ -1212,26 +1212,6 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ***
 
-### Option
-
-#### Properties
-
-##### hint?
-
-> `optional` **hint?**: `string`
-
-Extra text shown after the label in a combobox list, e.g. a group or a shortcut.
-
-##### label
-
-> **label**: `string`
-
-##### value
-
-> **value**: `string`
-
-***
-
 ### ResolvedField
 
 #### Properties
@@ -1530,7 +1510,7 @@ The form as a tool an agent can call: `submit_<name>`, with a JSON Schema built 
 
 ### filterOptions()
 
-> **filterOptions**(`options`): (`query`) => [`Option`](#option)[]
+> **filterOptions**(`options`): (`query`) => [`Option`](list-detail.md#option)[]
 
 A source over a fixed list: options whose label contains the text, case-insensitively.
 
@@ -1538,11 +1518,11 @@ A source over a fixed list: options whose label contains the text, case-insensit
 
 ##### options
 
-[`Option`](#option)[]
+[`Option`](list-detail.md#option)[]
 
 #### Returns
 
-(`query`) => [`Option`](#option)[]
+(`query`) => [`Option`](list-detail.md#option)[]
 
 ## References
 
@@ -1567,6 +1547,12 @@ Re-exports [FormState](auth/index.md#formstate)
 ### JsonSchema
 
 Re-exports [JsonSchema](list-detail.md#jsonschema)
+
+***
+
+### Option
+
+Re-exports [Option](list-detail.md#option)
 
 ***
 

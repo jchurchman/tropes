@@ -1,5 +1,6 @@
 import type { ResolvedField } from "./collection";
 import { el } from "./dom";
+import { optionLabel } from "./options";
 
 /** Render one field value as HTML, by its type. Returns null for empty values. */
 export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title: string): Node | null {
@@ -11,7 +12,9 @@ export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title:
     return typeof drawn === "string" ? document.createTextNode(drawn) : drawn;
   }
 
-  switch (field.type) {
+  if (field.options && !Array.isArray(value)) return document.createTextNode(optionLabel(field.options, value));
+
+  switch (field.options ? "tags" : field.type) {
     case "longtext":
       return el(
         "div",
@@ -37,7 +40,7 @@ export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title:
       return el(
         "ul",
         { className: "trope-value__tags" },
-        ...(Array.isArray(value) ? value : [value]).map((tag) => el("li", {}, String(tag))),
+        ...(Array.isArray(value) ? value : [value]).map((tag) => el("li", {}, optionLabel(field.options, tag))),
       );
     case "boolean":
       return document.createTextNode(value ? "Yes" : "No");

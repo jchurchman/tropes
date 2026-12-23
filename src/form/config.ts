@@ -1,4 +1,7 @@
 import type { StandardSchemaV1 } from "../schema/standard-schema";
+import type { Option } from "../shared/options";
+
+export { normalizeOptions, type Option } from "../shared/options";
 
 export type Values = Record<string, unknown>;
 
@@ -16,13 +19,6 @@ export type FieldKind =
   | "radio"
   | "checkbox"
   | "checkboxes";
-
-export interface Option {
-  value: string;
-  label: string;
-  /** Extra text shown after the label in a combobox list, e.g. a group or a shortcut. */
-  hint?: string;
-}
 
 interface FieldBase {
   /** Key in the submitted values. Must be unique, and safe in an HTML id. */
@@ -160,10 +156,6 @@ export function defineForm(config: FormConfig): FormConfig {
 
 export function isGroup(item: FieldSpec | FieldGroup): item is FieldGroup {
   return "group" in item;
-}
-
-export function normalizeOptions(options: (Option | string)[]): Option[] {
-  return options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
 }
 
 export function resolveLabels(config: FormConfig): FormLabels {

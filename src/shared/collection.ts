@@ -1,3 +1,4 @@
+import { normalizeOptions, type Option } from "./options";
 import type { Query } from "./query";
 
 export type FieldType =
@@ -16,6 +17,12 @@ export interface FieldDef<Item> {
   label?: string;
   /** How to display and describe the value. Default "text". */
   type?: FieldType;
+  /**
+   * The values this field can hold, with the label to show for each, in order. The label is what
+   * people see and can search for; the order is used for sorting, filters and the edit form; agents
+   * get the stored values. A plain string is its own label. Values that aren't listed still show.
+   */
+  options?: readonly (Option | string)[];
   /** Compute the value instead of reading item[key]. */
   value?: (item: Item) => unknown;
   /** Explains the field to agents (goes into tool and JSON schemas). */
@@ -62,6 +69,7 @@ export interface ResolvedField<Item> {
   label: string;
   type: FieldType;
   description?: string;
+  options?: Option[];
   read: (item: Item) => unknown;
   render?: (value: unknown, item: Item) => Node | string;
 }
@@ -96,6 +104,7 @@ export function resolveCollection<Item>(
       label: def.label ?? titleCase(def.key),
       type: def.type ?? "text",
       description: def.description,
+      options: def.options && normalizeOptions(def.options),
       read: def.value ?? ((item) => (item as Record<string, unknown>)[def.key]),
       render: def.render,
     });

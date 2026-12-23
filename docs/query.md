@@ -24,14 +24,15 @@ const statuses = filterValues(projects, "status", await db.allProjects());
 - **Filters** match exact values. A `tags` field matches if any of its tags does. Empty filter
   values are ignored.
 - **Sort** compares numbers as numbers, dates as dates, and text naturally ("Item 2" before
-  "Item 10"), with empty values last. `direction: "desc"` reverses it.
+  "Item 10"), with empty values last. A field with [`options`](list-detail.md#fields-with-options) sorts in
+  their order, and text matches their labels too. `direction: "desc"` reverses it.
 
 ## Functions
 
 | Function | Returns |
 |---|---|
 | `searchItems(collection, items, query)` | the items that match `query` (`{ text?, filters?, sort? }`), sorted |
-| `filterValues(collection, key, items)` | every distinct value of a field across the items, sorted |
+| `filterValues(collection, key, items)` | every distinct value of a field across the items, sorted; for a field with `options`, those first, in their order |
 
 ## Reference
 

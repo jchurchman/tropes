@@ -13,3 +13,4 @@ export type { AgentTools, JsonSchema, ToolDefinition } from "../shared/agent";
 export function createAgentTools<Item>(config: TableConfig<Item>): AgentTools {
   return collectionAgentTools(config, resolveTable(config).columns.map((c) => c.key));
 }
+export type { Option } from "../shared/options";

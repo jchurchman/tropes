@@ -655,7 +655,7 @@ Tell the core about options a combobox has shown, so it can check the value is o
 
 ###### options
 
-[`Option`](../form.md#option)[]
+[`Option`](../list-detail.md#option)[]
 
 ###### Returns
 
