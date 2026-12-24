@@ -9,6 +9,7 @@ import {
   type Values,
 } from "../form/config";
 import { flattenFields } from "../form/core";
+import { sameValue } from "../shared/unsaved";
 import { firstPathKey, type StandardSchemaV1 } from "../schema/standard-schema";
 
 export interface WizardStep {
@@ -53,8 +54,10 @@ export interface WizardConfig {
   schema?: StandardSchemaV1;
   /** Called once, at the end, with every answer from the steps that were shown. */
   onSubmit: (values: Values) => void | SubmitResult | Promise<void | SubmitResult>;
-  /** Adds a Back button on the first step that calls this (e.g. leave the wizard). */
-  onExit?: () => void;
+  /** Adds a Back button on the first step that calls this (e.g. leave the wizard). `unsaved` says whether there are changes. */
+  onExit?: (unsaved: boolean) => void;
+  /** Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunload` listener. */
+  onUnsaved?: (unsaved: boolean) => void;
   mark?: FormConfig["mark"];
   labels?: Partial<WizardLabels>;
   messages?: Partial<FormMessages>;
@@ -100,6 +103,11 @@ export interface WizardState {
   status: WizardStatus;
   /** A submit error that belongs to no step, shown on the review page. */
   reviewError?: string;
+  /**
+   * An answer, on any step, differs from its initial value or from what was last submitted. False
+   * while onSubmit runs, so the app can navigate there; true again if it fails.
+   */
+  unsaved: boolean;
 }
 
 export interface WizardController {
@@ -115,6 +123,8 @@ export interface WizardController {
    * in the open form, so Back can keep it.
    */
   stepForm(step: WizardStep, currentValues: () => Values): FormConfig;
+  /** What's in the open step's form so far. Call it on every change to the form, so `unsaved` counts it. */
+  setDraft(values: Values): void;
   /** Leave the step (keeping what was typed, unchecked) for the previous one. */
   back(values: Values): void;
   /** From the review page: change a field's answer. */
@@ -142,10 +152,27 @@ export function createWizardController(config: WizardConfig): WizardController {
     completed: [],
     returning: false,
     status: "idle",
+    unsaved: false,
   };
+  let draft: Values = {};
+  // What `unsaved` compares with.
+  let saved = state.values;
+  let saving = false;
+
+  /** Whether an answer that applies, given `values`, isn't as it was saved. */
+  function isUnsaved(values: Values): boolean {
+    const shown = (part: { showWhen?: (values: Values) => boolean }) => part.showWhen?.(values) ?? true;
+    const specs = config.steps
+      .filter(shown)
+      .flatMap((step) => step.fields.filter(shown))
+      .flatMap((f) => (isGroup(f) ? f.fields.filter(shown) : [f]));
+    return !saving && specs.some(({ name }) => !sameValue(values[name], saved[name]));
+  }
 
   function update(patch: Partial<WizardState>) {
+    if (patch.at !== undefined && patch.at !== state.at) draft = {};
     state = { ...state, ...patch };
+    state.unsaved = isUnsaved({ ...state.values, ...draft });
     for (const listener of listeners) listener(state);
   }
 
@@ -182,7 +209,7 @@ export function createWizardController(config: WizardConfig): WizardController {
       return;
     }
     const index = list.findIndex((s) => s.id === state.at);
-    if (index <= 0) return config.onExit?.();
+    if (index <= 0) return config.onExit?.(isUnsaved(merged));
     update({ values: merged, at: list[index - 1]!.id, returning: false, focusField: undefined, pending: undefined });
   }
 
@@ -190,7 +217,7 @@ export function createWizardController(config: WizardConfig): WizardController {
     if (state.status === "submitting") return;
     const values = finalValues();
     update({ status: "submitting", reviewError: undefined });
-    let result: SubmitResult | void;
+    let result: SubmitResult | undefined;
     try {
       if (config.schema) {
         const checked = await config.schema["~standard"].validate(values);
@@ -205,10 +232,15 @@ export function createWizardController(config: WizardConfig): WizardController {
           result = { fieldErrors, error };
         }
       }
-      result ??= (await config.onSubmit(values)) ?? undefined;
+      if (!result) {
+        saving = true;
+        update({});
+        result = (await config.onSubmit(values)) ?? undefined;
+      }
     } catch {
       result = { error: config.messages?.submitFailed ?? "Something went wrong. Please try again." };
     }
+    saving = false;
 
     const fieldErrors = result?.fieldErrors ?? {};
     const first = steps().find((s) => specsOf(s).some((f) => fieldErrors[f.name]));
@@ -228,6 +260,7 @@ export function createWizardController(config: WizardConfig): WizardController {
       update({ status: "error", reviewError: result.error });
       return result;
     }
+    saved = { ...saved, ...values };
     update({ status: "success" });
   }
 
@@ -274,8 +307,13 @@ export function createWizardController(config: WizardConfig): WizardController {
           return result && result.fieldErrors && stepOf(Object.keys(result.fieldErrors)[0] ?? "") === step ? result : undefined;
         },
         // Back is the form's secondary button; the first step only has one if the wizard can be left.
-        onCancel: first ? config.onExit : () => back(currentValues()),
+        onCancel: first && !config.onExit ? undefined : () => back(currentValues()),
       };
+    },
+
+    setDraft(values) {
+      draft = values;
+      if (isUnsaved({ ...state.values, ...draft }) !== state.unsaved) update({});
     },
 
     back,

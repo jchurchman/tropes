@@ -1,4 +1,5 @@
 import { defineDetail, defineDetailElement, type TropeDetailElement } from "../src/detail";
+import { confirm } from "../src/dialog";
 import { defineTable, defineTableElement, type TropeTableElement } from "../src/table";
 import { pretendApi } from "./api";
 import { projects as seed, projectsCollection, type Project } from "./projects";
@@ -14,10 +15,21 @@ const table = document.querySelector<TropeTableElement>("#projects")!;
 const detail = document.querySelector<TropeDetailElement>("#project")!;
 
 const hrefFor = (slug: string | null) => (slug ? `?project=${encodeURIComponent(slug)}` : location.pathname);
-function navigate(href: string) {
+async function navigate(href: string) {
+  if (!(await mayLeave())) return;
   history.pushState(null, "", href);
   void show(true);
 }
+
+const askToDiscard = () =>
+  confirm({ title: "Discard your changes?", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true });
+/** Ask before leaving an edit form with changes, and close it if the answer is yes. */
+async function mayLeave() {
+  if (detail.unsaved && !(await askToDiscard())) return false;
+  detail.controller?.stopEditing();
+  return true;
+}
+const warn = (event: Event) => event.preventDefault(); // the browser shows its own "Leave site?"
 
 table.config = defineTable({
   ...projectsCollection,
@@ -40,7 +52,9 @@ detail.config = defineDetail<Project>({
       detail.item = saved;
       void loadList();
     },
+    confirmDiscard: askToDiscard,
   },
+  onUnsaved: (unsaved) => (unsaved ? addEventListener("beforeunload", warn) : removeEventListener("beforeunload", warn)),
 });
 
 async function loadList() {
@@ -71,6 +85,9 @@ async function show(navigated: boolean) {
   }
 }
 
-addEventListener("popstate", () => void show(true));
+addEventListener("popstate", async () => {
+  if (await mayLeave()) void show(true);
+  else history.pushState(null, "", hrefFor(shown)); // the browser already changed the URL
+});
 void show(false);
 void loadList();

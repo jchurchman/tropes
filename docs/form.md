@@ -123,6 +123,12 @@ option's label exactly counts as picking it. `attachCombobox` is exported for us
 with a `mode: "inline"` (list always shown, best match highlighted, Escape left to the
 container) that the [command palette](command.md) uses.
 
+## Unsaved changes
+
+`form.unsaved` says whether the form has changes, and `onUnsaved(unsaved)` runs when that flips.
+`onCancel(unsaved)` adds a Cancel button and tells you whether there's something to lose. See
+[Unsaved changes](navigation.md#unsaved-changes).
+
 ## Events
 
 | Event | `detail` | When |

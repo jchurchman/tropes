@@ -15,7 +15,8 @@ export type DetailShown<Item> =
 export interface DetailActions {
   edit(): void;
   save(values: Values): Promise<SubmitResult | void>;
-  stopEditing(): void;
+  cancelEditing(): Promise<void>;
+  setUnsaved(unsaved: boolean): void;
 }
 
 export interface DetailView<Item> {
@@ -68,8 +69,13 @@ export function detailView<Item>(detail: ResolvedDetail<Item>, block: string, ac
 
     if (editing) {
       const formHost = el("div", { className: `${block}__edit-form` });
-      const form = createFormController(editForm(detail, item, actions.save, actions.stopEditing));
-      unmountForm = formRenderer.mount(formHost, form);
+      const form = createFormController(editForm(detail, item, actions.save, () => void actions.cancelEditing()));
+      const unmount = formRenderer.mount(formHost, form);
+      const unsubscribe = form.subscribe(({ unsaved }) => actions.setUnsaved(unsaved));
+      unmountForm = () => {
+        unsubscribe();
+        unmount();
+      };
       element.replaceChildren(node, formHost);
       return;
     }

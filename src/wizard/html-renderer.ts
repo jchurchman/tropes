@@ -61,7 +61,12 @@ export const htmlRenderer: WizardRenderer = {
       body.replaceChildren(...parts);
 
       form = createFormController(wizard.stepForm(step, () => form?.output() ?? {}));
-      unmountForm = formRenderer.mount(formHost, form);
+      const unmount = formRenderer.mount(formHost, form);
+      const unsubscribe = form.subscribe(({ values }) => wizard.setDraft(values));
+      unmountForm = () => {
+        unsubscribe();
+        unmount();
+      };
       if (state.pending) {
         form.showErrors(state.pending.errors, state.pending.formError); // focuses the error summary
       } else if (!first) {

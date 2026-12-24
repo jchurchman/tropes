@@ -9,8 +9,6 @@ items here as they land.
 
 ## 3. Design changes
 
-- [ ] **Unsaved changes** (F6). Expose whether a form or wizard has changes, and let the app
-  intercept Cancel. The warning itself is the app's.
 - [ ] **Shell: a header slot for actions** (F10), such as Sign out, a "New" button or a ⌘K trigger.
 
 ## 4. Small gaps

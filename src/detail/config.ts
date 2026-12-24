@@ -23,6 +23,11 @@ export interface EditConfig<Item> {
    * `{ item }` with the updated item to show it at once; return nothing and set the new item yourself.
    */
   onSave: (item: Item, values: Values) => void | SubmitResult | { item: Item } | Promise<void | SubmitResult | { item: Item }>;
+  /**
+   * Called when someone cancels with unsaved changes. Return true to drop them, or false to keep
+   * editing. Without it, Cancel always drops them.
+   */
+  confirmDiscard?: (item: Item) => boolean | Promise<boolean>;
 }
 
 /** How one item is shown: shared by `<trope-detail>` and list-detail's detail view. */
@@ -38,6 +43,8 @@ export interface DetailContent<Item> {
   };
   /** Adds an Edit button that swaps the fields for a form. */
   edit?: EditConfig<Item>;
+  /** Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunload` listener. */
+  onUnsaved?: (unsaved: boolean) => void;
   /** The level of the item's heading, and of the "doesn't exist" heading. Default 2. */
   heading?: HeadingLevel;
 }

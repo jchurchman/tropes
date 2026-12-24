@@ -228,7 +228,7 @@ export const htmlRenderer: FormRenderer = {
     const actions = el("div", { className: "trope-form__actions" }, submit);
     if (config.onCancel) {
       const cancel = el("button", { type: "button", className: "trope-form__cancel" }, labels.cancel);
-      cancel.addEventListener("click", () => config.onCancel?.());
+      cancel.addEventListener("click", () => controller.cancel());
       actions.append(cancel);
     }
     form.append(actions);

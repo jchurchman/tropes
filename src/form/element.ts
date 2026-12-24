@@ -1,6 +1,7 @@
 import type { FormConfig } from "./config";
 import { createFormController, type FormController, type FormState } from "./core";
 import { htmlRenderer, type FormRenderer } from "./html-renderer";
+import { watchUnsaved } from "../shared/unsaved";
 
 export interface FormEventDetail {
   state: FormState;
@@ -38,19 +39,28 @@ export class TropeFormElement extends HTMLElement {
     return this.#controller;
   }
 
+  /** Whether leaving now would lose changes. False while a submit is being saved, and after it. */
+  get unsaved(): boolean {
+    return this.#controller?.getState().unsaved ?? false;
+  }
+
   connectedCallback() {
     this.#remount();
   }
 
   disconnectedCallback() {
-    this.#unmount?.();
+    this.#teardown();
+  }
+
+  #teardown() {
+    const unmount = this.#unmount;
     this.#unmount = undefined;
+    this.#controller = undefined;
+    unmount?.();
   }
 
   #remount() {
-    this.#unmount?.();
-    this.#unmount = undefined;
-    this.#controller = undefined;
+    this.#teardown();
     if (!this.isConnected || !this.#config) return;
 
     const controller = createFormController(this.#config);
@@ -69,9 +79,11 @@ export class TropeFormElement extends HTMLElement {
       }
     });
     const unmount = this.#renderer.mount(this, controller);
+    const unwatch = watchUnsaved(controller, this.#config.onUnsaved);
     this.#controller = controller;
     this.#unmount = () => {
       stop();
+      unwatch();
       unmount();
     };
   }

@@ -1,4 +1,5 @@
 import { firstPathKey } from "../schema/standard-schema";
+import { sameValue } from "../shared/unsaved";
 import {
   isGroup,
   normalizeOptions,
@@ -29,6 +30,11 @@ export interface FormState {
   status: SubmitStatus;
   /** Increases on every failed submit, so renderers know to move focus to the summary. */
   failedSubmits: number;
+  /**
+   * A visible field differs from its initial value, or from what was last submitted. False while
+   * onSubmit runs, so the app can navigate there; true again if it fails.
+   */
+  unsaved: boolean;
 }
 
 export interface FormController {
@@ -54,6 +60,8 @@ export interface FormController {
   /** The values onSubmit would receive: visible fields only, numbers as numbers. */
   output(): Values;
   reset(): void;
+  /** The Cancel button: calls the config's onCancel. */
+  cancel(): void;
   subscribe(listener: (state: FormState) => void): () => void;
 }
 
@@ -105,13 +113,18 @@ export function createFormController(config: FormConfig): FormController {
   const initial = (): Values =>
     Object.fromEntries(fields.map(({ spec }) => [spec.name, config.initialValues?.[spec.name] ?? emptyValue(spec)]));
 
-  let state: FormState = { values: initial(), errors: {}, status: "idle", failedSubmits: 0 };
+  let state: FormState = { values: initial(), errors: {}, status: "idle", failedSubmits: 0, unsaved: false };
+  // What `unsaved` compares with.
+  let saved = state.values;
+  let saving = false;
   // Errors from the schema or onSubmit (say, "That name is taken") can't be re-checked here, so
   // they stay until that field's value changes, not just until it loses focus.
   let external = new Set<string>();
 
   function update(patch: Partial<FormState>) {
     state = { ...state, ...patch };
+    const changed = (f: ResolvedField) => isVisible(f) && !sameValue(state.values[f.spec.name], saved[f.spec.name]);
+    state.unsaved = !saving && fields.some(changed);
     for (const listener of listeners) listener(state);
   }
 
@@ -227,6 +240,7 @@ export function createFormController(config: FormConfig): FormController {
         if (error) errors[field.spec.name] = error;
       }
       const fail = (patch: Partial<FormState>) => {
+        saving = false;
         update({ formError: undefined, ...patch, status: "error", failedSubmits: state.failedSubmits + 1 });
         return false;
       };
@@ -251,6 +265,8 @@ export function createFormController(config: FormConfig): FormController {
         }
       }
 
+      saving = true;
+      update({});
       try {
         const result = await config.onSubmit(out);
         if (result && (result.error || (result.fieldErrors && Object.keys(result.fieldErrors).length))) {
@@ -265,6 +281,8 @@ export function createFormController(config: FormConfig): FormController {
           external = new Set(Object.keys(errors));
           return fail({ errors, formError });
         }
+        saving = false;
+        saved = values;
         update({ status: "success" });
         return true;
       } catch {
@@ -279,8 +297,11 @@ export function createFormController(config: FormConfig): FormController {
 
     reset() {
       external = new Set();
-      update({ values: initial(), errors: {}, formError: undefined, status: "idle" });
+      saved = initial();
+      update({ values: saved, errors: {}, formError: undefined, status: "idle" });
     },
+
+    cancel: () => config.onCancel?.(state.unsaved),
 
     subscribe(listener) {
       listeners.add(listener);

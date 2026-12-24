@@ -400,3 +400,17 @@ Filters offer every option, not just those in the data, so the dropdown doesn't 
 Values that aren't listed still show, filter, sort (after the listed ones) and survive an edit, so one bad
 record can't break a page or be changed by accident. There's no `compare` function: the options' order
 covers the known cases.
+
+## 36. tropes knows about unsaved changes; the app warns
+
+Only tropes can tell whether a form, wizard or edit form has changes, so its elements say so (`unsaved`,
+`onUnsaved`). What to do about it is routing, which the app owns (decision 33): there's no `beforeunload`
+listener and no built-in warning. The one step the app couldn't reach was Cancel in edit mode, so that got
+`confirmDiscard`.
+
+`unsaved` turns false when the save starts, not when it finishes. Apps navigate inside `onSubmit` and
+`onSave`, and their own guard would otherwise ask about something just saved. The cost is no warning when
+the tab is closed mid-save.
+
+`<trope-detail>` used to keep an open edit form when the app showed a different item, so one item's values
+could be saved onto another. Now a different id ends editing.

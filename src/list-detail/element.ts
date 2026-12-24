@@ -1,5 +1,6 @@
 import type { ListDetailConfig } from "./config";
 import { createListDetailController, type ListDetailController } from "./core";
+import { watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer } from "./html-renderer";
 import type { MountedDetail } from "../detail/renderer";
 import type { ListDetailRenderer } from "./renderer";
@@ -18,6 +19,7 @@ export class TropeListDetailElement extends HTMLElement {
   #openId?: string | null;
   #mounted?: MountedDetail;
   #focusWanted = false;
+  #unwatch?: () => void;
 
   get config(): ListDetailConfig<any> | undefined {
     return this.#config;
@@ -85,6 +87,11 @@ export class TropeListDetailElement extends HTMLElement {
     else this.#focusWanted = true;
   }
 
+  /** Whether leaving now would lose changes in the edit form. False while they're being saved, and after. */
+  get unsaved(): boolean {
+    return this.#controller?.getState().unsaved ?? false;
+  }
+
   connectedCallback() {
     this.#remount();
   }
@@ -97,6 +104,8 @@ export class TropeListDetailElement extends HTMLElement {
     this.#mounted?.unmount();
     this.#mounted = undefined;
     this.#controller = undefined;
+    this.#unwatch?.();
+    this.#unwatch = undefined;
   }
 
   #remount() {
@@ -109,6 +118,7 @@ export class TropeListDetailElement extends HTMLElement {
     else void controller.load();
     controller.setOpenId(this.#openId);
     this.#mounted = this.#renderer.mount(this, controller);
+    this.#unwatch = watchUnsaved(controller, this.#config.onUnsaved);
     if (this.#focusWanted) {
       this.#focusWanted = false;
       this.#mounted.focus();

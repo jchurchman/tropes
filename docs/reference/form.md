@@ -91,6 +91,18 @@
 
 `void`
 
+##### unsaved
+
+###### Get Signature
+
+> **get** **unsaved**(): `boolean`
+
+Whether leaving now would lose changes. False while a submit is being saved, and after it.
+
+###### Returns
+
+`boolean`
+
 #### Methods
 
 ##### connectedCallback()
@@ -771,9 +783,15 @@ Short machine name, e.g. "contact". Names the agent tool: submit_contact.
 
 ##### onCancel?
 
-> `optional` **onCancel?**: () => `void`
+> `optional` **onCancel?**: (`unsaved`) => `void`
 
-Adds a Cancel button.
+Adds a Cancel button. `unsaved` says whether there are changes, so you can ask before dropping them.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
 
 ###### Returns
 
@@ -792,6 +810,22 @@ Adds a Cancel button.
 ###### Returns
 
 `void` \| [`SubmitResult`](#submitresult) \| `Promise`\<`void` \| [`SubmitResult`](#submitresult)\>
+
+##### onUnsaved?
+
+> `optional` **onUnsaved?**: (`unsaved`) => `void`
+
+Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunload` listener.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
+
+###### Returns
+
+`void`
 
 ##### schema?
 

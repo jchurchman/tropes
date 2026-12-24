@@ -44,9 +44,14 @@ change, and `subscribe` returns a function that stops listening. Beyond that:
 
 - **form:** `fields` (each with its `spec` and `group`), `labels`, `isVisible(field)`,
   `setValue(name, value)`, `touch(name)`, `rememberOptions(name, options)` and
-  `optionLabel(name, value)` for comboboxes, `submit()`. State holds `values`, `errors`,
+  `optionLabel(name, value)` for comboboxes, `submit()`, and `cancel()` for the
+  Cancel button (drawn only if `config.onCancel` is set). State holds `values`, `errors`,
   `formError`, `status` and `failedSubmits` (move focus to the summary when it goes up).
   `attachCombobox` gives a renderer the keyboard-complete combobox.
+- **wizard:** call `setDraft(values)` whenever the open step's form changes, or `unsaved` misses what's
+  being typed.
+- **detail and list-detail, editing:** `edit()`, `save(values)`, and `cancelEditing()` for the form's Cancel.
+  Call `setUnsaved(unsaved)` when the edit form's `unsaved` changes.
 - **list-detail:** `visible()`, `openItem()`, `options(key)`, `idOf(item)`, `setText`,
   `setFilter`. State holds `openId`. `resolved` holds labels and resolved fields (each field has
   a `read(item)`). `config.itemHref(id)` gives

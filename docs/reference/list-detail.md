@@ -173,6 +173,18 @@ An id that isn't in `items` shows "doesn't exist" once they've loaded.
 
 `void`
 
+##### unsaved
+
+###### Get Signature
+
+> **get** **unsaved**(): `boolean`
+
+Whether leaving now would lose changes in the edit form. False while they're being saved, and after.
+
+###### Returns
+
+`boolean`
+
 #### Methods
 
 ##### connectedCallback()
@@ -335,6 +347,23 @@ Fields the search box looks in. Omit for no search box.
 `Item`
 
 #### Properties
+
+##### confirmDiscard?
+
+> `optional` **confirmDiscard?**: (`item`) => `boolean` \| `Promise`\<`boolean`\>
+
+Called when someone cancels with unsaved changes. Return true to drop them, or false to keep
+editing. Without it, Cancel always drops them.
+
+###### Parameters
+
+###### item
+
+`Item`
+
+###### Returns
+
+`boolean` \| `Promise`\<`boolean`\>
 
 ##### fields?
 
@@ -657,6 +686,26 @@ always the browser's.
 
 `void`
 
+##### onUnsaved?
+
+> `optional` **onUnsaved?**: (`unsaved`) => `void`
+
+Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunload` listener.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
+
+###### Returns
+
+`void`
+
+###### Inherited from
+
+[`DetailContent`](detail.md#detailcontent).[`onUnsaved`](detail.md#onunsaved-1)
+
 ##### search?
 
 > `optional` **search?**: `string`[]
@@ -684,6 +733,16 @@ Fields the search box looks in. Omit for no search box.
 > `readonly` **resolved**: [`ResolvedConfig`](#resolvedconfig)\<`Item`\>
 
 #### Methods
+
+##### cancelEditing()
+
+> **cancelEditing**(): `Promise`\<`void`\>
+
+The edit form's Cancel: ends editing, after config.edit.confirmDiscard agrees if there are changes.
+
+###### Returns
+
+`Promise`\<`void`\>
 
 ##### edit()
 
@@ -848,9 +907,27 @@ Show an item, or the list for null. The app calls this (through `openId`) when i
 
 `void`
 
+##### setUnsaved()
+
+> **setUnsaved**(`unsaved`): `void`
+
+A renderer says when its edit form's `unsaved` changes.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
+
+###### Returns
+
+`void`
+
 ##### stopEditing()
 
 > **stopEditing**(): `void`
+
+End editing now, dropping any changes.
 
 ###### Returns
 
@@ -1039,6 +1116,12 @@ The open item, or null for the list. Undefined until the app says; the list show
 ##### status
 
 > **status**: [`LoadStatus`](#loadstatus)
+
+##### unsaved
+
+> **unsaved**: `boolean`
+
+The edit form has changes. False while onSave runs, so the app can navigate there; true again if it fails.
 
 ***
 

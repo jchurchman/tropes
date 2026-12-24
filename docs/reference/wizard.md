@@ -92,6 +92,18 @@ final submit. All bubble and are composed.
 
 `void`
 
+##### unsaved
+
+###### Get Signature
+
+> **get** **unsaved**(): `boolean`
+
+Whether leaving now would lose answers. False while the wizard is being submitted, and after it.
+
+###### Returns
+
+`boolean`
+
 #### Methods
 
 ##### connectedCallback()
@@ -146,9 +158,15 @@ Short machine name, e.g. "onboarding". Names the agent tool: submit_onboarding.
 
 ##### onExit?
 
-> `optional` **onExit?**: () => `void`
+> `optional` **onExit?**: (`unsaved`) => `void`
 
-Adds a Back button on the first step that calls this (e.g. leave the wizard).
+Adds a Back button on the first step that calls this (e.g. leave the wizard). `unsaved` says whether there are changes.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
 
 ###### Returns
 
@@ -169,6 +187,22 @@ Called once, at the end, with every answer from the steps that were shown.
 ###### Returns
 
 `void` \| [`SubmitResult`](form.md#submitresult) \| `Promise`\<`void` \| [`SubmitResult`](form.md#submitresult)\>
+
+##### onUnsaved?
+
+> `optional` **onUnsaved?**: (`unsaved`) => `void`
+
+Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunload` listener.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
+
+###### Returns
+
+`void`
 
 ##### review?
 
@@ -263,6 +297,22 @@ From the review page: change a field's answer.
 ###### Returns
 
 [`WizardState`](#wizardstate)
+
+##### setDraft()
+
+> **setDraft**(`values`): `void`
+
+What's in the open step's form so far. Call it on every change to the form, so `unsaved` counts it.
+
+###### Parameters
+
+###### values
+
+[`Values`](form.md#values-1)
+
+###### Returns
+
+`void`
 
 ##### step()
 
@@ -486,6 +536,13 @@ A submit error that belongs to no step, shown on the review page.
 ##### status
 
 > **status**: [`WizardStatus`](#wizardstatus)
+
+##### unsaved
+
+> **unsaved**: `boolean`
+
+An answer, on any step, differs from its initial value or from what was last submitted. False
+while onSubmit runs, so the app can navigate there; true again if it fails.
 
 ##### values
 

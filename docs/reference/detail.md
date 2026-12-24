@@ -144,6 +144,18 @@ new object when it changes: the same one again does nothing, and tropes never ch
 
 `void`
 
+##### unsaved
+
+###### Get Signature
+
+> **get** **unsaved**(): `boolean`
+
+Whether leaving now would lose changes in the edit form. False while they're being saved, and after.
+
+###### Returns
+
+`boolean`
+
 #### Methods
 
 ##### connectedCallback()
@@ -318,6 +330,26 @@ browser follows the link. New-tab clicks are always the browser's.
 
 `void`
 
+##### onUnsaved?
+
+> `optional` **onUnsaved?**: (`unsaved`) => `void`
+
+Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunload` listener.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
+
+###### Returns
+
+`void`
+
+###### Inherited from
+
+[`DetailContent`](#detailcontent).[`onUnsaved`](#onunsaved-1)
+
 ##### title
 
 > **title**: `string`
@@ -372,6 +404,22 @@ Adds an Edit button that swaps the fields for a form.
 
 The level of the item's heading, and of the "doesn't exist" heading. Default 2.
 
+##### onUnsaved?
+
+> `optional` **onUnsaved?**: (`unsaved`) => `void`
+
+Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunload` listener.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
+
+###### Returns
+
+`void`
+
 ***
 
 ### DetailController
@@ -393,6 +441,16 @@ The level of the item's heading, and of the "doesn't exist" heading. Default 2.
 > `readonly` **resolved**: [`ResolvedDetail`](#resolveddetail)\<`Item`\>
 
 #### Methods
+
+##### cancelEditing()
+
+> **cancelEditing**(): `Promise`\<`void`\>
+
+The edit form's Cancel: ends editing, after config.edit.confirmDiscard agrees if there are changes.
+
+###### Returns
+
+`Promise`\<`void`\>
 
 ##### edit()
 
@@ -446,7 +504,7 @@ Save the edit form's values through config.edit.onSave. Errors it returns go bac
 
 > **setItem**(`item`): `void`
 
-The app's item: undefined while loading, null if there's no such item. An open edit form stays.
+The app's item: undefined while loading, null if there's no such item. An open edit form stays, unless it was for another item.
 
 ###### Parameters
 
@@ -458,9 +516,27 @@ The app's item: undefined while loading, null if there's no such item. An open e
 
 `void`
 
+##### setUnsaved()
+
+> **setUnsaved**(`unsaved`): `void`
+
+A renderer says when its edit form's `unsaved` changes.
+
+###### Parameters
+
+###### unsaved
+
+`boolean`
+
+###### Returns
+
+`void`
+
 ##### stopEditing()
 
 > **stopEditing**(): `void`
+
+End editing now, dropping any changes.
 
 ###### Returns
 
@@ -578,6 +654,12 @@ A short message about the last action, e.g. "Saved.", for a status region.
 > **status**: `"loading"` \| `"ready"` \| `"missing"`
 
 "loading" until the app sets the item, "missing" when it set null.
+
+##### unsaved
+
+> **unsaved**: `boolean`
+
+The edit form has changes. False while onSave runs, so the app can navigate there; true again if it fails.
 
 ***
 

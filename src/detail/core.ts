@@ -1,4 +1,5 @@
 import type { SubmitResult, Values } from "../form/config";
+import { createDiscard } from "./discard";
 import { resolveDetail, type DetailConfig, type ResolvedDetail } from "./config";
 
 export interface DetailState<Item> {
@@ -9,6 +10,8 @@ export interface DetailState<Item> {
   error?: string;
   /** The item is being edited. */
   editing: boolean;
+  /** The edit form has changes. False while onSave runs, so the app can navigate there; true again if it fails. */
+  unsaved: boolean;
   /** A short message about the last action, e.g. "Saved.", for a status region. */
   notice?: string;
 }
@@ -17,12 +20,17 @@ export interface DetailController<Item> {
   readonly resolved: ResolvedDetail<Item>;
   readonly config: DetailConfig<Item>;
   getState(): DetailState<Item>;
-  /** The app's item: undefined while loading, null if there's no such item. An open edit form stays. */
+  /** The app's item: undefined while loading, null if there's no such item. An open edit form stays, unless it was for another item. */
   setItem(item: Item | null | undefined): void;
   setError(message: string | undefined): void;
   /** Start editing (needs config.edit). */
   edit(): void;
+  /** The edit form's Cancel: ends editing, after config.edit.confirmDiscard agrees if there are changes. */
+  cancelEditing(): Promise<void>;
+  /** End editing now, dropping any changes. */
   stopEditing(): void;
+  /** A renderer says when its edit form's `unsaved` changes. */
+  setUnsaved(unsaved: boolean): void;
   /** Save the edit form's values through config.edit.onSave. Errors it returns go back to the form. */
   save(values: Values): Promise<SubmitResult | void>;
   subscribe(listener: (state: DetailState<Item>) => void): () => void;
@@ -31,14 +39,22 @@ export interface DetailController<Item> {
 export function createDetailController<Item>(config: DetailConfig<Item>): DetailController<Item> {
   const resolved = resolveDetail(config);
   const listeners = new Set<(state: DetailState<Item>) => void>();
-  let state: DetailState<Item> = { status: "loading", editing: false };
+  let state: DetailState<Item> = { status: "loading", editing: false, unsaved: false };
   // The item the form was opened on, kept up to date, in case the app sets null while it's open.
   let editingItem: Item | undefined;
 
+  const idOf = (item: Item) => String(resolved.fields.get(resolved.id)!.read(item));
+
   function update(patch: Partial<DetailState<Item>>) {
     state = { ...state, ...patch };
+    if (!state.editing) state.unsaved = false;
     for (const listener of listeners) listener(state);
   }
+
+  const stopEditing = () => {
+    if (state.editing) update({ editing: false });
+  };
+  const discard = createDiscard({ isEditing: () => state.editing, stop: stopEditing });
 
   return {
     resolved,
@@ -49,8 +65,9 @@ export function createDetailController<Item>(config: DetailConfig<Item>): Detail
       if (item === undefined) update({ status: "loading", item: undefined });
       else if (item === null) update({ status: "missing", item: undefined });
       else {
+        const other = editingItem !== undefined && idOf(item) !== idOf(editingItem);
         editingItem = item;
-        update({ status: "ready", item });
+        update({ status: "ready", item, ...(other ? { editing: false } : {}) });
       }
     },
     setError: (error) => update({ error }),
@@ -58,11 +75,20 @@ export function createDetailController<Item>(config: DetailConfig<Item>): Detail
     edit() {
       if (!config.edit || !state.item) return;
       editingItem = state.item;
-      update({ editing: true, notice: undefined });
+      discard.started();
+      update({ editing: true, unsaved: false, notice: undefined });
     },
 
-    stopEditing() {
-      if (state.editing) update({ editing: false });
+    cancelEditing() {
+      const item = state.item ?? editingItem;
+      const ask = config.edit?.confirmDiscard;
+      return discard.cancel(state.unsaved && ask && item ? () => ask(item) : undefined);
+    },
+
+    stopEditing,
+
+    setUnsaved(unsaved) {
+      if (state.editing && unsaved !== state.unsaved) update({ unsaved });
     },
 
     async save(values) {

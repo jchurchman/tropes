@@ -1,5 +1,6 @@
 import type { DetailConfig } from "./config";
 import { createDetailController, type DetailController } from "./core";
+import { watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer } from "./html-renderer";
 import type { DetailRenderer, MountedDetail } from "./renderer";
 
@@ -15,6 +16,7 @@ export class TropeDetailElement extends HTMLElement {
   #item?: unknown;
   #error?: string;
   #focusWanted = false;
+  #unwatch?: () => void;
 
   get config(): DetailConfig<any> | undefined {
     return this.#config;
@@ -68,6 +70,11 @@ export class TropeDetailElement extends HTMLElement {
     else this.#focusWanted = true;
   }
 
+  /** Whether leaving now would lose changes in the edit form. False while they're being saved, and after. */
+  get unsaved(): boolean {
+    return this.#controller?.getState().unsaved ?? false;
+  }
+
   connectedCallback() {
     this.#remount();
   }
@@ -80,6 +87,8 @@ export class TropeDetailElement extends HTMLElement {
     this.#mounted?.unmount();
     this.#mounted = undefined;
     this.#controller = undefined;
+    this.#unwatch?.();
+    this.#unwatch = undefined;
   }
 
   #remount() {
@@ -90,6 +99,7 @@ export class TropeDetailElement extends HTMLElement {
     controller.setItem(this.#item);
     this.#controller = controller;
     this.#mounted = this.#renderer.mount(this, controller);
+    this.#unwatch = watchUnsaved(controller, this.#config.onUnsaved);
     if (this.#focusWanted) {
       this.#focusWanted = false;
       this.#mounted.focus();

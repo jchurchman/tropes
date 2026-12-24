@@ -1,4 +1,5 @@
 import { resolveConfig, type ListDetailConfig, type ResolvedConfig } from "./config";
+import { createDiscard } from "../detail/discard";
 import type { SubmitResult } from "../form/config";
 import { createItemSource, distinctValues, ITEMS_WITH_SOURCE } from "../shared/query";
 
@@ -17,6 +18,8 @@ export interface ListDetailState<Item> {
   openId: string | null | undefined;
   /** The open item is being edited. */
   editing: boolean;
+  /** The edit form has changes. False while onSave runs, so the app can navigate there; true again if it fails. */
+  unsaved: boolean;
   /** A short message about the last action, e.g. "Saved.", for a status region. */
   notice?: string;
 }
@@ -42,7 +45,12 @@ export interface ListDetailController<Item> {
   setOpenId(id: string | null | undefined): void;
   /** Start editing the open item (needs config.edit). */
   edit(): void;
+  /** The edit form's Cancel: ends editing, after config.edit.confirmDiscard agrees if there are changes. */
+  cancelEditing(): Promise<void>;
+  /** End editing now, dropping any changes. */
   stopEditing(): void;
+  /** A renderer says when its edit form's `unsaved` changes. */
+  setUnsaved(unsaved: boolean): void;
   /**
    * Save the edit form's values through config.edit.onSave. Errors it returns are handed back for
    * the form to show; otherwise editing ends and the list updates.
@@ -68,6 +76,7 @@ export function createListDetailController<Item>(
     query: { text: "", filters: {} },
     openId: undefined,
     editing: false,
+    unsaved: false,
   };
   let visibleCache: Item[] | undefined;
   // With filtering "source", filter dropdowns offer the values from the unfiltered list.
@@ -82,9 +91,15 @@ export function createListDetailController<Item>(
 
   function update(patch: Partial<ListDetailState<Item>>) {
     state = { ...state, ...patch };
+    if (!state.editing) state.unsaved = false;
     if (patch.items || patch.query) visibleCache = undefined;
     for (const listener of listeners) listener(state);
   }
+
+  const stopEditing = () => {
+    if (state.editing) update({ editing: false });
+  };
+  const discard = createDiscard({ isEditing: () => state.editing, stop: stopEditing });
 
   const idOf = (item: Item) => String(idField.read(item));
   function openItem(): Item | undefined {
@@ -170,11 +185,20 @@ export function createListDetailController<Item>(
       const item = openItem();
       if (!config.edit || !item) return;
       editingItem = item;
-      update({ editing: true, notice: undefined });
+      discard.started();
+      update({ editing: true, unsaved: false, notice: undefined });
     },
 
-    stopEditing() {
-      if (state.editing) update({ editing: false });
+    cancelEditing() {
+      const item = openItem() ?? editingItem;
+      const ask = config.edit?.confirmDiscard;
+      return discard.cancel(state.unsaved && ask && item ? () => ask(item) : undefined);
+    },
+
+    stopEditing,
+
+    setUnsaved(unsaved) {
+      if (state.editing && unsaved !== state.unsaved) update({ unsaved });
     },
 
     async save(values) {

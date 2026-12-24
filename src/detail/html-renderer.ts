@@ -27,6 +27,7 @@ export const htmlRenderer: DetailRenderer = {
     let first = true;
     let last = controller.getState();
     let lastMessage = "";
+    let lastId: string | undefined;
     let focusWanted = false;
 
     function sync() {
@@ -53,10 +54,14 @@ export const htmlRenderer: DetailRenderer = {
       }
       if (notice.textContent !== (state.notice ?? "")) notice.textContent = state.notice ?? "";
 
+      // Into the edit form's first field; back to the Edit button when editing ends, but not when it
+      // ended because the app moved to another item: focus() is for the app to ask.
+      const id = state.item === undefined ? lastId : String(resolved.fields.get(resolved.id)!.read(state.item));
       if (!first && state.editing !== last.editing) {
         if (state.editing) view.focusFirstField();
-        else view.focusEditButton();
+        else if (id === lastId) view.focusEditButton();
       }
+      lastId = id;
       if (focusWanted && !loading && root.isConnected) focusWanted = !view.focusHeading();
       first = false;
       last = state;
