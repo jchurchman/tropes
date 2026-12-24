@@ -7,10 +7,6 @@ only the packed package and its docs. Numbers like F7 are entries in `../tropes-
 first. Each bug fix starts with a failing test. Record decisions in `docs/decisions.md`, and delete
 items here as they land.
 
-## 3. Design changes
-
-- [ ] **Shell: a header slot for actions** (F10), such as Sign out, a "New" button or a ⌘K trigger.
-
 ## 4. Small gaps
 
 - [ ] Table: put `data-field` and the field type on `td`, as `th` has `data-field` (F14,

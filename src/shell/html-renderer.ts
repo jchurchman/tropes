@@ -5,27 +5,29 @@ import { footerGroups, resolveLabels, samePath, type NavLink, type ShellConfig }
 export interface ShellRenderer {
   /**
    * Draw the page chrome around `content` (the nodes the page put inside the element), which
-   * ends up in <main>, marking the links to `current`. Returns { setCurrent, unmount }: setCurrent
-   * re-marks the links, unmount removes the chrome and hands `content` back to the host.
+   * ends up in <main>, marking the links to `current`. `actions` are the page's own elements for the
+   * header (slot="actions"), to place as they are. Returns { setCurrent, unmount }: setCurrent
+   * re-marks the links, unmount removes the chrome and hands `content` and `actions` back to the host.
    */
   mount(
     host: HTMLElement,
     config: ShellConfig,
     content: Node[],
     current: string,
+    actions: Node[],
   ): { setCurrent(current: string): void; unmount(): void };
 }
 
 let instanceCount = 0;
 
 /**
- * Skip link, <header> with brand and primary <nav> (plus a menu button for small screens),
+ * Skip link, <header> with brand, primary <nav> (plus a menu button for small screens) and the page's actions,
  * optional <aside> with grouped section nav, <main>, and a <footer> with link groups. The
  * current page gets aria-current="page", and a link whose section is current gets "true". Layout and the small-screen breakpoint are left to
  * CSS: the header carries data-menu="open" while the menu is expanded.
  */
 export const htmlRenderer: ShellRenderer = {
-  mount(host, config, content, current) {
+  mount(host, config, content, current, actions) {
     const id = `trope-shell-${++instanceCount}`;
     const labels = resolveLabels(config);
     const isCurrent = config.isCurrent ?? samePath;
@@ -54,6 +56,9 @@ export const htmlRenderer: ShellRenderer = {
     const primary = el("nav", { className: "trope-shell__nav" }, menu, navList);
     primary.setAttribute("aria-label", labels.primaryNav);
     const header = el("header", { className: "trope-shell__header" }, brand, primary);
+    // Outside the nav, so they stay in view while the small-screen menu is closed.
+    const actionBar = el("div", { className: "trope-shell__actions" }, ...actions);
+    if (actions.length) header.append(actionBar);
 
     const setMenu = (open: boolean) => {
       menu.setAttribute("aria-expanded", String(open));
@@ -111,7 +116,7 @@ export const htmlRenderer: ShellRenderer = {
     return {
       setCurrent,
       unmount() {
-        host.append(...main.childNodes);
+        host.append(...actionBar.childNodes, ...main.childNodes);
         root.remove();
       },
     };

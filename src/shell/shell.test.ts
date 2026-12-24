@@ -127,6 +127,59 @@ describe("<trope-shell>", () => {
     el.remove();
     expect(el.children[0]?.tagName).toBe("H1");
   });
+
+  describe("header actions", () => {
+    function mountWithActions(html = `<h1>Hello</h1><div slot="actions"><button id="out">Sign out</button></div><p>Page</p>`) {
+      const el = document.createElement("trope-shell") as TropeShellElement;
+      el.innerHTML = html;
+      document.body.append(el);
+      return el;
+    }
+    const names = (nodes: Iterable<Element>) => [...nodes].map((n) => n.textContent);
+
+    it("moves slot=actions children into the header, after the nav, and the rest into main", () => {
+      const el = mountWithActions();
+      const button = el.querySelector("#out")!;
+      el.config = config;
+      const header = el.querySelector("header")!;
+      expect([...header.children].map((c) => c.className)).toEqual(["trope-shell__brand", "trope-shell__nav", "trope-shell__actions"]);
+      expect(header.querySelector(".trope-shell__actions button")).toBe(button);
+      expect(names(el.querySelector("main")!.children)).toEqual(["Hello", "Page"]);
+    });
+
+    it("keeps several in order, and leaves a slot attribute deeper in the page alone", () => {
+      const el = mountWithActions(`<a slot="actions" href="/new">New</a><section><b slot="actions">Deep</b></section><button slot="actions">Out</button>`);
+      el.config = config;
+      expect(names(el.querySelector(".trope-shell__actions")!.children)).toEqual(["New", "Out"]);
+      expect(el.querySelector("main section b")).not.toBeNull();
+    });
+
+    it("draws nothing extra without actions", () => {
+      expect(mount().querySelector(".trope-shell__actions")).toBeNull();
+    });
+
+    it("keeps them through a new config, with the page's own changes, and gives them back on removal", () => {
+      const el = mountWithActions();
+      const group = el.querySelector("[slot=actions]")!;
+      el.config = config;
+      group.append("!");
+      el.config = { ...config, sidebar: undefined };
+      expect(el.querySelectorAll(".trope-shell__actions")).toHaveLength(1);
+      expect(el.querySelector(".trope-shell__actions")!.firstElementChild).toBe(group);
+      expect(group.textContent).toBe("Sign out!");
+      el.remove();
+      expect(group.parentNode).toBe(el);
+      expect(names(el.children).sort()).toEqual(["Hello", "Page", "Sign out!"]);
+    });
+
+    it("doesn't bring back an action the page removed", () => {
+      const el = mountWithActions();
+      el.config = config;
+      el.querySelector("[slot=actions]")!.remove();
+      el.config = { ...config };
+      expect(el.querySelector("#out")).toBeNull();
+    });
+  });
 });
 
 describe("llmsTxt", () => {

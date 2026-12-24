@@ -14,6 +14,9 @@
       .trope-shell__brand { font-weight: 700; color: inherit; text-decoration: none; }
       .trope-shell__nav-list { display: flex; gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
       .trope-shell__menu { display: none; font: inherit; }
+      .trope-shell__nav { margin-left: auto; }
+      .trope-shell__actions [slot] { display: flex; gap: 0.5rem; }
+      .trope-shell__actions button { font: inherit; padding: 0.3rem 0.75rem; }
       .trope-shell__body { display: grid; grid-template-columns: 14rem minmax(0, 1fr); }
       .trope-shell:not([data-sidebar]) .trope-shell__body { grid-template-columns: minmax(0, 1fr); }
       .trope-shell__sidebar { border-right: 1px solid #ddd; padding: 1rem 1.5rem; }
@@ -39,10 +42,15 @@
   </head>
   <body>
     <trope-shell id="shell">
+      <div slot="actions">
+        <button type="button" id="open-palette">Search <kbd>⌘K</kbd></button>
+        <button type="button" id="session">Sign out</button>
+      </div>
       <h1>Shell</h1>
       <p>Everything outside this paragraph and the llms.txt below — the skip link, header, menu
         button, sidebar and footer — comes from one config. Narrow the window to see the menu
-        button.</p>
+        button. The two buttons in the header are this page's own markup, marked
+        <code>slot="actions"</code>.</p>
       <h2>llms.txt for agents</h2>
       <pre id="llms"></pre>
     </trope-shell>

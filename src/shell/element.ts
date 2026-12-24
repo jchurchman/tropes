@@ -1,9 +1,12 @@
 import type { ShellConfig } from "./config";
 import { htmlRenderer, type ShellRenderer } from "./html-renderer";
 
+const isAction = (node: Node) => node instanceof Element && node.getAttribute("slot") === "actions";
+
 /**
  * <trope-shell>: wraps the page content you put inside it in <main> and draws the header,
- * optional sidebar and footer around it from `config`. Light DOM. Set `current` whenever your app
+ * optional sidebar and footer around it from `config`. Direct children with slot="actions" go in the
+ * header instead. Light DOM. Set `current` whenever your app
  * navigates; it never watches the URL itself.
  */
 export class TropeShellElement extends HTMLElement {
@@ -56,7 +59,9 @@ export class TropeShellElement extends HTMLElement {
   #remount() {
     this.#unmount();
     if (!this.isConnected || !this.#config) return;
-    this.#mounted = this.#renderer.mount(this, this.#config, [...this.childNodes], this.#current ?? location.href);
+    const nodes = [...this.childNodes];
+    const content = nodes.filter((node) => !isAction(node));
+    this.#mounted = this.#renderer.mount(this, this.#config, content, this.#current ?? location.href, nodes.filter(isAction));
   }
 }
 

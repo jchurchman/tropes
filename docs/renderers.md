@@ -33,7 +33,10 @@ controller, calls the controller's methods, and redraws when the controller noti
 | detail | `DetailRenderer` | `(host, controller)` | `{ focus(), unmount() }` |
 | table | `TableRenderer` | `(host, controller)` | `unmount()` |
 | board | `BoardRenderer` | `(host, board)` | `unmount()` |
-| shell | `ShellRenderer` | `(host, config, content, current)` | `{ setCurrent(current), unmount() }` |
+| shell | `ShellRenderer` | `(host, config, content, current, actions)` | `{ setCurrent(current), unmount() }` |
+
+A shell renderer places `content` in `<main>` and `actions` (the page's `slot="actions"` elements) in the
+header, as they are, and hands both back to the host on `unmount()`.
 
 Dialog has no renderer: it's a thin layer on native `<dialog>`.
 
