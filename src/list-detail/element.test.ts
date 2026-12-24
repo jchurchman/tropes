@@ -50,6 +50,23 @@ describe("<trope-list-detail>", () => {
     expect(el.querySelector("[role=status]")?.textContent).toBe("2 projects");
   });
 
+  it("wraps each meta value with a space between, and draws titles with the field's render", async () => {
+    const el = await mount({
+      ...config,
+      fields: [
+        { key: "slug" },
+        { key: "name", render: (v) => Object.assign(document.createElement("em"), { textContent: `${v}!` }) },
+        { key: "status" },
+        { key: "blurb" },
+      ],
+      list: { title: "name", meta: ["status", "blurb"] },
+    });
+    const meta = el.querySelector(".trope-ld__meta")!;
+    expect([...meta.querySelectorAll<HTMLElement>("[data-field]")].map((m) => [m.dataset.field, m.textContent])).toEqual([["status", "Active"], ["blurb", "First"]]);
+    expect(meta.textContent).toBe("Active First");
+    expect(el.querySelector(".trope-ld__title > em")?.textContent).toBe("Alpha!");
+  });
+
   it("narrows the list as you type", async () => {
     const el = await mount();
     const search = el.querySelector<HTMLInputElement>("input[type=search]")!;

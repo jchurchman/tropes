@@ -59,8 +59,9 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 | `title` | Names the board. |
 | `columns` | `{ id, label, limit? }[]`, in order. Default: one for each of the column field's [`options`](list-detail.md#fields-with-options); write them out to set a limit. A `limit` shows as "3 of 5" and marks the column when it's over; moves past it still work. |
 | `board.column` | Field holding each card's column id. Cards in an unknown column go to the first. |
-| `board.title` | Field shown as each card's title. |
+| `board.title` | Field shown as each card's title. It's drawn by the field's `render`, if it has one; announcements and button names use the plain value. With `cardHref` it goes inside a link, so don't return links or buttons. |
 | `board.meta` | Small extra fields on each card. |
+| `search`, `filters` | Fields to search in, and fields to filter by. See [Search and filters](#search-and-filters). |
 | `cardHref` | `(id) => url`. Makes card titles links, e.g. to the card's detail page. |
 | `onNavigate` | `(href) => void`. Called on a plain click on that link; pass it to your router ([Navigation](navigation.md)). Without it the browser follows the link. |
 | `onMove` | `(item, { column, index, before?, after? })`. Save the move here; `before` and `after` are the ids of its new neighbours. Return `{ error }` or throw to undo it. |
@@ -69,6 +70,22 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 Cards keep the order of `items`. A move shows at once; if `onMove` fails, the card
 goes back and the error is announced. Only that card goes back: other moves made meanwhile stay, and if
 the same card has already been moved again, the later move decides where it ends up.
+
+## Search and filters
+
+Set `search` and `filters` to get a search box and dropdowns above the columns. They hide cards;
+they don't take them out of their columns:
+
+- **Moves use the whole column.** Move up and Move down go past the next card you can see. Move to
+  top, Move to bottom and moves to another column use the real top and bottom. A dropped card lands
+  right after the visible card above it. `index`, `before` and `after` in `onMove` count hidden
+  cards, so the order you save is right, and so do the positions in announcements.
+- **Headings say both numbers:** "2 shown, 4 of 5". The limit still counts every card.
+- **The number of matches is announced**, and a column whose cards are all hidden says "No matching
+  cards".
+
+`filtering: "source"` isn't supported with these: your server would return only the matches, and the
+board needs every card to know a card's neighbours and each column's count. It throws an error.
 
 ## Moving cards
 
@@ -108,12 +125,19 @@ The Move menu follows the ARIA menu button pattern:
 |---|---|
 | `.trope-board`, `__columns` | the board and its column container |
 | `.trope-board__error`, `__status` | the `error` message, and "Loading…" |
+| `.trope-board__controls`, `__control`, `__results` | search and filter area, each labelled control, and the number of matches |
 | `.trope-board__column`, `[data-column]`, `[data-over-limit]` | each column |
 | `.trope-board__column-title`, `__count`, `__empty` | its heading, count, and empty message |
 | `.trope-board__cards`, `__card`, `[data-id]`, `--dragging` | the list and each card |
 | `.trope-board__card-title`, `__card-meta`, `__card-actions` | card parts |
-| `.trope-board__move`, `__menu`, `__menu-item` | the Move button and its menu (position the menu yourself) |
+| `.trope-board__card-meta > [data-field]` | each `meta` value |
+| `.trope-board__move`, `__menu`, `__menu-item` | the Move button and its menu |
 | `.trope-board__placeholder` | where a dragged card will land |
+
+The menu is a [popover](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API), so a scrolling
+board can't clip it. tropes places it: under its button, or above when there's more room there, and it
+follows the button when the page scrolls. Style its look, not its position. Browsers give popovers a
+border, padding and background of their own to override.
 
 ## Agent surface
 

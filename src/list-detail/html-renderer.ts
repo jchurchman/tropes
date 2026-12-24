@@ -2,7 +2,7 @@ import { el, errorLine, setMessage } from "../shared/dom";
 import { routedLink } from "../shared/link";
 import { keepFocus } from "../shared/keep-focus";
 import { renderControls } from "../shared/controls";
-import { renderValue } from "../shared/render-value";
+import { renderFields, renderValue } from "../shared/render-value";
 import { detailView } from "../detail/view";
 import type { ListDetailController } from "./core";
 import type { ListDetailRenderer } from "./renderer";
@@ -70,15 +70,13 @@ export const htmlRenderer: ListDetailRenderer = {
         const image = renderValue(resolved.field(list.image), item, "");
         if (image) link.append(image); // decorative here: the title is right next to it
       }
-      link.append(el("span", { className: "trope-ld__title" }, title));
+      link.append(el("span", { className: "trope-ld__title" }, renderValue(resolved.field(list.title), item, title) ?? title));
       if (list.subtitle) {
         const subtitle = renderValue(resolved.field(list.subtitle), item, title);
         if (subtitle) link.append(el("span", { className: "trope-ld__subtitle" }, subtitle));
       }
-      const meta = (list.meta ?? [])
-        .map((key) => renderValue(resolved.field(key), item, title))
-        .filter((node): node is Node => node !== null);
-      if (meta.length) link.append(el("span", { className: "trope-ld__meta" }, ...meta));
+      const meta = renderFields(resolved, list.meta ?? [], item, title, "span");
+      if (meta.length) link.append(el("span", { className: "trope-ld__meta" }, ...meta.flatMap((node, i) => (i ? [" ", node] : [node]))));
       return el("li", {}, link);
     }
 

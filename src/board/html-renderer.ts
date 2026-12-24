@@ -1,7 +1,8 @@
+import { renderControls } from "../shared/controls";
 import { el, errorLine, hiddenText, setMessage } from "../shared/dom";
 import { routedLink } from "../shared/link";
 import { keepFocus } from "../shared/keep-focus";
-import { renderValue } from "../shared/render-value";
+import { renderFields, renderValue } from "../shared/render-value";
 import type { BoardController } from "./core";
 
 export interface BoardRenderer {
@@ -19,13 +20,31 @@ interface MenuAction {
 }
 
 /**
+ * Put an open menu under its button, or above when there's more room there, inside the window.
+ * It's set on the element because a popover's default place is the middle of the window.
+ */
+function placeMenu(menu: HTMLElement, button: HTMLElement) {
+  const { clientWidth, clientHeight } = document.documentElement;
+  const at = button.getBoundingClientRect();
+  const height = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
+  const below = clientHeight - at.bottom;
+  const goBelow = height <= below || below >= at.top;
+  const room = Math.max(goBelow ? below : at.top, 0);
+  const top = goBelow ? at.bottom : at.top - Math.min(height, room);
+  const left = Math.max(Math.min(at.left, clientWidth - menu.offsetWidth), 0);
+  Object.assign(menu.style, { position: "fixed", inset: "auto", margin: "0", boxSizing: "border-box" });
+  Object.assign(menu.style, { top: `${top}px`, left: `${left}px`, maxHeight: `${room}px`, overflowY: "auto" });
+}
+
+/**
  * The ARIA menu button pattern (https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/): the
  * button opens a role="menu" and focuses its first item; ↑/↓ (wrapping), Home and End move;
- * Enter or Space picks; Escape closes and returns focus to the button; Tab closes. `onToggle` hears
- * about the menu opening and closing.
+ * Enter or Space picks; Escape closes and returns focus to the button; Tab closes. The menu is a
+ * popover, so no scroll container clips it. `onToggle` hears about the menu opening and closing.
  */
 function menuButton(id: string, button: HTMLButtonElement, actions: MenuAction[], onToggle: (open: boolean) => void): HTMLElement {
   const menu = el("ul", { id, className: "trope-board__menu", hidden: true });
+  menu.setAttribute("popover", "manual");
   menu.setAttribute("role", "menu");
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-expanded", "false");
@@ -44,15 +63,29 @@ function menuButton(id: string, button: HTMLButtonElement, actions: MenuAction[]
     return item;
   });
 
+  let stopFollowing: AbortController | undefined;
+  function follow(event: Event) {
+    if (!button.isConnected) stopFollowing?.abort();
+    else if (event.target !== menu) placeMenu(menu, button);
+  }
+
   function open() {
     menu.hidden = false;
+    menu.showPopover?.();
+    placeMenu(menu, button);
+    stopFollowing = new AbortController();
+    const { signal } = stopFollowing;
+    window.addEventListener("scroll", follow, { capture: true, passive: true, signal });
+    window.addEventListener("resize", follow, { signal });
     button.setAttribute("aria-expanded", "true");
     items[0]?.focus();
     onToggle(true);
   }
   function close(returnFocus: boolean) {
     if (menu.hidden) return;
+    stopFollowing?.abort();
     menu.hidden = true;
+    menu.hidePopover?.();
     button.setAttribute("aria-expanded", "false");
     if (returnFocus) button.focus();
     onToggle(false);
@@ -123,7 +156,20 @@ export const htmlRenderer: BoardRenderer = {
     const columnsEl = el("div", { className: "trope-board__columns" });
     const status = el("p", { className: "trope-board__status" });
     const error = errorLine("trope-board__error");
-    root.append(live, error, status, columnsEl);
+    const controls = renderControls({
+      id,
+      block: "trope-board",
+      config,
+      resolved,
+      labels,
+      currentFilters: () => board.getState().filters,
+      options: board.options,
+      onText: board.setText,
+      onFilter: board.setFilter,
+    });
+    const results = el("p", { className: "trope-board__results" });
+    results.setAttribute("role", "status");
+    root.append(live, error, status, ...(controls.element ? [controls.element, results] : []), columnsEl);
 
     let focusAfterMove: string | undefined;
     let lastAnnounced = 0;
@@ -143,37 +189,44 @@ export const htmlRenderer: BoardRenderer = {
       void board.move(cardId, column, index);
       focusAfterMove = undefined;
     };
-    /** Move within the card's column as it is now, which may have changed since the menu was drawn. */
-    const moveWithin = (cardId: string, to: (index: number, last: number) => number) => {
+    /** Where each move within the card's column would put it. Up and down go past a card people can see. */
+    function movesWithin(cardId: string, column: string) {
+      const ids = board.getState().columns[column]!;
+      const seen = board.visible(column);
+      const at = seen.indexOf(cardId);
+      const past = (neighbour: string | undefined) => (at < 0 || neighbour === undefined ? undefined : ids.indexOf(neighbour));
+      return { index: ids.indexOf(cardId), top: 0, bottom: ids.length - 1, up: past(seen[at - 1]), down: past(seen[at + 1]) };
+    }
+    /** Worked out again when picked: the column may have changed since the menu was drawn. */
+    const moveWithin = (cardId: string, to: "up" | "down" | "top" | "bottom") => {
       const column = board.columnOf(cardId);
       if (!column) return;
-      const ids = board.getState().columns[column]!;
-      const last = ids.length - 1;
-      move(cardId, column, Math.min(Math.max(to(ids.indexOf(cardId), last), 0), last));
+      const index = movesWithin(cardId, column)[to];
+      if (index !== undefined) move(cardId, column, index);
     };
 
-    function renderCard(cardId: string, column: string, index: number, total: number): HTMLElement {
+    function renderCard(cardId: string, column: string): HTMLElement {
       const item = board.item(cardId)!;
       const title = board.titleOf(cardId);
       const card = el("li", { className: "trope-board__card", draggable: true });
       card.dataset.id = cardId;
       const heading = el("h3", { className: "trope-board__card-title" });
-      heading.append(config.cardHref ? routedLink({ href: config.cardHref(cardId) }, config.onNavigate, title) : title);
+      const drawn = renderValue(resolved.field(config.board.title), item, title) ?? title;
+      heading.append(config.cardHref ? routedLink({ href: config.cardHref(cardId) }, config.onNavigate, drawn) : drawn);
       card.append(heading);
 
-      const meta = (config.board.meta ?? [])
-        .map((key) => renderValue(resolved.field(key), item, title))
-        .filter((n): n is Node => n !== null);
+      const meta = renderFields(resolved, config.board.meta ?? [], item, title, "div");
       if (meta.length) card.append(el("div", { className: "trope-board__card-meta" }, ...meta));
 
       const actions: MenuAction[] = [];
       for (const other of resolved.columns) {
         if (other.id !== column) actions.push({ label: labels.moveTo(other.label), run: () => move(cardId, other.id, board.getState().columns[other.id]!.length) });
       }
-      if (index > 0) actions.push({ label: labels.moveUp, run: () => moveWithin(cardId, (i) => i - 1) });
-      if (index < total - 1) actions.push({ label: labels.moveDown, run: () => moveWithin(cardId, (i) => i + 1) });
-      if (index > 1) actions.push({ label: labels.moveTop, run: () => moveWithin(cardId, () => 0) });
-      if (index < total - 2) actions.push({ label: labels.moveBottom, run: () => moveWithin(cardId, (_, last) => last) });
+      const { index, top, bottom, up, down } = movesWithin(cardId, column);
+      if (up !== undefined) actions.push({ label: labels.moveUp, run: () => moveWithin(cardId, "up") });
+      if (down !== undefined) actions.push({ label: labels.moveDown, run: () => moveWithin(cardId, "down") });
+      if (index !== top && up !== top) actions.push({ label: labels.moveTop, run: () => moveWithin(cardId, "top") });
+      if (index !== bottom && down !== bottom) actions.push({ label: labels.moveBottom, run: () => moveWithin(cardId, "bottom") });
 
       const button = el("button", { type: "button", className: "trope-board__move" }, labels.move, hiddenText(` ${title}`));
       const menu = menuButton(`${id}-menu-${cardId}`, button, actions, (open) => {
@@ -209,14 +262,15 @@ export const htmlRenderer: BoardRenderer = {
 
     function renderColumn(column: (typeof resolved.columns)[number], ids: string[]): HTMLElement {
       const headingId = `${id}-col-${column.id}`;
-      const countText = labels.count(ids.length, column.limit);
+      const seen = board.visible(column.id);
+      const countText = board.filtering() ? labels.countShown(seen.length, ids.length, column.limit) : labels.count(ids.length, column.limit);
       const heading = el("h2", { id: headingId, className: "trope-board__column-title" }, column.label, " ", el("span", { className: "trope-board__count" }, countText));
-      const list = el("ul", { className: "trope-board__cards" }, ...ids.map((cardId, i) => renderCard(cardId, column.id, i, ids.length)));
+      const list = el("ul", { className: "trope-board__cards" }, ...seen.map((cardId) => renderCard(cardId, column.id)));
       const section = el("section", { className: "trope-board__column" }, heading, list);
       section.setAttribute("aria-labelledby", headingId);
       section.dataset.column = column.id;
       if (column.limit !== undefined && ids.length > column.limit) section.dataset.overLimit = "";
-      if (!ids.length) section.append(el("p", { className: "trope-board__empty" }, labels.empty));
+      if (!seen.length) section.append(el("p", { className: "trope-board__empty" }, ids.length ? labels.noMatches : labels.empty));
 
       section.addEventListener("dragover", (event) => {
         if (!dragging) return;
@@ -237,9 +291,13 @@ export const htmlRenderer: BoardRenderer = {
         const at = dropIndex(list, event.clientY);
         const drawn = [...list.querySelectorAll<HTMLElement>(".trope-board__card:not(.trope-board__card--dragging)")];
         const ids = board.getState().columns[column.id]!.filter((x) => x !== cardId);
-        const above = at ? ids.indexOf(drawn[at - 1]!.dataset.id!) : -1;
+        const cardAbove = drawn[at - 1]?.dataset.id;
+        const above = cardAbove === undefined ? -1 : ids.indexOf(cardAbove);
         root.querySelector(".trope-board__placeholder")?.remove();
-        void board.move(cardId, column.id, above < 0 ? at : above + 1);
+        // Dropped back where it was: hidden cards in between mustn't turn that into a move.
+        const seen = board.visible(column.id);
+        const same = seen.includes(cardId) && seen[seen.indexOf(cardId) - 1] === cardAbove;
+        if (!same) void board.move(cardId, column.id, above < 0 ? at : above + 1);
         catchUp();
       });
       return section;
@@ -249,6 +307,9 @@ export const htmlRenderer: BoardRenderer = {
       const state = board.getState();
       const waiting = state.status === "loading" || state.status === "idle";
       setMessage(error, state.error);
+      if (state.status === "ready") controls.syncOptions();
+      const found = state.status === "ready" && board.filtering() ? labels.results(resolved.columns.reduce((n, c) => n + board.visible(c.id).length, 0)) : "";
+      if (results.textContent !== found) results.textContent = found;
       if (waiting) setMessage(status, state.error ? "" : labels.loading);
       else setMessage(status, state.status === "error" ? labels.loadFailed : "");
       root.setAttribute("aria-busy", String(waiting && !state.error));

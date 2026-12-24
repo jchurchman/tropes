@@ -415,6 +415,16 @@ Names the board, e.g. "Project board".
 
 `string` \| `undefined`
 
+##### filtering()
+
+> **filtering**(): `boolean`
+
+Whether a search or filter is in force.
+
+###### Returns
+
+`boolean`
+
 ##### getState()
 
 > **getState**(): [`BoardState`](#boardstate)
@@ -451,7 +461,8 @@ Ask the config's `items`. The element does this when the app hasn't set its `ite
 
 > **move**(`id`, `column`, `index`): `Promise`\<`boolean`\>
 
-Move a card. Shown at once; undone if onMove fails. Resolves true if it stuck.
+Move a card to a position in the whole column, hidden cards included. Shown at once; undone if
+onMove fails. Resolves true if it stuck.
 
 ###### Parameters
 
@@ -471,6 +482,22 @@ Move a card. Shown at once; undone if onMove fails. Resolves true if it stuck.
 
 `Promise`\<`boolean`\>
 
+##### options()
+
+> **options**(`key`): `string`[]
+
+The values to offer for a filter.
+
+###### Parameters
+
+###### key
+
+`string`
+
+###### Returns
+
+`string`[]
+
 ##### setError()
 
 > **setError**(`message`): `void`
@@ -480,6 +507,24 @@ Move a card. Shown at once; undone if onMove fails. Resolves true if it stuck.
 ###### message
 
 `string` \| `undefined`
+
+###### Returns
+
+`void`
+
+##### setFilter()
+
+> **setFilter**(`key`, `value`): `void`
+
+###### Parameters
+
+###### key
+
+`string`
+
+###### value
+
+`string`
 
 ###### Returns
 
@@ -497,6 +542,20 @@ where it was put; everything else follows the items.
 ###### items
 
 readonly `Item`[] \| `undefined`
+
+###### Returns
+
+`void`
+
+##### setText()
+
+> **setText**(`text`): `void`
+
+###### Parameters
+
+###### text
+
+`string`
 
 ###### Returns
 
@@ -530,11 +589,31 @@ readonly `Item`[] \| `undefined`
 
 `string`
 
+##### visible()
+
+> **visible**(`column`): `string`[]
+
+The ids of a column's cards that match the search and filters, in order.
+
+###### Parameters
+
+###### column
+
+`string`
+
+###### Returns
+
+`string`[]
+
 ***
 
 ### BoardLabels
 
 #### Properties
+
+##### allOption
+
+> **allOption**: `string`
 
 ##### count
 
@@ -543,6 +622,30 @@ readonly `Item`[] \| `undefined`
 ###### Parameters
 
 ###### n
+
+`number`
+
+###### limit?
+
+`number`
+
+###### Returns
+
+`string`
+
+##### countShown
+
+> **countShown**: (`shown`, `total`, `limit?`) => `string`
+
+A column's count while a search or filter hides some of its cards.
+
+###### Parameters
+
+###### shown
+
+`number`
+
+###### total
 
 `number`
 
@@ -640,6 +743,32 @@ readonly `Item`[] \| `undefined`
 
 > **moveUp**: `string`
 
+##### noMatches
+
+> **noMatches**: `string`
+
+In a column whose cards are all hidden by the search or filters.
+
+##### results
+
+> **results**: (`n`) => `string`
+
+How many cards on the whole board match the search and filters.
+
+###### Parameters
+
+###### n
+
+`number`
+
+###### Returns
+
+`string`
+
+##### search
+
+> **search**: `string`
+
 ***
 
 ### BoardRenderer
@@ -694,13 +823,17 @@ The last thing to announce, with a counter so repeats are announced again.
 
 > **columns**: `Record`\<`string`, `string`[]\>
 
-Card ids per column id, in order.
+Card ids per column id, in order: every card, including any the search or filters hide.
 
 ##### error?
 
 > `optional` **error?**: `string`
 
 A message from the app about loading, shown along with whatever cards there are.
+
+##### filters
+
+> **filters**: `Record`\<`string`, `string`\>
 
 ##### moved?
 
@@ -711,6 +844,10 @@ The card that just moved, so a renderer can put focus back on it.
 ##### status
 
 > **status**: [`LoadStatus`](#loadstatus)
+
+##### text
+
+> **text**: `string`
 
 ***
 

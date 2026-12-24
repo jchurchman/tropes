@@ -6,15 +6,16 @@ type Card = {
   title: string;
   status: string;
   trope: string;
+  owner: string;
 };
 
 const api = pretendApi<Card>([
-  { id: "1", title: "Kanban board", status: "doing", trope: "board" },
-  { id: "2", title: "Cookie consent", status: "done", trope: "consent" },
-  { id: "3", title: "Command palette", status: "done", trope: "command" },
-  { id: "4", title: "Ship tabs", status: "todo", trope: "tabs" },
-  { id: "5", title: "Write board docs", status: "todo", trope: "docs" },
-  { id: "6", title: "Publish to npm", status: "todo", trope: "release" },
+  { id: "1", title: "Kanban board", status: "doing", trope: "board", owner: "Ana" },
+  { id: "2", title: "Cookie consent", status: "done", trope: "consent", owner: "Ben" },
+  { id: "3", title: "Command palette", status: "done", trope: "command", owner: "Ana" },
+  { id: "4", title: "Ship tabs", status: "todo", trope: "tabs", owner: "Ben" },
+  { id: "5", title: "Write board docs", status: "todo", trope: "docs", owner: "Ana" },
+  { id: "6", title: "Publish to npm", status: "todo", trope: "release", owner: "Ben" },
 ], "id");
 
 defineBoardElement();
@@ -40,13 +41,15 @@ board.config = defineBoard<Card>({
   name: { singular: "card" },
   title: "tropes roadmap",
   id: "id",
-  fields: [{ key: "id" }, { key: "title" }, { key: "status" }, { key: "trope", label: "Trope" }],
+  fields: [{ key: "id" }, { key: "title" }, { key: "status" }, { key: "trope" }, { key: "owner" }],
   columns: [
     { id: "todo", label: "To do" },
     { id: "doing", label: "Doing", limit: 2 },
     { id: "done", label: "Done" },
   ],
-  board: { column: "status", title: "title", meta: ["trope"] },
+  board: { column: "status", title: "title", meta: ["trope", "owner"] },
+  search: ["title", "trope"],
+  filters: ["owner"],
   onMove: async (card, to) => {
     if (card.id === "4") return { error: "Couldn't move “Ship tabs”: the server said no." };
     const next = withMove(card, to);

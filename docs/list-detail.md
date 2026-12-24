@@ -136,7 +136,7 @@ defineListDetail({
 | Option | |
 |---|---|
 | `list.title` | Field shown as each row's name (required). |
-| `list.subtitle`, `list.image`, `list.meta` | Extra row content. |
+| `list.subtitle`, `list.image`, `list.meta` | Extra row content. The title and these are drawn by the field's `render`, if it has one. Rows are links, so don't return links or buttons. |
 | `list.sort` | `{ key, direction? }`, fixed order of the list. |
 | `detail.body` | A field shown as the detail's main content, right under the heading with no label (an article's text). |
 | `detail.fields` | Fields in the detail view, in order. Default: all except the title, id and body. |
@@ -191,6 +191,7 @@ edit: {
 | `.trope-ld__status` | count / loading / empty message |
 | `.trope-ld__list`, `.trope-ld__row` | the `<ul>` and each row link (`data-id`) |
 | `.trope-ld__title`, `__subtitle`, `__meta` | row parts |
+| `.trope-ld__meta > [data-field]` | each `meta` value |
 | `.trope-ld__list-view`, `.trope-ld__detail` | the two views; the hidden one has `hidden` |
 | `.trope-ld__back`, `.trope-ld__heading` | back link, detail heading |
 | `.trope-ld__body` | the `detail.body` field's content |

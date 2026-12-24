@@ -1,5 +1,5 @@
 import { resolveCollection, type CollectionConfig, type ResolvedCollection } from "../shared/collection";
-import { createItemSource } from "../shared/query";
+import { createItemSource, distinctValues, queryItems } from "../shared/query";
 
 export interface BoardColumn {
   id: string;
@@ -27,6 +27,14 @@ export interface BoardLabels {
   moved: (title: string, column: string, position: number, total: number) => string;
   moveFailed: (title: string) => string;
   count: (n: number, limit?: number) => string;
+  /** A column's count while a search or filter hides some of its cards. */
+  countShown: (shown: number, total: number, limit?: number) => string;
+  search: string;
+  allOption: string;
+  /** How many cards on the whole board match the search and filters. */
+  results: (n: number) => string;
+  /** In a column whose cards are all hidden by the search or filters. */
+  noMatches: string;
   empty: string;
   loading: string;
   loadFailed: string;
@@ -90,6 +98,11 @@ export function resolveBoard<Item>(config: BoardConfig<Item>): ResolvedBoard<Ite
       moved: (title, column, position, total) => `Moved “${title}” to ${column}, ${position} of ${total}.`,
       moveFailed: (title) => `Couldn't move “${title}”. It's back where it was.`,
       count: (n, limit) => (limit ? `${n} of ${limit}` : String(n)),
+      countShown: (shown, total, limit) => `${shown} shown, ${limit ? `${total} of ${limit}` : `${total} in all`}`,
+      search: `Search ${collection.plural}`,
+      allOption: "All",
+      results: (n) => (n ? `${n} ${n === 1 ? `${collection.singular} matches` : `${collection.plural} match`}.` : `No ${collection.plural} match.`),
+      noMatches: `No matching ${collection.plural}`,
       empty: `No ${collection.plural}`,
       loading: `Loading ${collection.plural}…`,
       loadFailed: `Couldn't load ${collection.plural}.`,
@@ -104,8 +117,10 @@ export interface BoardState {
   status: LoadStatus;
   /** A message from the app about loading, shown along with whatever cards there are. */
   error?: string;
-  /** Card ids per column id, in order. */
+  /** Card ids per column id, in order: every card, including any the search or filters hide. */
   columns: Record<string, string[]>;
+  text: string;
+  filters: Record<string, string>;
   /** The last thing to announce, with a counter so repeats are announced again. */
   announcement?: { text: string; n: number };
   /** The card that just moved, so a renderer can put focus back on it. */
@@ -118,6 +133,14 @@ export interface BoardController<Item> {
   item(id: string): Item | undefined;
   titleOf(id: string): string;
   columnOf(id: string): string | undefined;
+  /** Whether a search or filter is in force. */
+  filtering(): boolean;
+  /** The ids of a column's cards that match the search and filters, in order. */
+  visible(column: string): string[];
+  /** The values to offer for a filter. */
+  options(key: string): string[];
+  setText(text: string): void;
+  setFilter(key: string, value: string): void;
   /** Ask the config's `items`. The element does this when the app hasn't set its `items` property. */
   load(): Promise<void>;
   /**
@@ -126,7 +149,10 @@ export interface BoardController<Item> {
    */
   setItems(items: readonly Item[] | undefined): void;
   setError(message: string | undefined): void;
-  /** Move a card. Shown at once; undone if onMove fails. Resolves true if it stuck. */
+  /**
+   * Move a card to a position in the whole column, hidden cards included. Shown at once; undone if
+   * onMove fails. Resolves true if it stuck.
+   */
   move(id: string, column: string, index: number): Promise<boolean>;
   subscribe(listener: (state: BoardState) => void): () => void;
 }
@@ -167,17 +193,22 @@ function putBack(ids: string[], id: string, order: string[]): string[] {
 
 export function createBoardController<Item>(config: BoardConfig<Item>): BoardController<Item> {
   const resolved = resolveBoard(config);
+  if (config.filtering === "source" && (config.search?.length || config.filters?.length)) {
+    throw new Error('tropes/board: can\'t search or filter with filtering: "source". The board needs every card, to know its real neighbours and counts.');
+  }
   const idField = resolved.field(config.id);
   const titleField = resolved.field(config.board.title);
   const listeners = new Set<(state: BoardState) => void>();
   const source = createItemSource(config, resolved);
   const noCards = () => groupCards(resolved, []);
   let byId = new Map<string, Item>();
-  let state: BoardState = { status: "idle", columns: noCards() };
+  let state: BoardState = { status: "idle", columns: noCards(), text: "", filters: {} };
   let announced = 0;
   // Each card's moves that aren't settled yet, oldest first, with where the card was before each. A
   // failed save only undoes its own move, so moves of other cards (and later ones of this card) stand.
   const unsaved = new Map<string, { from: Place }[]>();
+
+  let matching: Set<string> | undefined;
 
   function update(patch: Partial<BoardState>) {
     state = { ...state, ...patch };
@@ -185,6 +216,9 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
   }
   const announce = (text: string) => ({ text, n: ++announced });
   const columnOf = (id: string) => Object.keys(state.columns).find((c) => state.columns[c]!.includes(id));
+  const filtering = () => state.text.trim() !== "" || Object.values(state.filters).some(Boolean);
+  const matches = () =>
+    (matching ??= new Set(queryItems(config, resolved, [...byId.values()], state).map((item) => String(idField.read(item)))));
   const titleOf = (id: string) => {
     const item = byId.get(id);
     return item === undefined ? id : String(titleField.read(item) ?? id);
@@ -192,6 +226,7 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
 
   function show(items: readonly Item[]) {
     byId = new Map(items.map((item) => [String(idField.read(item)), item]));
+    matching = undefined;
     const columns = groupCards(resolved, items);
     const saving = [...unsaved].filter(([, moves]) => moves.length);
     // If a save fails, its card goes where the newest items have it.
@@ -226,6 +261,22 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
     titleOf,
     columnOf,
 
+    filtering,
+    visible(column) {
+      const ids = state.columns[column] ?? [];
+      return filtering() ? ids.filter((id) => matches().has(id)) : [...ids];
+    },
+    options: (key) => distinctValues(resolved.field(key), [...byId.values()]),
+    setText(text) {
+      matching = undefined;
+      update({ text });
+    },
+    setFilter(key, value) {
+      resolved.field(key);
+      matching = undefined;
+      update({ filters: { ...state.filters, [key]: value } });
+    },
+
     load,
 
     setItems(items) {
@@ -234,6 +285,7 @@ export function createBoardController<Item>(config: BoardConfig<Item>): BoardCon
       else if (config.items !== undefined) void load();
       else {
         byId = new Map();
+        matching = undefined;
         update({ status: "loading", columns: noCards() });
       }
     },
