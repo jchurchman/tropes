@@ -49,6 +49,32 @@ document.querySelector("trope-shell").config = defineShell({
 | `onNavigate` | `(href) => void`. Called on a plain click on a link within your site; pass it to your router ([Navigation](navigation.md)). Without it the browser follows the link. |
 | `labels` | Skip link, menu button and the three nav names. |
 
+## Header actions
+
+Put buttons such as Sign out, New or a [command palette](command.md) trigger in the header by marking a
+direct child of the shell with `slot="actions"`:
+
+```html
+<trope-shell>
+  <div slot="actions">
+    <button type="button" id="open-palette">Search <kbd>⌘K</kbd></button>
+    <a href="/batches/new">New batch</a>
+    <button type="button" id="sign-out">Sign out</button>
+  </div>
+
+  <h1>Batches</h1>
+</trope-shell>
+```
+
+- **They're your elements.** The shell only moves them, so listeners keep working and you can change what's
+  inside at any time. Put the wrapper there before you set `config`, even if it's empty: children added to
+  the shell later aren't picked up until the next `config`.
+- **They come after the nav,** in the page and in tab order. They're outside the menu, so they stay in view
+  while it's closed on small screens.
+- **Links there are your own too:** they don't go through `onNavigate`, aren't marked as current and aren't
+  in `llms.txt`. If you want those, use `nav`.
+- **Sign out is a button, not a link.** Following a link shouldn't change anything.
+
 ## Current links
 
 The shell marks links against its `current` property, the URL of the page you're on. If every link
@@ -76,8 +102,8 @@ underline, not color alone, and sits in a cascade layer so your own styles win:
 import "tropes/shell/current.css";
 ```
 
-**Your content:** whatever is inside `<trope-shell>` moves into `<main>`. If the element is
-removed, or given a new config, the content is handed back first.
+**Your content:** whatever is inside `<trope-shell>` moves into `<main>`, apart from [header
+actions](#header-actions). If the element is removed, or given a new config, it's all handed back first.
 
 ## Styling hooks
 
@@ -90,6 +116,7 @@ Layout and the small-screen breakpoint are yours: tropes only reports state.
 | `.trope-shell__header`, `[data-menu="open"]` | the header, and its state while the menu is open |
 | `.trope-shell__brand` | the brand link |
 | `.trope-shell__nav`, `.trope-shell__nav-list` | the primary `<nav>` and its `<ul>` |
+| `.trope-shell__actions` | holds your `slot="actions"` elements; only there if you have some |
 | `.trope-shell__menu` | the menu button; show it at your breakpoint |
 | `.trope-shell__body` | wraps the sidebar and main |
 | `.trope-shell__sidebar`, `.trope-shell__sections` | the `<aside>` and its `<nav>` |

@@ -414,3 +414,13 @@ the tab is closed mid-save.
 
 `<trope-detail>` used to keep an open edit form when the app showed a different item, so one item's values
 could be saved onto another. Now a different id ends editing.
+
+## 37. Header actions are the app's own markup
+
+A shell needs somewhere for Sign out, a "New" button or a palette trigger. Direct children marked
+`slot="actions"` go in the header, after the nav, instead of in `<main>`. The attribute is the standard one
+for this, though without a shadow root it's the shell that moves them.
+
+They aren't config (`actions: [{ label, onClick }]`) because that would soon need icons, badges, disabled
+states, menus, and a way to reach the button for the palette. Nav stays config: its links have one shape,
+and agents read the same list. Actions sit outside the small-screen menu, so they're always in view.

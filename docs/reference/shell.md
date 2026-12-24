@@ -11,7 +11,8 @@
 ### TropeShellElement
 
 <trope-shell>: wraps the page content you put inside it in <main> and draws the header,
-optional sidebar and footer around it from `config`. Light DOM. Set `current` whenever your app
+optional sidebar and footer around it from `config`. Direct children with slot="actions" go in the
+header instead. Light DOM. Set `current` whenever your app
 navigates; it never watches the URL itself.
 
 #### Extends
@@ -312,11 +313,12 @@ Grouped section navigation in a sidebar. Omit for no sidebar.
 
 ##### mount()
 
-> **mount**(`host`, `config`, `content`, `current`): `object`
+> **mount**(`host`, `config`, `content`, `current`, `actions`): `object`
 
 Draw the page chrome around `content` (the nodes the page put inside the element), which
-ends up in <main>, marking the links to `current`. Returns { setCurrent, unmount }: setCurrent
-re-marks the links, unmount removes the chrome and hands `content` back to the host.
+ends up in <main>, marking the links to `current`. `actions` are the page's own elements for the
+header (slot="actions"), to place as they are. Returns { setCurrent, unmount }: setCurrent
+re-marks the links, unmount removes the chrome and hands `content` and `actions` back to the host.
 
 ###### Parameters
 
@@ -335,6 +337,10 @@ re-marks the links, unmount removes the chrome and hands `content` back to the h
 ###### current
 
 `string`
+
+###### actions
+
+`Node`[]
 
 ###### Returns
 
@@ -368,7 +374,7 @@ re-marks the links, unmount removes the chrome and hands `content` back to the h
 
 > `const` **htmlRenderer**: [`ShellRenderer`](#shellrenderer)
 
-Skip link, <header> with brand and primary <nav> (plus a menu button for small screens),
+Skip link, <header> with brand, primary <nav> (plus a menu button for small screens) and the page's actions,
 optional <aside> with grouped section nav, <main>, and a <footer> with link groups. The
 current page gets aria-current="page", and a link whose section is current gets "true". Layout and the small-screen breakpoint are left to
 CSS: the header carries data-menu="open" while the menu is expanded.
