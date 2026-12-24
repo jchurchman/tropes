@@ -39,7 +39,7 @@ list.openId = null;     // the list
 
 A click doesn't open anything by itself: it calls `onNavigate`, and the view changes when you set
 `openId`. So the URL and the screen can't disagree, and you can decline to navigate, for example to ask
-about unsaved changes.
+about [unsaved changes](#unsaved-changes).
 
 Set `openId` as soon as you know the URL, even when it's `null`. The first value is where the page
 starts, so it doesn't move keyboard focus. If your router mounts the element as part of in-app
@@ -73,6 +73,46 @@ function show() {
 addEventListener("popstate", show);
 show();
 ```
+
+## Unsaved changes
+
+`<trope-form>`, `<trope-wizard>`, `<trope-detail>` and `<trope-list-detail>` have a read-only `unsaved`:
+whether leaving now would lose something. tropes never blocks navigation or shows a warning by itself;
+your app asks.
+
+```ts
+import { confirm } from "tropes/dialog";
+
+const askToDiscard = () => confirm({ title: "Discard your changes?", confirmLabel: "Discard", destructive: true });
+const warn = (event) => event.preventDefault(); // the browser shows its own "Leave site?"
+
+list.config = defineListDetail({
+  // …
+  edit: {
+    onSave,
+    confirmDiscard: askToDiscard, // the edit form's Cancel
+  },
+  onNavigate: async (href) => {
+    if (!list.unsaved || (await askToDiscard())) navigate(href); // links inside the element
+  },
+  onUnsaved: (unsaved) => (unsaved ? addEventListener : removeEventListener)("beforeunload", warn), // closing the tab
+});
+```
+
+- **What counts:** a visible field that differs from its starting value. Undoing a change makes `unsaved`
+  false again, hidden conditional fields don't count, and a wizard covers all its steps.
+- **Saving:** `unsaved` is false from when `onSubmit` or `onSave` is called, so you can navigate from
+  there without asking about what was just saved. It's true again if the save fails. So closing the tab in
+  the middle of a save doesn't warn.
+- **`onUnsaved`** runs only when the value changes, and with `false` when the element leaves the page. Add
+  `beforeunload` only while there are changes, as above: some browsers keep a page with that listener out
+  of their fast Back cache.
+- **Cancel:** `edit.confirmDiscard(item)` runs only if there are changes. A form's `onCancel` and a
+  wizard's `onExit` are yours already, and get `unsaved` as an argument.
+- **Links outside the element, and the browser's Back button,** don't go through `onNavigate`. Check
+  `unsaved` in your router's own blocker.
+- **`<trope-detail>`** keeps an open edit form until you show another item. If someone agrees to leave
+  while editing, call `detail.controller.stopEditing()`, or the form is still there when they return.
 
 ## In React
 

@@ -144,8 +144,10 @@ export interface FormConfig {
   /** Any Standard Schema, run over all values after the built-in checks pass. */
   schema?: StandardSchemaV1;
   onSubmit: (values: Values) => void | SubmitResult | Promise<void | SubmitResult>;
-  /** Adds a Cancel button. */
-  onCancel?: () => void;
+  /** Adds a Cancel button. `unsaved` says whether there are changes, so you can ask before dropping them. */
+  onCancel?: (unsaved: boolean) => void;
+  /** Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunload` listener. */
+  onUnsaved?: (unsaved: boolean) => void;
   labels?: Partial<FormLabels>;
   messages?: Partial<FormMessages>;
 }

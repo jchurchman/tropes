@@ -589,6 +589,16 @@ A required single checkbox, such as agreeing to terms.
 
 #### Methods
 
+##### cancel()
+
+> **cancel**(): `void`
+
+The Cancel button: calls the config's onCancel.
+
+###### Returns
+
+`void`
+
 ##### getState()
 
 > **getState**(): [`FormState`](#formstate)
@@ -797,6 +807,13 @@ Shown in the error summary along with the field errors.
 ##### status
 
 > **status**: [`SubmitStatus`](../form.md#submitstatus)
+
+##### unsaved
+
+> **unsaved**: `boolean`
+
+A visible field differs from its initial value, or from what was last submitted. False while
+onSubmit runs, so the app can navigate there; true again if it fails.
 
 ##### values
 

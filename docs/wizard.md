@@ -48,7 +48,8 @@ document.querySelector("trope-wizard").config = defineWizard({
 | `onSubmit` | Called once, at the end, with the answers from the steps that were shown. Return `{ error, fieldErrors }` to send the person back. |
 | `schema` | Any [Standard Schema](https://standardschema.dev), over every answer, at the final submit. |
 | `initialValues`, `mark`, `messages` | As for [form](form.md). |
-| `onExit` | Adds a Back button on the first step that calls this (leave the wizard). |
+| `onExit` | `(unsaved) => void`. Adds a Back button on the first step that calls this (leave the wizard). |
+| `onUnsaved` | `(unsaved) => void`. Called when the element's `unsaved` changes. See [Unsaved changes](navigation.md#unsaved-changes). |
 | `labels` | Continue, Back, Submit, Change, "Step 2 of 4", "Check your answers", and so on. |
 
 Field names must be unique across all steps.

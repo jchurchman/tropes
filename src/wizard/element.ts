@@ -1,4 +1,5 @@
 import { createWizardController, type WizardConfig, type WizardController, type WizardState } from "./core";
+import { watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer, type WizardRenderer } from "./html-renderer";
 
 export interface WizardEventDetail {
@@ -36,19 +37,28 @@ export class TropeWizardElement extends HTMLElement {
     return this.#controller;
   }
 
+  /** Whether leaving now would lose answers. False while the wizard is being submitted, and after it. */
+  get unsaved(): boolean {
+    return this.#controller?.getState().unsaved ?? false;
+  }
+
   connectedCallback() {
     this.#remount();
   }
 
   disconnectedCallback() {
-    this.#unmount?.();
+    this.#teardown();
+  }
+
+  #teardown() {
+    const unmount = this.#unmount;
     this.#unmount = undefined;
+    this.#controller = undefined;
+    unmount?.();
   }
 
   #remount() {
-    this.#unmount?.();
-    this.#unmount = undefined;
-    this.#controller = undefined;
+    this.#teardown();
     if (!this.isConnected || !this.#config) return;
     const wizard = createWizardController(this.#config);
     const fire = (type: string, state: WizardState) =>
@@ -60,9 +70,11 @@ export class TropeWizardElement extends HTMLElement {
       ({ at, status } = state);
     });
     const unmount = this.#renderer.mount(this, wizard);
+    const unwatch = watchUnsaved(wizard, this.#config.onUnsaved);
     this.#controller = wizard;
     this.#unmount = () => {
       stop();
+      unwatch();
       unmount();
     };
   }

@@ -144,6 +144,7 @@ defineListDetail({
 | `itemHref` | `(id) => url`, with `null` for the list (required). |
 | `onNavigate` | `(href) => void`. Called on a plain click on a row or the back link; pass it to your router. Without it the browser follows the link. |
 | `edit` | Adds editing to the detail view. See [Editing](#editing). |
+| `onUnsaved` | `(unsaved) => void`. Called when the element's `unsaved` changes. See [Unsaved changes](navigation.md#unsaved-changes). |
 | `labels` | Override any text, including the count ("5 projects"). |
 
 ## Editing
@@ -175,6 +176,8 @@ edit: {
 - **Keyboard and focus:** opening the form moves focus to its first field; Cancel or a
   successful save moves it back to the Edit button, and "Saved." is announced from a status
   region. Choosing another item leaves edit mode.
+- **Cancel** drops any changes. To ask first, add `edit.confirmDiscard(item)`: it runs only when there are
+  changes, and returning `false` keeps the form open. See [Unsaved changes](navigation.md#unsaved-changes).
 - **If saving changes the id,** return the item and tropes calls `onNavigate` with its new URL.
 - Edit mode isn't in the URL; reloading shows the item, not the form.
 

@@ -51,7 +51,7 @@ detail.item = await api.get(id); // null if there's no such batch
 
 Set a new object when the item changes; setting the same one again does nothing, and tropes never
 changes it. A new item redraws in place and keeps focus, but an open edit form is never redrawn, so
-nothing typed is lost. Setting `config` again starts over, but keeps `item` and `error`. See
+nothing typed is lost, unless the new item has a different id: then editing ends. Setting `config` again starts over, but keeps `item` and `error`. See
 [Your data](data.md).
 
 ## Options
@@ -67,7 +67,8 @@ Everything from the [collection](list-detail.md#the-collection) that describes a
 | `detail.fields` | Fields shown in a `<dl>`, in order. Default: all except the id, title and body. |
 | `back` | `{ href, label }`. A link above the item, such as back to the board it came from. |
 | `onNavigate` | `(href) => void`. Called on a plain click on the back link; pass it to your router ([Navigation](navigation.md)). |
-| `edit` | `{ onSave, fields?, schema? }`. Adds an Edit button; see [Editing](list-detail.md#editing). |
+| `edit` | `{ onSave, confirmDiscard?, fields?, schema? }`. Adds an Edit button; see [Editing](list-detail.md#editing). |
+| `onUnsaved` | `(unsaved) => void`. Called when the element's `unsaved` changes. See [Unsaved changes](navigation.md#unsaved-changes). |
 | `labels` | `loading`, `notFound`, `edit`, `save`, `saved`. |
 
 Editing works as it does in list-detail. `onSave(item, values)` saves; return errors to keep the form
