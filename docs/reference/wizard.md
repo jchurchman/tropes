@@ -124,6 +124,30 @@ Whether leaving now would lose answers. False while the wizard is being submitte
 
 ## Interfaces
 
+### WizardAnswer
+
+#### Properties
+
+##### label
+
+> **label**: `string`
+
+##### name
+
+> **name**: `string`
+
+##### spoken?
+
+> `optional` **spoken?**: `string`
+
+What a screen reader should say instead, when `text` is only dots.
+
+##### text
+
+> **text**: `string`
+
+***
+
 ### WizardConfig
 
 #### Properties
@@ -133,6 +157,13 @@ Whether leaving now would lose answers. False while the wizard is being submitte
 > `optional` **description?**: `string`
 
 What finishing it does, for agents.
+
+##### format?
+
+> `optional` **format?**: `Record`\<`string`, (`value`, `values`) => `string`\>
+
+How answers read on the review page, by field name, e.g. `{ size: (v) => `${v} gallons` }`. For
+those left out, tropes formats dates, numbers and choices. Not called for empty answers.
 
 ##### initialValues?
 
@@ -160,7 +191,7 @@ Short machine name, e.g. "onboarding". Names the agent tool: submit_onboarding.
 
 > `optional` **onExit?**: (`unsaved`) => `void`
 
-Adds a Back button on the first step that calls this (e.g. leave the wizard). `unsaved` says whether there are changes.
+Adds a Cancel button on the first step that calls this, to leave the wizard. `unsaved` says whether there are changes.
 
 ###### Parameters
 
@@ -244,9 +275,9 @@ Accessible name for the whole wizard.
 
 ##### answers()
 
-> **answers**(`step`): `object`[]
+> **answers**(`step`): [`WizardAnswer`](#wizardanswer)[]
 
-The answers to show for a step on the review page.
+The answers to show for a step on the review page, without fields that were hidden.
 
 ###### Parameters
 
@@ -256,13 +287,14 @@ The answers to show for a step on the review page.
 
 ###### Returns
 
-`object`[]
+[`WizardAnswer`](#wizardanswer)[]
 
 ##### back()
 
 > **back**(`values`): `void`
 
-Leave the step (keeping what was typed, unchecked) for the previous one.
+Leave the step for the previous one, keeping what was typed, unchecked. After `change`, go back
+to the review instead, without what was typed.
 
 ###### Parameters
 
@@ -411,6 +443,12 @@ Final submit, from the review page (or the last step when review is off).
 
 > **done**: `string`
 
+##### exit
+
+> **exit**: `string`
+
+The first step's button that leaves the wizard, shown when there's an `onExit`.
+
 ##### no
 
 > **no**: `string`
@@ -440,6 +478,12 @@ Final submit, from the review page (or the last step when review is off).
 ##### review
 
 > **review**: `string`
+
+##### secret
+
+> **secret**: `string`
+
+Read out for a password on the review page, which shows dots.
 
 ##### steps
 
@@ -525,7 +569,7 @@ Errors to show on the step that's opening (from the final submit).
 
 > **returning**: `boolean`
 
-Came from the review to change something: Continue goes back there.
+Came from the review to change something: Continue goes back there, and Back does without the change.
 
 ##### reviewError?
 
@@ -555,6 +599,24 @@ Answers so far, keyed by field name.
 ### WizardStep
 
 #### Properties
+
+##### defaults?
+
+> `optional` **defaults?**: (`values`) => [`Values`](form.md#values-1)
+
+Suggested values for this step's fields, from the answers so far. Worked out each time the step
+opens, for fields that have no answer yet (`initialValues` count as answers). A suggestion
+becomes an answer when the person continues with it.
+
+###### Parameters
+
+###### values
+
+[`Values`](form.md#values-1)
+
+###### Returns
+
+[`Values`](form.md#values-1)
 
 ##### description?
 

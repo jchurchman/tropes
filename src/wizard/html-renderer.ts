@@ -7,6 +7,12 @@ export interface WizardRenderer {
   mount(host: HTMLElement, wizard: WizardController): () => void;
 }
 
+function unspoken(text: string): HTMLElement {
+  const node = el("span", {}, text);
+  node.setAttribute("aria-hidden", "true");
+  return node;
+}
+
 /**
  * A list of the steps (the current one has aria-current="step", finished ones say "(done)"), a
  * heading that carries "Step 2 of 4" and takes focus on every step change, and the step's form
@@ -95,7 +101,7 @@ export const htmlRenderer: WizardRenderer = {
               "div",
               { className: "trope-wizard__answer" },
               el("dt", {}, answer.label),
-              el("dd", {}, answer.text),
+              el("dd", {}, ...(answer.spoken ? [unspoken(answer.text), hiddenText(answer.spoken)] : [answer.text])),
               el("dd", { className: "trope-wizard__answer-action" }, change),
             ),
           );

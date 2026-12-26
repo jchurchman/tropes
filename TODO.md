@@ -12,9 +12,9 @@ items here as they land.
 - [ ] Table: put `data-field` and the field type on `td`, as `th` has `data-field` (F14,
   confirmed).
 - [ ] Auth: accept `initialValues`, as form does (F13).
-- [ ] Wizard: format dates and numbers on the review page, or accept a `format` (F18, confirmed).
-- [ ] Wizard: label the first step's button "Cancel", or give it its own label (F20).
-- [ ] Wizard: let a step's defaults depend on earlier answers (F12).
+- [ ] Form: a combobox that looks its options up doesn't know the label of a value it starts with. It
+  shows the stored value, and rejects it on submit until it's picked again. So a wizard step can't be
+  reopened, or an item edited, without picking it again. The wizard's review shows the stored value too.
 
 ## 5. Types, docs and packaging
 
