@@ -451,3 +451,17 @@ page and would silently ignore it.
 After Change, Back returns to the review without the change. It used to go to the previous step, or from
 the first step out of the wizard. An answer whose field has been hidden is dropped when its step is
 continued, so the review and `onSubmit` hold only what the form showed.
+
+## 40. The app names a stored combobox value
+
+A combobox that looks its options up can't know the label of a value it starts with, and used to reject
+it. `labelFor(value)` on the field supplies the label. The alternative, `{ value, label }` in
+`initialValues`, would make one kind of field's values a different shape, and doesn't fit editing, where
+the item holds only the id.
+
+The value a form opens with is accepted unchecked, with or without `labelFor`: it's the app's own data,
+and blocking a save over a field nobody touched helps no one. A fixed list still checks it, since there
+the form does know every option.
+
+Auth's `initialValues` leaves passwords out of its type and throws if given one, so nobody prefills
+one by passing along everything a form returned.

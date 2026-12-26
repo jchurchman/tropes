@@ -55,6 +55,10 @@ The identifier is an email field by default; `identifier: "username"` makes it a
 on sign-in and sign-up, then an "or". Pressing one calls `onProvider(id)`; start your OAuth flow
 there.
 
+**Initial values:** `initialValues: { email, username, rememberMe }` fills fields in. Those the mode
+doesn't show are ignored, so an email typed on the sign-in page can go to the reset page as it is.
+Passwords can't be prefilled; passing one throws an error.
+
 ## Validation
 
 Built in: required fields, email shape, the new password's minimum length (default 8, set

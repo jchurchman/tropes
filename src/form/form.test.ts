@@ -4,6 +4,7 @@ import {
   createFormTool,
   defineForm,
   defineFormElement,
+  type ComboboxField,
   type FormConfig,
   type TropeFormElement,
 } from ".";
@@ -211,6 +212,95 @@ describe("combobox keyboard", () => {
     expect(el.querySelector(".trope-combobox [role=status]")?.textContent).toBe("1 result available");
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     expect(input.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("a combobox that looks its options up", () => {
+  beforeAll(() => defineFormElement());
+  afterEach(() => document.body.replaceChildren());
+
+  const people = [{ value: "7", label: "Ana" }, { value: "8", label: "Ben" }];
+  const search = async (query: string) => people.filter((p) => p.label.toLowerCase().includes(query.toLowerCase()));
+  const task = (extra: Partial<ComboboxField> = {}, initialValues: Record<string, unknown> | undefined = { owner: "7" }): FormConfig => ({
+    name: "task",
+    fields: [{ kind: "combobox", name: "owner", label: "Owner", required: true, options: search, ...extra }],
+    initialValues,
+    onSubmit: () => {},
+  });
+  function mount(config: FormConfig) {
+    const el = document.createElement("trope-form") as TropeFormElement;
+    el.config = config;
+    document.body.append(el);
+    return { el, input: el.querySelector<HTMLInputElement>("input[role=combobox]")! };
+  }
+  const type = (input: HTMLInputElement, text: string) => {
+    input.value = text;
+    input.dispatchEvent(new Event("input"));
+  };
+
+  it("accepts the value the form opened with, but still checks a changed one", async () => {
+    const c = createFormController(task());
+    expect(await c.submit()).toBe(true);
+    c.setValue("owner", "nobody");
+    expect(await c.submit()).toBe(false);
+    expect(c.getState().errors.owner).toBe("Choose owner from the list.");
+    c.setValue("owner", "7");
+    expect(await c.submit()).toBe(true);
+    // With a fixed list, everything it can be is known.
+    expect(await createFormController(task({ options: [people[1]!] })).submit()).toBe(false);
+  });
+
+  it("shows the label labelFor gives, at once or later", async () => {
+    expect(mount(task({ labelFor: () => "Ana" })).input.value).toBe("Ana");
+    const labelFor = vi.fn(async () => "Ana");
+    const { el, input } = mount(task({ labelFor }));
+    expect(input.value).toBe("7");
+    input.focus(); // the label still replaces the stored value: nothing has been typed
+    await vi.waitFor(() => expect(input.value).toBe("Ana"));
+    expect(labelFor).toHaveBeenCalledExactlyOnceWith("7");
+    expect(el.controller!.getState()).toMatchObject({ values: { owner: "7" }, unsaved: false });
+    // Typing it back counts as picking it.
+    type(input, "An");
+    type(input, "Ana");
+    expect(el.controller!.getState().values.owner).toBe("7");
+  });
+
+  it("never replaces what's been typed with a late label", async () => {
+    let answer = (_: string) => {};
+    const { el, input } = mount(task({ labelFor: () => new Promise<string>((resolve) => (answer = resolve)) }));
+    input.focus();
+    type(input, "Be");
+    answer("Ana");
+    await new Promise((r) => setTimeout(r));
+    expect(input.value).toBe("Be");
+    input.blur();
+    el.controller!.touch("owner");
+    expect(input.value).toBe("Be");
+  });
+
+  it("keeps the stored value when there's no label", async () => {
+    const fails = [() => undefined, async () => undefined, () => Promise.reject(new Error("offline")), () => { throw new Error("no"); }];
+    for (const labelFor of fails) {
+      const { el, input } = mount(task({ labelFor }));
+      await new Promise((r) => setTimeout(r));
+      expect(input.value).toBe("7");
+      expect(await el.controller!.submit()).toBe(true);
+    }
+  });
+
+  it("only asks when it has to", () => {
+    const labelFor = vi.fn(() => "Ana");
+    mount(task({ labelFor }, {}));
+    mount(task({ labelFor, options: people }));
+    expect(labelFor).not.toHaveBeenCalled();
+  });
+
+  it("lets an agent use a stored value the search can't find", async () => {
+    const ask = (extra: Partial<ComboboxField>, owner: string) => createFormTool(task(extra, {})).call({ owner });
+    expect(await ask({}, "7")).toMatchObject({ ok: false });
+    const labelFor = async (value: string) => people.find((p) => p.value === value)?.label;
+    expect(await ask({ labelFor }, "7")).toEqual({ ok: true });
+    expect(await ask({ labelFor }, "9")).toMatchObject({ ok: false, errors: { owner: "Choose owner from the list." } });
   });
 });
 

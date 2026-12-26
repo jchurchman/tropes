@@ -11,6 +11,13 @@ export interface TableRenderer {
 
 let instanceCount = 0;
 
+/** Styling hooks for a cell: which field it shows, and that field's type. */
+function nameCell(cell: HTMLTableCellElement, column: { key: string; type: string }): HTMLTableCellElement {
+  cell.dataset.field = column.key;
+  cell.dataset.type = column.type;
+  return cell;
+}
+
 /**
  * A real <table> with a <caption>, column headers and a row header per row. Sortable headers
  * are buttons and the sorted column carries aria-sort. The table sits in a focusable,
@@ -47,7 +54,7 @@ export const htmlRenderer: TableRenderer = {
     const headRow = el("tr");
     for (const column of columns) {
       const th = el("th", { scope: "col" });
-      th.dataset.field = column.key;
+      nameCell(th, column);
       const indicator = el("span", { className: "trope-table__sort-indicator" });
       indicator.setAttribute("aria-hidden", "true");
       if (sortable.has(column.key)) {
@@ -86,11 +93,11 @@ export const htmlRenderer: TableRenderer = {
       for (const column of columns) {
         const value = renderValue(column, item, name);
         if (column === rowHeader) {
-          const th = el("th", { scope: "row" });
+          const th = nameCell(el("th", { scope: "row" }), column);
           th.append(config.rowHref ? routedLink({ href: config.rowHref(itemId) }, config.onNavigate, value ?? name) : (value ?? name));
           tr.append(th);
         } else {
-          tr.append(el("td", {}, ...(value ? [value] : [])));
+          tr.append(nameCell(el("td", {}, ...(value ? [value] : [])), column));
         }
       }
       return tr;

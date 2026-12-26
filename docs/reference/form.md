@@ -425,6 +425,24 @@ Help text under the label, read out with the field.
 
 `FieldBase.label`
 
+##### labelFor?
+
+> `optional` **labelFor?**: (`value`) => `string` \| `Promise`\<`string` \| `undefined`\> \| `undefined`
+
+The label for a stored value, when `options` looks them up: the form can't know that "7" means
+"Ana" until a search has returned it. Asked for the value the form opened with, and by agent
+tools to check a value. Undefined means there's no such option.
+
+###### Parameters
+
+###### value
+
+`string`
+
+###### Returns
+
+`string` \| `Promise`\<`string` \| `undefined`\> \| `undefined`
+
 ##### name
 
 > **name**: `string`

@@ -90,8 +90,10 @@ Use `format` for the rest, such as units, or years, which would otherwise read "
 format: { year: (v) => String(v), size: (v) => `${v} gallons` }
 ```
 
-It isn't called for empty answers. A combobox that looks its options up shows the stored value, so
-give it a `format` too.
+It isn't called for empty answers.
+
+A combobox that looks its options up reads as the label that was picked. If a wizard can open with a
+stored value, such as in a restored draft, give the field a [`labelFor`](form.md#looked-up-options).
 
 ## Defaults from earlier answers
 

@@ -73,6 +73,12 @@ export interface ComboboxField extends FieldBase {
   kind: "combobox";
   /** A fixed list, or a function that finds options for what's been typed. */
   options: (Option | string)[] | ((query: string) => Option[] | Promise<Option[]>);
+  /**
+   * The label for a stored value, when `options` looks them up: the form can't know that "7" means
+   * "Ana" until a search has returned it. Asked for the value the form opened with, and by agent
+   * tools to check a value. Undefined means there's no such option.
+   */
+  labelFor?: (value: string) => string | undefined | Promise<string | undefined>;
   /** Accept text that isn't one of the options. Default false: the value must be an option. */
   allowCustom?: boolean;
   autocomplete?: string;

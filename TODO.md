@@ -7,15 +7,6 @@ only the packed package and its docs. Numbers like F7 are entries in `../tropes-
 first. Each bug fix starts with a failing test. Record decisions in `docs/decisions.md`, and delete
 items here as they land.
 
-## 4. Small gaps
-
-- [ ] Table: put `data-field` and the field type on `td`, as `th` has `data-field` (F14,
-  confirmed).
-- [ ] Auth: accept `initialValues`, as form does (F13).
-- [ ] Form: a combobox that looks its options up doesn't know the label of a value it starts with. It
-  shows the stored value, and rejects it on submit until it's picked again. So a wizard step can't be
-  reopened, or an item edited, without picking it again. The wizard's review shows the stored value too.
-
 ## 5. Types, docs and packaging
 
 - [ ] Ship the docs in the package. `files` is only `dist`, so the README's `docs/` links are dead

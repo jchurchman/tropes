@@ -134,6 +134,12 @@ Show a confirm-password field on sign-up and new-password. Default true.
 
 What the user identifies with. Default "email".
 
+##### initialValues?
+
+> `optional` **initialValues?**: `Omit`\<[`AuthValues`](#authvalues), `"password"` \| `"confirmPassword"`\>
+
+What the fields start with. Those the mode doesn't show are ignored. Passwords can't be prefilled.
+
 ##### labels?
 
 > `optional` **labels?**: `Partial`\<[`AuthLabels`](#authlabels)\>
@@ -625,7 +631,8 @@ The Cancel button: calls the config's onCancel.
 
 > **optionLabel**(`name`, `value`): `string` \| `undefined`
 
-The label for a combobox value, if the core has seen it.
+The label for a combobox value, if it's known. For the value the form opened with, this asks the
+field's `labelFor`, and tells subscribers if the answer comes later.
 
 ###### Parameters
 
