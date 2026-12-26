@@ -48,7 +48,10 @@ export interface FormController {
   touch(name: string): void;
   /** Tell the core about options a combobox has shown, so it can check the value is one of them. */
   rememberOptions(name: string, options: Option[]): void;
-  /** The label for a combobox value, if the core has seen it. */
+  /**
+   * The label for a combobox value, if it's known. For the value the form opened with, this asks the
+   * field's `labelFor`, and tells subscribers if the answer comes later.
+   */
   optionLabel(name: string, value: string): string | undefined;
   /** Validate, then call onSubmit. Resolves true on success. */
   submit(): Promise<boolean>;
@@ -110,6 +113,40 @@ export function createFormController(config: FormConfig): FormController {
     }
   }
 
+  const startValue = (name: string) => String(config.initialValues?.[name] ?? "");
+
+  function rememberOptions(name: string, options: Option[]) {
+    const known = knownOptions.get(name) ?? new Map<string, string>();
+    for (const o of options) known.set(o.value, o.label);
+    knownOptions.set(name, known);
+  }
+
+  const asked = new Set<string>();
+  function optionLabel(name: string, value: string): string | undefined {
+    const known = () => knownOptions.get(name)?.get(value);
+    const spec = fields.find((f) => f.spec.name === name)?.spec;
+    if (known() !== undefined || !value || value !== startValue(name) || asked.has(name)) return known();
+    if (spec?.kind !== "combobox" || !spec.labelFor) return undefined;
+    asked.add(name);
+    const learn = (label: string | undefined) => {
+      if (label !== undefined) rememberOptions(name, [{ value, label }]);
+    };
+    // Without a label the stored value shows, so a lookup that fails needs no message.
+    try {
+      const answer = spec.labelFor(value);
+      if (typeof answer === "object") {
+        Promise.resolve(answer).then(
+          (label) => {
+            learn(label);
+            update({});
+          },
+          () => {},
+        );
+      } else learn(answer);
+    } catch {}
+    return known();
+  }
+
   const initial = (): Values =>
     Object.fromEntries(fields.map(({ spec }) => [spec.name, config.initialValues?.[spec.name] ?? emptyValue(spec)]));
 
@@ -160,8 +197,10 @@ export function createFormController(config: FormConfig): FormController {
         if (spec.max && text > spec.max) return messages.tooLarge(label, spec.max);
         break;
       case "combobox":
-        if (!spec.allowCustom && !knownOptions.get(spec.name)?.has(text)) return messages.notAnOption(label);
-        break;
+        if (spec.allowCustom || knownOptions.get(spec.name)?.has(text)) break;
+        // The app's own data: it can't be checked without a search that happens to find it.
+        if (typeof spec.options === "function" && text === startValue(spec.name)) break;
+        return messages.notAnOption(label);
     }
     if ("minLength" in spec && spec.minLength && text.length < spec.minLength) return messages.tooShort(label, spec.minLength);
     if ("maxLength" in spec && spec.maxLength && text.length > spec.maxLength) return messages.tooLong(label, spec.maxLength);
@@ -222,13 +261,8 @@ export function createFormController(config: FormConfig): FormController {
       update({ errors: withError(name, check(field, state.values)) });
     },
 
-    rememberOptions(name, options) {
-      const known = knownOptions.get(name) ?? new Map<string, string>();
-      for (const o of options) known.set(o.value, o.label);
-      knownOptions.set(name, known);
-    },
-
-    optionLabel: (name, value) => knownOptions.get(name)?.get(value),
+    rememberOptions,
+    optionLabel,
 
     async submit() {
       if (state.status === "submitting") return false;

@@ -62,7 +62,8 @@ browser, over the rows it returned.
 | `.trope-table__status` | count / loading / empty message |
 | `.trope-table__scroll` | the scroll region around the table; give it `overflow-x: auto` |
 | `caption` | the table's name (defaults to the plural, capitalized) |
-| `th[data-field]`, `th[aria-sort]` | column headers; the sorted one has `aria-sort` |
+| `[data-field]`, `[data-type]` | every cell and column header: the field's key and [type](list-detail.md#fields), e.g. `[data-type="number"] { text-align: right; }` |
+| `thead th`, `th[aria-sort]` | column headers; the sorted one has `aria-sort` |
 | `.trope-table__sort`, `.trope-table__sort-indicator` | sort button and its ▲/▼ |
 | `tr[data-id]`, `tbody th` | rows and row headers |
 | `.trope-table__pager`, `.trope-table__page` | the pager and its "Page 1 of 3" text |

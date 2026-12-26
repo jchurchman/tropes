@@ -22,6 +22,10 @@ interface Parts {
   error: HTMLElement;
   errorText: HTMLElement;
   combobox?: Combobox;
+  /** A combobox's lowercase label → value for every option known so far, so typing a label counts as picking it. */
+  byLabel?: Map<string, string>;
+  /** Someone has typed in the combobox. */
+  typed?: boolean;
 }
 
 /**
@@ -183,9 +187,7 @@ export const htmlRenderer: FormRenderer = {
 
       if (spec.kind === "combobox" && input instanceof HTMLInputElement) {
         const source = Array.isArray(spec.options) ? filterOptions(normalizeOptions(spec.options)) : spec.options;
-        // Lowercase label → value for every option shown so far, so typing a label exactly
-        // counts as picking it.
-        const byLabel = new Map<string, string>();
+        const byLabel = (entry.byLabel = new Map<string, string>());
         const remember = (found: Option[]) => {
           controller.rememberOptions(spec.name, found);
           for (const o of found) byLabel.set(o.label.trim().toLowerCase(), o.value);
@@ -205,7 +207,10 @@ export const htmlRenderer: FormRenderer = {
           },
           // Anything that isn't an option's label is kept as typed; validation decides whether
           // that's allowed (allowCustom).
-          onText: (text) => controller.setValue(spec.name, byLabel.get(text.trim().toLowerCase()) ?? text),
+          onText: (text) => {
+            entry.typed = true;
+            controller.setValue(spec.name, byLabel.get(text.trim().toLowerCase()) ?? text);
+          },
         });
       }
       return wrapper;
@@ -274,8 +279,11 @@ export const htmlRenderer: FormRenderer = {
           else if (kind === "checkboxes") (input as HTMLInputElement).checked = Array.isArray(value) && value.includes(input.value);
           else if (kind === "combobox") {
             // Show the option's label, but never rewrite the text while someone is typing.
-            const shown = controller.optionLabel(name, String(value ?? "")) ?? String(value ?? "");
-            if (document.activeElement !== input && input.value !== shown) input.value = shown;
+            const text = String(value ?? "");
+            const label = controller.optionLabel(name, text);
+            if (label !== undefined) p.byLabel?.set(label.trim().toLowerCase(), text);
+            const shown = label ?? text;
+            if ((document.activeElement !== input || !p.typed) && input.value !== shown) input.value = shown;
           } else if (input.value !== String(value ?? "")) {
             input.value = String(value ?? "");
           }

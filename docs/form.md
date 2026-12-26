@@ -50,9 +50,34 @@ agents), `showWhen(values)` and `validate(value, values)`.
 | `radio` | a radio group in a `<fieldset>` | `options` | string |
 | `checkboxes` | a checkbox group in a `<fieldset>` | `options` | string[] |
 | `checkbox` | one checkbox, label after the box | | boolean |
-| `combobox` | a searchable text input with a popup list | `options` (list or `async (query) => Option[]`), `allowCustom` | string |
+| `combobox` | a searchable text input with a popup list | `options` (list or `async (query) => Option[]`), [`labelFor`](#looked-up-options), `allowCustom` | string |
 
 `options` are `{ value, label }` objects or plain strings (used as both).
+
+### Looked-up options
+
+When a combobox's `options` is a function, the form only knows the options a search has returned.
+If it opens with a stored value, such as an id, use `labelFor` to say what to show for it:
+
+```ts
+{
+  kind: "combobox",
+  name: "owner",
+  label: "Owner",
+  options: (query) => searchPeople(query), // → [{ value: "7", label: "Ana" }]
+  labelFor: (id) => getPerson(id).then((person) => person?.name),
+}
+```
+
+- Return the label or a promise of it. It's asked once, for the value the form opened with. Until it
+  answers, or if it fails or returns nothing, the field shows the stored value. A late label never
+  replaces what someone has typed.
+- The value the form opened with is accepted without being picked again, even if it's no longer an
+  option. Check it in `onSubmit` if that matters.
+- Agent tools use it to check a value they're given; without it they search for the value as text,
+  which only finds an id if your search matches ids.
+
+### Groups and conditions
 
 **Groups:** put fields in `{ group: "Shipping", hint?, fields: [...], showWhen? }` to draw them
 in a `<fieldset>` with a `<legend>`.

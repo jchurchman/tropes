@@ -69,6 +69,17 @@ describe("<trope-table>", () => {
     return el;
   }
 
+  it("names each cell's field and its type", async () => {
+    const el = document.createElement("trope-table") as TropeTableElement;
+    el.config = config;
+    document.body.append(el);
+    await vi.waitFor(() => expect(el.querySelectorAll("tbody tr")).toHaveLength(2));
+    for (const row of el.querySelectorAll("tr")) {
+      const cells = [...row.children] as HTMLElement[];
+      expect(cells.map((c) => [c.dataset.field, c.dataset.type])).toEqual([["name", "text"], ["size", "text"], ["points", "number"]]);
+    }
+  });
+
   it("renders a captioned table with row headers linked to detail pages", async () => {
     const el = await mount();
     const scroll = el.querySelector(".trope-table__scroll")!;

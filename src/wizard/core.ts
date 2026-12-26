@@ -1,6 +1,7 @@
 import {
   isGroup,
   normalizeOptions,
+  type ComboboxField,
   type FieldGroup,
   type FieldSpec,
   type FormConfig,
@@ -190,6 +191,8 @@ export function createWizardController(config: WizardConfig): WizardController {
     status: "idle",
     unsaved: false,
   };
+  // Labels of looked-up options, by field and value: each step's form only knows those it has shown.
+  const seenLabels = new Map<string, Map<string, string>>();
   let draft: Values = {};
   // The open step's defaults, until they're continued with.
   let suggested: Values = {};
@@ -310,6 +313,31 @@ export function createWizardController(config: WizardConfig): WizardController {
     update({ status: "success" });
   }
 
+  /** The same field, but with the labels it finds remembered for later steps and the review. */
+  function withMemory(spec: FieldSpec): FieldSpec {
+    if (spec.kind !== "combobox" || typeof spec.options !== "function") return spec;
+    const { options, labelFor } = spec;
+    const seen = seenLabels.get(spec.name) ?? new Map<string, string>();
+    seenLabels.set(spec.name, seen);
+    const remember = (value: string, label: string | undefined) => {
+      if (label !== undefined) seen.set(value, label);
+      return label;
+    };
+    const wrapped: ComboboxField = {
+      ...spec,
+      options: async (query) => {
+        const found = await options(query);
+        for (const { value, label } of found) remember(value, label);
+        return found;
+      },
+      labelFor: (value) => {
+        const answer = seen.get(value) ?? labelFor?.(value);
+        return typeof answer === "object" ? Promise.resolve(answer).then((label) => remember(value, label)) : remember(value, answer);
+      },
+    };
+    return wrapped;
+  }
+
   function display(spec: FieldSpec, value: unknown): Pick<WizardAnswer, "text" | "spoken"> {
     const format = config.format?.[spec.name];
     if (spec.kind !== "checkbox" && (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length))) {
@@ -322,6 +350,8 @@ export function createWizardController(config: WizardConfig): WizardController {
 
   function read(spec: FieldSpec, value: unknown): string {
     if (spec.kind === "checkbox") return value ? labels.yes : labels.no;
+    const seen = spec.kind === "combobox" && !Array.isArray(value) && seenLabels.get(spec.name)?.get(String(value));
+    if (seen) return seen;
     if (spec.kind === "date") return formatDate(value) ?? String(value);
     if (spec.kind === "number" && !Number.isNaN(Number(value))) return formatNumber(Number(value), spec.step);
     if ("options" in spec && Array.isArray(spec.options)) {
@@ -355,7 +385,7 @@ export function createWizardController(config: WizardConfig): WizardController {
       return {
         name: `${config.name}_${step.id}`,
         title: step.title,
-        fields: step.fields,
+        fields: step.fields.map((f) => (isGroup(f) ? { ...f, fields: f.fields.map(withMemory) } : withMemory(f))),
         initialValues: { ...suggested, ...state.values },
         mark: config.mark,
         messages: config.messages,

@@ -44,6 +44,7 @@ document.querySelector<TropeAuthElement>("#sign-up")!.config = defineAuth({
 
 document.querySelector<TropeAuthElement>("#reset")!.config = defineAuth({
   mode: "reset",
+  initialValues: { email: "ana@example.com" },
   links: { signIn: "#sign-in" },
   onSubmit: async (values) => {
     write(`reset onSubmit ${JSON.stringify(values)}`);

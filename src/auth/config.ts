@@ -71,6 +71,8 @@ export interface AuthConfig {
   providers?: Provider[];
   /** Called with a provider's id when its button is pressed. Start your OAuth flow here. */
   onProvider?: (id: string) => void | Promise<void>;
+  /** What the fields start with. Those the mode doesn't show are ignored. Passwords can't be prefilled. */
+  initialValues?: Omit<AuthValues, "password" | "confirmPassword">;
   labels?: Partial<AuthLabels>;
   messages?: Partial<AuthMessages>;
   /** Extra validation over all values, after the built-in rules pass. Any Standard Schema. */

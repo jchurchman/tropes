@@ -42,6 +42,26 @@ describe("authForm", () => {
   });
 });
 
+describe("auth initial values", () => {
+  const starts = (config: Omit<AuthConfig, "onSubmit">) => createFormController(authForm({ ...config, onSubmit: noop })).getState();
+
+  it("fill the fields the mode has, and aren't unsaved changes", () => {
+    const initialValues = { email: "ana@example.com", rememberMe: true };
+    expect(starts({ mode: "sign-in", rememberMe: true, initialValues })).toMatchObject({
+      values: { email: "ana@example.com", password: "", rememberMe: true },
+      unsaved: false,
+    });
+    expect(starts({ mode: "reset", initialValues }).values).toEqual({ email: "ana@example.com" });
+    expect(starts({ mode: "sign-in", identifier: "username", initialValues: { username: "ana" } }).values.username).toBe("ana");
+  });
+
+  it("can't hold a password", () => {
+    for (const name of ["password", "confirmPassword"]) {
+      expect(() => starts({ mode: "sign-up", initialValues: { [name]: "secret" } })).toThrow("password");
+    }
+  });
+});
+
 describe("<trope-auth>", () => {
   beforeAll(() => defineAuthElement());
   afterEach(() => document.body.replaceChildren());

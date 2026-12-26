@@ -78,8 +78,9 @@ export function createFormTool(config: FormConfig): FormTool {
         let value = args[spec.name];
         if (spec.kind === "number" && typeof value === "number") value = String(value);
         if (spec.kind === "combobox" && typeof spec.options === "function" && typeof value === "string") {
-          // Let the option source confirm the value, as the person's list would have.
-          controller.rememberOptions(spec.name, await spec.options(value));
+          // Let the app confirm the value, as the person's list would have.
+          const label = await spec.labelFor?.(value);
+          controller.rememberOptions(spec.name, label === undefined ? await spec.options(value) : [{ value, label }]);
         }
         controller.setValue(spec.name, value);
       }

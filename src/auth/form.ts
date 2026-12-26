@@ -14,6 +14,9 @@ export function authForm(config: AuthConfig): FormConfig {
   const creating = mode === "sign-up" || mode === "new-password";
   const mismatch = config.messages?.mismatch ?? "Passwords do not match.";
 
+  const { password, confirmPassword }: AuthValues = config.initialValues ?? {};
+  if (password !== undefined || confirmPassword !== undefined) throw new Error("tropes/auth: initialValues can't include a password");
+
   const fields: FieldSpec[] = [];
   if (mode !== "new-password") {
     fields.push(
@@ -54,6 +57,7 @@ export function authForm(config: AuthConfig): FormConfig {
     name: mode,
     title: labels.submit,
     fields,
+    initialValues: { ...config.initialValues },
     schema: config.schema,
     labels: { submit: labels.submit, submitting: labels.submitting },
     messages,

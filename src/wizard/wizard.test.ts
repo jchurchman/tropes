@@ -223,6 +223,46 @@ describe("the review's answers", () => {
   });
 });
 
+describe("a combobox that looks its options up, in a wizard", () => {
+  const people = [{ value: "7", label: "Ana" }, { value: "8", label: "Ben" }];
+  const config = (extra: object = {}, more: Partial<WizardConfig> = {}): WizardConfig => ({
+    name: "task",
+    title: "Task",
+    steps: [{ id: "who", title: "Who", fields: [{ group: "People", fields: [
+      { kind: "combobox", name: "owner", label: "Owner", options: async (q: string) => people.filter((p) => p.label.includes(q)), ...extra },
+    ] }] }],
+    onSubmit: () => {},
+    ...more,
+  });
+  const box = (el: HTMLElement) => el.querySelector<HTMLInputElement>("input[role=combobox]")!;
+  const shown = (el: HTMLElement) => el.querySelector(".trope-wizard__answer dd")?.textContent;
+
+  it("shows a picked option's label on the review and when the step is reopened", async () => {
+    const el = mount(config());
+    type(el, "owner", "Ana");
+    await vi.waitFor(() => expect(el.querySelector(".trope-combobox__option")).not.toBeNull());
+    press(el, ".trope-combobox__option");
+    press(el, ".trope-form__submit");
+    await vi.waitFor(() => expect(shown(el)).toBe("Ana"));
+    expect(el.controller!.getState().values.owner).toBe("7");
+    press(el, ".trope-wizard__change");
+    expect(box(el).value).toBe("Ana");
+    press(el, ".trope-form__submit");
+    await vi.waitFor(() => expect(shown(el)).toBe("Ana"));
+  });
+
+  it("uses labelFor for a restored draft", async () => {
+    const labelFor = vi.fn(async () => "Ana");
+    const el = mount(config({ labelFor }, { initialValues: { owner: "7" } }));
+    await vi.waitFor(() => expect(box(el).value).toBe("Ana"));
+    press(el, ".trope-form__submit");
+    await vi.waitFor(() => expect(shown(el)).toBe("Ana"));
+    press(el, ".trope-wizard__change");
+    expect(box(el).value).toBe("Ana");
+    expect(labelFor).toHaveBeenCalledOnce();
+  });
+});
+
 describe("leaving a step", () => {
   const second = (wizard: WizardController) => {
     const form = wizard.stepForm(wizard.step()!, () => ({}));
