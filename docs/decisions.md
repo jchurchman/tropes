@@ -438,3 +438,16 @@ The Move menu is a native popover placed by tropes. This is the one place we set
 the top layer escapes a scroll container and a popover's default place is the middle of the window. CSS
 anchor positioning would do it without script, but it's newer than popovers and would leave people on
 slightly older browsers with a menu in the wrong place.
+
+## 39. Wizard suggestions become answers on Continue
+
+A step's `defaults` fill fields nobody has answered. The question was when a suggestion turns into an
+answer: Continue does it, since the person has seen it and moved on. Before that, Back drops untouched
+suggestions, because going back to change the answer they came from is the usual reason to press it.
+
+`format` is on the wizard, not on the fields: fields are shared with plain forms, which have no review
+page and would silently ignore it.
+
+After Change, Back returns to the review without the change. It used to go to the previous step, or from
+the first step out of the wizard. An answer whose field has been hidden is dropped when its step is
+continued, so the review and `onSubmit` hold only what the form showed.

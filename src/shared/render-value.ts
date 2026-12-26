@@ -1,5 +1,6 @@
 import type { ResolvedCollection, ResolvedField } from "./collection";
 import { el } from "./dom";
+import { formatDate } from "./format";
 import { optionLabel } from "./options";
 
 /** Several fields' values, each in an element with its `data-field`. Empty values are left out. */
@@ -46,7 +47,7 @@ export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title:
       const date = value instanceof Date ? value : new Date(String(value));
       if (Number.isNaN(date.getTime())) return document.createTextNode(String(value));
       const time = el("time", { dateTime: date.toISOString().slice(0, 10) });
-      time.textContent = date.toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" });
+      time.textContent = formatDate(date)!;
       return time;
     }
     case "url":

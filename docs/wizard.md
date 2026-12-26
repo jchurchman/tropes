@@ -43,14 +43,15 @@ document.querySelector("trope-wizard").config = defineWizard({
 |---|---|
 | `name` | Machine name; the agent tool is `submit_<name>`. |
 | `title` | Accessible name for the whole wizard. |
-| `steps` | `{ id, title, description?, fields, showWhen? }[]`. `fields` are [form fields](form.md#fields). |
+| `steps` | `{ id, title, description?, fields, showWhen?, defaults? }[]`. `fields` are [form fields](form.md#fields); for `defaults`, see [Defaults from earlier answers](#defaults-from-earlier-answers). |
 | `review` | End with "Check your answers". Default `true`. With `false`, the last step's button submits. |
+| `format` | `{ fieldName: (value, answers) => text }`. How answers read on the review page. See [Check your answers](#check-your-answers). |
 | `onSubmit` | Called once, at the end, with the answers from the steps that were shown. Return `{ error, fieldErrors }` to send the person back. |
 | `schema` | Any [Standard Schema](https://standardschema.dev), over every answer, at the final submit. |
 | `initialValues`, `mark`, `messages` | As for [form](form.md). |
-| `onExit` | `(unsaved) => void`. Adds a Back button on the first step that calls this (leave the wizard). |
+| `onExit` | `(unsaved) => void`. Adds a Cancel button on the first step that calls this (leave the wizard). |
 | `onUnsaved` | `(unsaved) => void`. Called when the element's `unsaved` changes. See [Unsaved changes](navigation.md#unsaved-changes). |
-| `labels` | Continue, Back, Submit, Change, "Step 2 of 4", "Check your answers", and so on. |
+| `labels` | Continue, Back, Cancel on the first step (`exit`), Submit, Change, "Step 2 of 4", "Check your answers", and so on. |
 
 Field names must be unique across all steps.
 
@@ -60,14 +61,56 @@ Field names must be unique across all steps.
 - **Conditional steps** (`showWhen`) appear and disappear with the answers. The step count
   follows the saved answers, so a step an answer reveals shows up once Continue saves that
   answer.
-- **Check your answers** lists every answer by its label (choices show their labels, checkboxes
-  Yes/No, empty ones "Not given"). Each has a **Change** button; after changing, Continue (labelled
-  "Check your answers") goes straight back to the review, unless the change revealed a step that
-  hasn't been filled in.
+- **Change**, on the review page, opens that answer's step. Continue (labelled "Check your
+  answers") then goes straight back to the review, and so does Back, without the change. If the
+  change revealed a step that hasn't been filled in, that step comes first.
+- **Hidden fields' answers are dropped.** If a phone number was given and its field is then hidden,
+  Continue removes it from the review and from `onSubmit`.
 - **Submit errors** go where they belong: the wizard opens the step holding the first field with
   an error and shows that step's errors in its summary. Errors that belong to no step show on the
   review page.
 - No URL state, so the browser's back button leaves the page rather than going back a step.
+
+## Check your answers
+
+The review lists every answer by its field's label, each with a Change button:
+
+| Field | Reads as |
+|---|---|
+| choices | their labels |
+| checkbox | Yes or No |
+| date | the reader's own format: "Dec 20, 2026" |
+| number | the reader's own format, unrounded, with the decimals of the field's `step` (`0.001` gives "1.060") |
+| password | dots, and "Hidden" to screen readers |
+| anything empty | "Not given" |
+
+Use `format` for the rest, such as units, or years, which would otherwise read "2,026":
+
+```ts
+format: { year: (v) => String(v), size: (v) => `${v} gallons` }
+```
+
+It isn't called for empty answers. A combobox that looks its options up shows the stored value, so
+give it a `format` too.
+
+## Defaults from earlier answers
+
+A step can suggest values based on what's been answered:
+
+```ts
+{
+  id: "recipe",
+  title: "Recipe",
+  fields: [{ kind: "number", name: "gravity", label: "Original gravity", step: 0.001 }],
+  defaults: (answers) => ({ gravity: STYLES[answers.style]?.gravity }),
+}
+```
+
+- It runs each time the step opens, and fills only fields without an answer. `initialValues` count
+  as answers, so a restored draft is never overwritten.
+- Go Back without touching a suggestion, and it's worked out again next time.
+- After Continue it's the person's answer, and stays even if the earlier answers change.
+- Suggestions alone don't make the wizard `unsaved`.
 
 ## Accessibility
 
@@ -112,7 +155,8 @@ const { tool, call } = createWizardTool(config); // submit_join_squadron
 ```
 
 An agent doesn't need steps: the whole wizard is one tool with every field. Conditional steps
-become optional, and a call goes through the same field checks, schema and `onSubmit`.
+become optional, and a call goes through the same field checks, schema and `onSubmit`. Agents don't get
+a step's `defaults`: what they leave out stays out.
 
 ## Reference
 

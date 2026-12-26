@@ -12,6 +12,9 @@ document.querySelector<TropeWizardElement>("#join")!.config = defineWizard({
       fields: [
         { kind: "text", name: "callsign", label: "Call sign", required: true, hint: "Try “taken” to see a server error at the end." },
         { kind: "email", name: "email", label: "Email", required: true },
+        { kind: "date", name: "start", label: "Start date" },
+        { kind: "number", name: "hours", label: "Flight hours", min: 0, step: 0.5 },
+        { kind: "password", name: "code", label: "Hangar code", autocomplete: "new-password" },
       ],
     },
     {
@@ -27,9 +30,14 @@ document.querySelector<TropeWizardElement>("#join")!.config = defineWizard({
       title: "Your astromech",
       description: "Rebel pilots fly with a droid.",
       showWhen: (v) => v.faction === "Rebel",
-      fields: [{ kind: "text", name: "droid", label: "Droid designation", hint: "For example R2-D2." }],
+      fields: [{ kind: "text", name: "droid", label: "Droid designation", hint: "Suggested for your ship. Change it if you like." }],
+      defaults: (v) => ({ droid: { "X-wing": "R2-D2", "Y-wing": "R5-K6" }[String(v.ship)] }),
     },
   ],
+  format: { hours: (v) => `${v} hours` },
+  onExit: () => {
+    document.querySelector("#out")!.textContent = "Left the wizard.";
+  },
   onSubmit: async (values) => {
     await new Promise((r) => setTimeout(r, 400));
     if (String(values.callsign).toLowerCase() === "taken") return { fieldErrors: { callsign: "That call sign is taken." } };
