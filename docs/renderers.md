@@ -64,7 +64,8 @@ change, and `subscribe` returns a function that stops listening. Beyond that:
   and the set of sortable keys.
 
 `options(key)` returns a filter's stored values. `resolved.field(key).options` has their labels, if the
-field lists any. A board's columns are in `resolved.columns`.
+field lists any. A board's columns are in `resolved.columns`. Draw `visible(column)`, not
+`getState().columns`, or the search and filters do nothing; `move()` takes positions in the whole column.
 
 Table, list-detail and board states also carry `status` and an `error` message from the app
 ([Your data](data.md)). Items can change at any time, so a renderer for them has to redraw without

@@ -1,6 +1,23 @@
-import type { ResolvedField } from "./collection";
+import type { ResolvedCollection, ResolvedField } from "./collection";
 import { el } from "./dom";
 import { optionLabel } from "./options";
+
+/** Several fields' values, each in an element with its `data-field`. Empty values are left out. */
+export function renderFields<Item>(
+  resolved: ResolvedCollection<Item>,
+  keys: readonly string[],
+  item: Item,
+  title: string,
+  tag: "div" | "span",
+): HTMLElement[] {
+  return keys.flatMap((key) => {
+    const value = renderValue(resolved.field(key), item, title);
+    if (!value) return [];
+    const wrapper = el(tag, {}, value);
+    wrapper.dataset.field = key;
+    return [wrapper];
+  });
+}
 
 /** Render one field value as HTML, by its type. Returns null for empty values. */
 export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title: string): Node | null {

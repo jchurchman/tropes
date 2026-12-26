@@ -11,16 +11,10 @@ items here as they land.
 
 - [ ] Table: put `data-field` and the field type on `td`, as `th` has `data-field` (F14,
   confirmed).
-- [ ] Board: wrap each `meta` value in an element; text values run together now (F15, confirmed).
-- [ ] Board: support `search` and `filters`, or remove them from its type; they're accepted and
-  ignored (F17).
-- [ ] Board: position the Move menu, or document how; an absolute menu is clipped by the columns'
-  scroll container (F16).
 - [ ] Auth: accept `initialValues`, as form does (F13).
 - [ ] Wizard: format dates and numbers on the review page, or accept a `format` (F18, confirmed).
 - [ ] Wizard: label the first step's button "Cancel", or give it its own label (F20).
 - [ ] Wizard: let a step's defaults depend on earlier answers (F12).
-- [ ] Use a field's `render` for board card titles, as table and the detail heading do (F19).
 
 ## 5. Types, docs and packaging
 

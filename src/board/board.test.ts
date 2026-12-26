@@ -201,10 +201,201 @@ describe("<trope-board>", () => {
     }
   });
 
+  it("wraps each meta value, and draws titles with the field's render", async () => {
+    const el = document.createElement("trope-board") as TropeBoardElement;
+    el.config = {
+      ...config(),
+      fields: [
+        { key: "id" },
+        { key: "title", render: (v) => Object.assign(document.createElement("em"), { textContent: `${v}!` }) },
+        { key: "status" },
+      ],
+      board: { column: "status", title: "title", meta: ["id", "status"] },
+      cardHref: (id) => `/cards/${id}`,
+    };
+    document.body.append(el);
+    await vi.waitFor(() => expect(el.querySelectorAll(".trope-board__card")).toHaveLength(4));
+    const meta = [...el.querySelectorAll<HTMLElement>("[data-id=a] .trope-board__card-meta > *")];
+    expect(meta.map((m) => [m.dataset.field, m.textContent])).toEqual([["id", "a"], ["status", "todo"]]);
+    expect(el.querySelector("[data-id=a] h3 a > em")?.textContent).toBe("Write docs!");
+    expect(moveButton(el, "a").textContent).toBe("Move Write docs");
+  });
+
+  describe("the menu's place", () => {
+    const box = (left: number, top: number, width: number, height: number) => new DOMRect(left, top, width, height);
+    async function openAt(button: DOMRect, height: number) {
+      const el = await mount();
+      const move = moveButton(el, "a");
+      const menu = document.getElementById(move.getAttribute("aria-controls")!)!;
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(400);
+      vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(600);
+      vi.spyOn(menu, "offsetWidth", "get").mockReturnValue(150);
+      vi.spyOn(menu, "scrollHeight", "get").mockReturnValue(height);
+      const at = vi.spyOn(move, "getBoundingClientRect").mockReturnValue(button);
+      move.click();
+      return { menu, at };
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it("is a popover under the button, which follows it when the page scrolls", async () => {
+      const { menu, at } = await openAt(box(20, 100, 50, 30), 200);
+      expect(menu.getAttribute("popover")).toBe("manual");
+      expect([menu.style.position, menu.style.top, menu.style.left]).toEqual(["fixed", "130px", "20px"]);
+      at.mockReturnValue(box(20, 60, 50, 30));
+      window.dispatchEvent(new Event("scroll"));
+      expect(menu.style.top).toBe("90px");
+    });
+
+    it("opens above when there's no room below, and stays inside the sides", async () => {
+      const { menu } = await openAt(box(380, 500, 50, 30), 200);
+      expect([menu.style.top, menu.style.left]).toEqual(["300px", "250px"]);
+    });
+
+    it("scrolls inside when it's taller than the room on either side", async () => {
+      const { menu } = await openAt(box(20, 200, 50, 30), 900);
+      expect([menu.style.top, menu.style.maxHeight]).toEqual(["230px", "370px"]);
+    });
+  });
+
   it("marks a column over its limit", async () => {
     const el = await mount();
     await el.controller!.move("a", "doing", 0);
     expect(el.querySelector("[data-column=doing]")?.hasAttribute("data-over-limit")).toBe(true);
+  });
+});
+
+describe("searching and filtering", () => {
+  interface Task extends Card {
+    owner: string;
+  }
+  const tasks: Task[] = [
+    { id: "a", title: "Write docs", status: "todo", owner: "Ana" },
+    { id: "b", title: "Fix login", status: "todo", owner: "Ben" },
+    { id: "c", title: "Ship tabs", status: "todo", owner: "Ana" },
+    { id: "d", title: "Test tabs", status: "todo", owner: "Ben" },
+    { id: "e", title: "Review form", status: "doing", owner: "Ben" },
+  ];
+  const taskBoard = (extra: Partial<BoardConfig<Task>> = {}) =>
+    defineBoard<Task>({
+      name: { singular: "card" },
+      title: "Tasks",
+      items: tasks,
+      id: "id",
+      fields: [{ key: "id" }, { key: "title" }, { key: "status" }, { key: "owner" }],
+      columns: [
+        { id: "todo", label: "To do", limit: 5 },
+        { id: "doing", label: "Doing" },
+        { id: "done", label: "Done" },
+      ],
+      board: { column: "status", title: "title" },
+      search: ["title"],
+      filters: ["owner"],
+      onMove: () => {},
+      ...extra,
+    });
+  beforeAll(() => defineBoardElement());
+  afterEach(() => document.body.replaceChildren());
+
+  async function mount(extra?: Partial<BoardConfig<Task>>) {
+    const el = document.createElement("trope-board") as TropeBoardElement;
+    el.config = taskBoard(extra);
+    document.body.append(el);
+    await vi.waitFor(() => expect(el.controller?.getState().status).toBe("ready"));
+    return el;
+  }
+  const shown = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>(".trope-board__card")].map((c) => c.dataset.id);
+  const filter = (el: HTMLElement, owner: string) => {
+    const select = el.querySelector("select")!;
+    select.value = owner;
+    select.dispatchEvent(new Event("change"));
+  };
+  const pick = (el: HTMLElement, id: string, label: string) => {
+    el.querySelector<HTMLElement>(`[data-id="${id}"] .trope-board__move`)!.click();
+    [...el.querySelectorAll<HTMLElement>(`[data-id="${id}"] [role=menuitem]`)].find((i) => i.textContent === label)!.click();
+  };
+  const menuOf = (el: HTMLElement, id: string) => [...el.querySelectorAll(`[data-id="${id}"] [role=menuitem]`)].map((i) => i.textContent);
+  const heading = (el: HTMLElement, column: string) => el.querySelector(`[data-column=${column}] h2`)?.textContent;
+
+  it("hides cards that don't match, without touching the columns", async () => {
+    const board = createBoardController(taskBoard());
+    await board.load();
+    const { columns } = board.getState();
+    expect(board.visible("todo")).toEqual(["a", "b", "c", "d"]);
+    board.setText("tabs");
+    expect(board.visible("todo")).toEqual(["c", "d"]);
+    board.setFilter("owner", "Ben");
+    expect(board.visible("todo")).toEqual(["d"]);
+    expect(board.visible("doing")).toEqual([]);
+    expect(board.getState().columns).toEqual(columns);
+    expect(board.options("owner")).toEqual(["Ana", "Ben"]);
+    expect(() => board.setFilter("nope", "x")).toThrow("nope");
+  });
+
+  it("draws labelled controls, and none unless asked", async () => {
+    const el = await mount();
+    const search = el.querySelector<HTMLInputElement>("[role=search] input")!;
+    expect(el.querySelector(`label[for="${search.id}"]`)?.textContent).toBe("Search cards");
+    expect([...el.querySelectorAll("select option")].map((o) => o.textContent)).toEqual(["All", "Ana", "Ben"]);
+    search.value = "docs";
+    search.dispatchEvent(new Event("input"));
+    expect(shown(el)).toEqual(["a"]);
+    expect((await mount({ search: undefined, filters: undefined })).querySelector("[role=search]")).toBeNull();
+  });
+
+  it("counts every card in the heading, says how many match, and tells no matches from no cards", async () => {
+    const el = await mount();
+    const results = el.querySelector(".trope-board__results")!;
+    expect(results.getAttribute("role")).toBe("status");
+    expect(results.textContent).toBe("");
+    filter(el, "Ana");
+    expect(heading(el, "todo")).toBe("To do 2 shown, 4 of 5");
+    expect(heading(el, "doing")).toBe("Doing 0 shown, 1 in all");
+    expect(el.querySelector("[data-column=doing] .trope-board__empty")?.textContent).toBe("No matching cards");
+    expect(el.querySelector("[data-column=done] .trope-board__empty")?.textContent).toBe("No cards");
+    expect(results.textContent).toBe("2 cards match.");
+    filter(el, "");
+    expect(heading(el, "todo")).toBe("To do 4 of 5");
+    expect(results.textContent).toBe("");
+  });
+
+  it("moves past the next visible card, and tells onMove the real neighbours", async () => {
+    const onMove = vi.fn();
+    const el = await mount({ onMove });
+    filter(el, "Ana"); // a and c, with b between them hidden and d hidden below
+    pick(el, "a", "Move down");
+    expect(el.controller!.getState().columns.todo).toEqual(["b", "c", "a", "d"]);
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ id: "a" }), { column: "todo", index: 2, before: "c", after: "d" });
+    pick(el, "a", "Move up");
+    expect(el.controller!.getState().columns.todo).toEqual(["b", "a", "c", "d"]);
+    pick(el, "c", "Move to bottom");
+    expect(el.controller!.getState().columns.todo).toEqual(["b", "a", "d", "c"]);
+    expect(shown(el)).toEqual(["a", "c"]);
+  });
+
+  it("does nothing when a card is dropped back in its place, whatever is hidden above it", async () => {
+    const onMove = vi.fn();
+    const el = await mount({ onMove });
+    filter(el, "Ana"); // a and c, with b hidden between them
+    const card = el.querySelector("[data-id=c]")!;
+    card.dispatchEvent(new Event("dragstart", { bubbles: true }));
+    card.closest("section")!.dispatchEvent(Object.assign(new Event("drop", { bubbles: true, cancelable: true }), { clientY: 0 }));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(el.controller!.getState().columns.todo).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("offers only the moves that would change something", async () => {
+    const el = await mount();
+    const across = ["Move to Doing", "Move to Done"];
+    filter(el, "Ana");
+    expect(menuOf(el, "a")).toEqual([...across, "Move down", "Move to bottom"]);
+    expect(menuOf(el, "c")).toEqual([...across, "Move up", "Move to bottom"]);
+    filter(el, "Ben");
+    expect(menuOf(el, "b")).toEqual([...across, "Move down", "Move to top"]);
+  });
+
+  it("refuses to filter when only the matches would be loaded", () => {
+    expect(() => createBoardController(taskBoard({ filtering: "source" }))).toThrow("every card");
+    expect(() => createBoardController(taskBoard({ filtering: "source", search: undefined, filters: undefined }))).not.toThrow();
   });
 });
 

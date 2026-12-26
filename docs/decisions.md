@@ -424,3 +424,17 @@ for this, though without a shadow root it's the shell that moves them.
 They aren't config (`actions: [{ label, onClick }]`) because that would soon need icons, badges, disabled
 states, menus, and a way to reach the button for the palette. Nav stays config: its links have one shape,
 and agents read the same list. Actions sit outside the small-screen menu, so they're always in view.
+
+## 38. A filtered board still knows every card
+
+The board accepted `search` and `filters` from the collection config and ignored them. Now it draws the
+same controls as the table. They only hide cards: the state's `columns` stay whole, and renderers ask
+`visible(column)` what to draw. Moves, `onMove`'s neighbours, WIP limits and announced positions all use
+the whole column, because an order saved from a filtered view would otherwise be wrong for everyone else.
+
+That needs every card, so `filtering: "source"` with `search` or `filters` throws instead of guessing.
+
+The Move menu is a native popover placed by tropes. This is the one place we set a position, since only
+the top layer escapes a scroll container and a popover's default place is the middle of the window. CSS
+anchor positioning would do it without script, but it's newer than popovers and would leave people on
+slightly older browsers with a menu in the wrong place.
