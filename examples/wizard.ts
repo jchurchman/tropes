@@ -40,7 +40,7 @@ document.querySelector<TropeWizardElement>("#join")!.config = defineWizard({
   },
   onSubmit: async (values) => {
     await new Promise((r) => setTimeout(r, 400));
-    if (String(values.callsign).toLowerCase() === "taken") return { fieldErrors: { callsign: "That call sign is taken." } };
+    if (values.callsign.toLowerCase() === "taken") return { fieldErrors: { callsign: "That call sign is taken." } };
     document.querySelector("#out")!.textContent = JSON.stringify(values, null, 2);
   },
 });

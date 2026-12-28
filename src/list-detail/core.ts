@@ -63,7 +63,7 @@ export interface ListDetailController<Item> {
 const SEARCH_DELAY = 250;
 
 export function createListDetailController<Item>(
-  config: ListDetailConfig<Item>,
+  config: ListDetailConfig<Item, string>,
 ): ListDetailController<Item> {
   const resolved = resolveConfig(config);
   const idField = resolved.field(config.id);

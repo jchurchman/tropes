@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAgentTools as boardTools, defineBoard, defineBoardElement, type BoardConfig, type TropeBoardElement } from "../board";
 import { defineDetail, defineDetailElement, type TropeDetailElement } from "../detail";
-import { filterValues, searchItems } from "../query";
+import { filterValues, searchItems, type CollectionConfig } from "../query";
 import { createAgentTools, defineTable, defineTableElement, type TropeTableElement } from "../table";
 
 // One field holds the stored value, its label and its order, and every trope uses all three.
@@ -28,7 +28,7 @@ const batches: Batch[] = [
   { id: "5", name: "Cider" },
 ];
 
-const collection = {
+const collection: CollectionConfig<Batch> = {
   name: { singular: "batch", plural: "batches" },
   id: "id",
   fields: [

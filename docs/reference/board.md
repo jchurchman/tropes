@@ -36,11 +36,11 @@
 
 ###### Get Signature
 
-> **get** **config**(): [`BoardConfig`](#boardconfig)\<`any`\> \| `undefined`
+> **get** **config**(): [`BoardConfig`](#boardconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Returns
 
-[`BoardConfig`](#boardconfig)\<`any`\> \| `undefined`
+[`BoardConfig`](#boardconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Set Signature
 
@@ -50,7 +50,7 @@
 
 ###### config
 
-[`BoardConfig`](#boardconfig)\<`any`\> \| `undefined`
+[`BoardConfig`](#boardconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Returns
 
@@ -191,13 +191,17 @@ the agent tools read.
 
 #### Extends
 
-- [`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`\>
+- [`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
 ##### Item
 
 `Item` = `Record`\<`string`, `unknown`\>
+
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
 
 #### Properties
 
@@ -207,19 +211,19 @@ the agent tools read.
 
 ###### column
 
-> **column**: `string`
+> **column**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 Field holding the id of the column each card is in.
 
 ###### meta?
 
-> `optional` **meta?**: `string`[]
+> `optional` **meta?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Small extra fields on each card.
 
 ###### title
 
-> **title**: `string`
+> **title**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 Field shown as each card's title.
 
@@ -257,7 +261,7 @@ One or two sentences telling agents what this collection is.
 
 ##### fields
 
-> **fields**: [`FieldDef`](list-detail.md#fielddef)\<`Item`\>[]
+> **fields**: [`FieldDef`](list-detail.md#fielddef)\<`Item`, `Computed`\>[]
 
 ###### Inherited from
 
@@ -277,7 +281,7 @@ they are and asks again whenever the query changes.
 
 ##### filters?
 
-> `optional` **filters?**: `string`[]
+> `optional` **filters?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields offered as dropdown filters.
 
@@ -287,7 +291,7 @@ Fields offered as dropdown filters.
 
 ##### id
 
-> **id**: `string`
+> **id**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 Key of the field holding each item's unique, URL-safe id.
 
@@ -369,7 +373,7 @@ browser follows the link. New-tab clicks are always the browser's.
 
 ##### search?
 
-> `optional` **search?**: `string`[]
+> `optional` **search?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields the search box looks in. Omit for no search box.
 
@@ -897,7 +901,7 @@ Position in the column after the move, from 0.
 
 ##### config
 
-> **config**: [`BoardConfig`](#boardconfig)\<`Item`\>
+> **config**: [`BoardConfig`](#boardconfig)\<`Item`, `string`\>
 
 ##### fields
 
@@ -987,7 +991,7 @@ onMove. position counts from 1 and defaults to the end of the column.
 
 ##### config
 
-[`BoardConfig`](#boardconfig)\<`Item`\>
+[`BoardConfig`](#boardconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -1009,7 +1013,7 @@ onMove. position counts from 1 and defaults to the end of the column.
 
 ##### config
 
-[`BoardConfig`](#boardconfig)\<`Item`\>
+[`BoardConfig`](#boardconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -1019,7 +1023,7 @@ onMove. position counts from 1 and defaults to the end of the column.
 
 ### defineBoard()
 
-> **defineBoard**\<`Item`\>(`config`): [`BoardConfig`](#boardconfig)\<`Item`\>
+> **defineBoard**\<`Item`, `Computed`\>(`config`): [`BoardConfig`](#boardconfig)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
@@ -1027,15 +1031,19 @@ onMove. position counts from 1 and defaults to the end of the column.
 
 `Item`
 
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
 #### Parameters
 
 ##### config
 
-[`BoardConfig`](#boardconfig)\<`Item`\>
+[`BoardConfig`](#boardconfig)\<`Item`, `Computed`\>
 
 #### Returns
 
-[`BoardConfig`](#boardconfig)\<`Item`\>
+[`BoardConfig`](#boardconfig)\<`Item`, `Computed`\>
 
 ***
 
@@ -1097,7 +1105,7 @@ readonly `Item`[]
 
 ##### config
 
-[`BoardConfig`](#boardconfig)\<`Item`\>
+[`BoardConfig`](#boardconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -1120,6 +1128,12 @@ Re-exports [CollectionConfig](list-detail.md#collectionconfig)
 ### FieldDef
 
 Re-exports [FieldDef](list-detail.md#fielddef)
+
+***
+
+### FieldKey
+
+Re-exports [FieldKey](list-detail.md#fieldkey)
 
 ***
 

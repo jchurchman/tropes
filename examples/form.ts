@@ -60,7 +60,7 @@ const project = defineForm({
   initialValues: { lead: "7" },
   onSubmit: async (values) => {
     await new Promise((r) => setTimeout(r, 400));
-    if (String(values.name).toLowerCase() === "tropes") return { fieldErrors: { name: "That project is already listed." } };
+    if (values.name.toLowerCase() === "tropes") return { fieldErrors: { name: "That project is already listed." } };
     document.querySelector("#out")!.textContent = JSON.stringify(values, null, 2);
   },
   onCancel: () => history.back(),

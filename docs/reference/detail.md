@@ -37,11 +37,11 @@ your app. Renders into light DOM. Call focus() when your app navigates to it.
 
 ###### Get Signature
 
-> **get** **config**(): [`DetailConfig`](#detailconfig)\<`any`\> \| `undefined`
+> **get** **config**(): [`DetailConfig`](#detailconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Returns
 
-[`DetailConfig`](#detailconfig)\<`any`\> \| `undefined`
+[`DetailConfig`](#detailconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Set Signature
 
@@ -51,7 +51,7 @@ your app. Renders into light DOM. Call focus() when your app navigates to it.
 
 ###### config
 
-[`DetailConfig`](#detailconfig)\<`any`\> \| `undefined`
+[`DetailConfig`](#detailconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Returns
 
@@ -197,14 +197,18 @@ How one item is shown: shared by `<trope-detail>` and list-detail's detail view.
 
 #### Extends
 
-- `Pick`\<[`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`\>, `"name"` \| `"description"` \| `"id"` \| `"fields"`\>
-- [`DetailContent`](#detailcontent)\<`Item`\>
+- `Pick`\<[`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`, `Computed`\>, `"name"` \| `"description"` \| `"id"` \| `"fields"`\>
+- [`DetailContent`](#detailcontent)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
 ##### Item
 
 `Item` = `Record`\<`string`, `unknown`\>
+
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
 
 #### Properties
 
@@ -238,14 +242,14 @@ One or two sentences telling agents what this collection is.
 
 ###### body?
 
-> `optional` **body?**: `string`
+> `optional` **body?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 A field shown as the detail's main content, right under the heading and without a label,
 e.g. an article's body. It's left out of the default `fields`.
 
 ###### fields?
 
-> `optional` **fields?**: `string`[]
+> `optional` **fields?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields shown in the detail view, in order. Default: every field except the id, title and body.
 
@@ -265,7 +269,7 @@ Adds an Edit button that swaps the fields for a form.
 
 ##### fields
 
-> **fields**: [`FieldDef`](list-detail.md#fielddef)\<`Item`\>[]
+> **fields**: [`FieldDef`](list-detail.md#fielddef)\<`Item`, `Computed`\>[]
 
 ###### Inherited from
 
@@ -283,13 +287,13 @@ The level of the item's heading, and of the "doesn't exist" heading. Default 2.
 
 ##### id
 
-> **id**: `string`
+> **id**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 Key of the field holding each item's unique, URL-safe id.
 
 ###### Inherited from
 
-[`CollectionConfig`](list-detail.md#collectionconfig).[`id`](list-detail.md#id)
+`Pick.id`
 
 ##### labels?
 
@@ -352,7 +356,7 @@ Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunlo
 
 ##### title
 
-> **title**: `string`
+> **title**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 Field shown as the item's heading.
 
@@ -373,6 +377,10 @@ How one item is shown: shared by `<trope-detail>` and list-detail's detail view.
 
 `Item`
 
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
 #### Properties
 
 ##### detail?
@@ -381,14 +389,14 @@ How one item is shown: shared by `<trope-detail>` and list-detail's detail view.
 
 ###### body?
 
-> `optional` **body?**: `string`
+> `optional` **body?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 A field shown as the detail's main content, right under the heading and without a label,
 e.g. an article's body. It's left out of the default `fields`.
 
 ###### fields?
 
-> `optional` **fields?**: `string`[]
+> `optional` **fields?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields shown in the detail view, in order. Default: every field except the id, title and body.
 
@@ -434,7 +442,7 @@ Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunlo
 
 ##### config
 
-> `readonly` **config**: [`DetailConfig`](#detailconfig)\<`Item`\>
+> `readonly` **config**: [`DetailConfig`](#detailconfig)\<`Item`, `string`\>
 
 ##### resolved
 
@@ -777,7 +785,7 @@ moves it into the form and back to the Edit button. Unstyled except trope-detail
 
 ##### config
 
-[`DetailConfig`](#detailconfig)\<`Item`\>
+[`DetailConfig`](#detailconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -787,7 +795,7 @@ moves it into the form and back to the Edit button. Unstyled except trope-detail
 
 ### defineDetail()
 
-> **defineDetail**\<`Item`\>(`config`): [`DetailConfig`](#detailconfig)\<`Item`\>
+> **defineDetail**\<`Item`, `Computed`\>(`config`): [`DetailConfig`](#detailconfig)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
@@ -795,15 +803,19 @@ moves it into the form and back to the Edit button. Unstyled except trope-detail
 
 `Item`
 
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
 #### Parameters
 
 ##### config
 
-[`DetailConfig`](#detailconfig)\<`Item`\>
+[`DetailConfig`](#detailconfig)\<`Item`, `Computed`\>
 
 #### Returns
 
-[`DetailConfig`](#detailconfig)\<`Item`\>
+[`DetailConfig`](#detailconfig)\<`Item`, `Computed`\>
 
 ***
 
@@ -837,7 +849,7 @@ moves it into the form and back to the Edit button. Unstyled except trope-detail
 
 ##### config
 
-[`DetailConfig`](#detailconfig)\<`Item`\>
+[`DetailConfig`](#detailconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -851,6 +863,12 @@ Re-exports [CollectionConfig](list-detail.md#collectionconfig)
 
 ***
 
+### defineEdit
+
+Re-exports [defineEdit](list-detail.md#defineedit)
+
+***
+
 ### EditConfig
 
 Re-exports [EditConfig](list-detail.md#editconfig)
@@ -860,6 +878,12 @@ Re-exports [EditConfig](list-detail.md#editconfig)
 ### FieldDef
 
 Re-exports [FieldDef](list-detail.md#fielddef)
+
+***
+
+### FieldKey
+
+Re-exports [FieldKey](list-detail.md#fieldkey)
 
 ***
 

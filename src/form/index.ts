@@ -16,6 +16,7 @@ export {
   type TextField,
   type Values,
 } from "./config";
+export type { Fields, StepValues, ValuesOf } from "./values";
 export {
   createFormController,
   type FormController,

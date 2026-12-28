@@ -9,7 +9,7 @@ import type { DetailRenderer, MountedDetail } from "./renderer";
  * your app. Renders into light DOM. Call focus() when your app navigates to it.
  */
 export class TropeDetailElement extends HTMLElement {
-  #config?: DetailConfig<any>;
+  #config?: DetailConfig<any, string>;
   #renderer: DetailRenderer = htmlRenderer;
   #controller?: DetailController<any>;
   #mounted?: MountedDetail;
@@ -18,10 +18,10 @@ export class TropeDetailElement extends HTMLElement {
   #focusWanted = false;
   #unwatch?: () => void;
 
-  get config(): DetailConfig<any> | undefined {
+  get config(): DetailConfig<any, string> | undefined {
     return this.#config;
   }
-  set config(config: DetailConfig<any> | undefined) {
+  set config(config: DetailConfig<any, string> | undefined) {
     this.#config = config;
     this.#remount();
   }

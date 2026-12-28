@@ -253,7 +253,7 @@ const beers: Beer[] = [
   { id: "a", name: "Stout" },
   { id: "b", name: "Mild" },
 ];
-const base = { name: { singular: "beer" }, id: "id", fields: [{ key: "id" }, { key: "name" }] };
+const base: Pick<DetailConfig<Beer>, "name" | "id" | "fields"> = { name: { singular: "beer" }, id: "id", fields: [{ key: "id" }, { key: "name" }] };
 type Extra = Pick<DetailConfig<Beer>, "onUnsaved"> & { edit: NonNullable<DetailConfig<Beer>["edit"]> };
 
 const editors = {

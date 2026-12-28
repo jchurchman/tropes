@@ -3,17 +3,17 @@ import { htmlRenderer, type BoardRenderer } from "./html-renderer";
 
 /** <trope-board>: give it a config (and optionally a renderer) as properties. Light DOM. */
 export class TropeBoardElement extends HTMLElement {
-  #config?: BoardConfig<any>;
+  #config?: BoardConfig<any, string>;
   #renderer: BoardRenderer = htmlRenderer;
   #controller?: BoardController<any>;
   #items?: readonly any[];
   #error?: string;
   #unmount?: () => void;
 
-  get config(): BoardConfig<any> | undefined {
+  get config(): BoardConfig<any, string> | undefined {
     return this.#config;
   }
-  set config(config: BoardConfig<any> | undefined) {
+  set config(config: BoardConfig<any, string> | undefined) {
     this.#config = config;
     this.#remount();
   }

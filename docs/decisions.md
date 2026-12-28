@@ -465,3 +465,18 @@ the form does know every option.
 
 Auth's `initialValues` leaves passwords out of its type and throws if given one, so nobody prefills
 one by passing along everything a form returned.
+
+## 41. Types come from the config, and computed fields are listed
+
+`defineForm`, `defineWizard` and `defineEdit` infer their values from the fields as written. A form's
+fields already say everything a type would, so writing one by hand would only let the two drift apart.
+`defineEdit` is separate because TypeScript can't infer the fields of `defineDetail<Batch>({ ... })` once
+one type argument is written out.
+
+Field keys are the item's own properties plus the names in a second type argument, `<Batch, "age">`. The
+keys could have been inferred from `fields` instead, but that stops working when an item type is written,
+or when a collection is annotated and shared, which is how most configs are written. It also wouldn't
+catch a typo in `fields`. The runtime checks stay for JavaScript.
+
+`validate` and `showWhen` used to get a number field as text once someone had typed in it, and as a number
+before. They now always get what `onSubmit` would.

@@ -1,8 +1,8 @@
 import type { CollectionConfig, ResolvedCollection, ResolvedField } from "./collection";
 import { optionLabel, withUnlisted } from "./options";
 
-export interface Sort {
-  key: string;
+export interface Sort<Key extends string = string> {
+  key: Key;
   direction?: "asc" | "desc";
 }
 
@@ -54,7 +54,7 @@ function compareBy<Item>(field: ResolvedField<Item>, a: Item, b: Item): number {
  * and an agent asking the same question get the same answer.
  */
 export function queryItems<Item>(
-  config: CollectionConfig<Item>,
+  config: CollectionConfig<Item, string>,
   resolved: ResolvedCollection<Item>,
   items: readonly Item[],
   query: Query,
@@ -88,7 +88,7 @@ export function distinctValues<Item>(field: ResolvedField<Item>, items: readonly
   return field.options ? withUnlisted(field.options, found).map((o) => o.value) : found;
 }
 
-export async function loadItems<Item>(config: CollectionConfig<Item>, query: Query = {}): Promise<readonly Item[]> {
+export async function loadItems<Item>(config: CollectionConfig<Item, string>, query: Query = {}): Promise<readonly Item[]> {
   return typeof config.items === "function" ? await config.items(query) : (config.items ?? []);
 }
 
@@ -96,7 +96,7 @@ export async function loadItems<Item>(config: CollectionConfig<Item>, query: Que
  * Asks `items` for a query and applies it the way the config says: filtered here for "local",
  * as returned for "source". Ignores answers that arrive after a newer request.
  */
-export function createItemSource<Item>(config: CollectionConfig<Item>, resolved: ResolvedCollection<Item>) {
+export function createItemSource<Item>(config: CollectionConfig<Item, string>, resolved: ResolvedCollection<Item>) {
   const source = config.filtering === "source";
   let request = 0;
   return {

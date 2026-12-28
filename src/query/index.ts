@@ -1,7 +1,7 @@
 import { resolveCollection, type CollectionConfig } from "../shared/collection";
 import { distinctValues, queryItems, type Query } from "../shared/query";
 
-export type { CollectionConfig, FieldDef, FieldType } from "../shared/collection";
+export type { CollectionConfig, FieldDef, FieldKey, FieldType } from "../shared/collection";
 export type { Query, Sort } from "../shared/query";
 
 /**
@@ -10,12 +10,12 @@ export type { Query, Sort } from "../shared/query";
  * tag, for tag fields), and sort compares numbers, dates and text naturally. No DOM: use it in a
  * "source" items function, on a server, or in tests.
  */
-export function searchItems<Item>(collection: CollectionConfig<Item>, items: readonly Item[], query: Query): Item[] {
+export function searchItems<Item>(collection: CollectionConfig<Item, string>, items: readonly Item[], query: Query): Item[] {
   return queryItems(collection, resolveCollection(collection, "query"), items, query);
 }
 
 /** Every distinct value of a field across items, sorted: the choices for a filter. */
-export function filterValues<Item>(collection: CollectionConfig<Item>, key: string, items: readonly Item[]): string[] {
+export function filterValues<Item>(collection: CollectionConfig<Item, string>, key: string, items: readonly Item[]): string[] {
   return distinctValues(resolveCollection(collection, "query").field(key), items);
 }
 export type { Option } from "../shared/options";

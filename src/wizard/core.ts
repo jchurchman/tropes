@@ -9,7 +9,8 @@ import {
   type SubmitResult,
   type Values,
 } from "../form/config";
-import { flattenFields } from "../form/core";
+import { flattenFields, withNumbers } from "../form/core";
+import type { Fields, StepValues } from "../form/values";
 import { formatDate, formatNumber } from "../shared/format";
 import { sameValue } from "../shared/unsaved";
 import { firstPathKey, type StandardSchemaV1 } from "../schema/standard-schema";
@@ -80,8 +81,16 @@ export interface WizardConfig {
   messages?: Partial<FormMessages>;
 }
 
-export function defineWizard(config: WizardConfig): WizardConfig {
-  return config;
+type Steps = readonly (Omit<WizardStep, "fields"> & { fields: Fields })[];
+
+/** A wizard config whose `onSubmit` knows its values from the steps' fields. Put `steps` before `onSubmit`. */
+export function defineWizard<const S extends Steps>(
+  config: Omit<WizardConfig, "steps" | "onSubmit"> & {
+    steps: S;
+    onSubmit: (values: StepValues<S>) => ReturnType<WizardConfig["onSubmit"]>;
+  },
+): WizardConfig {
+  return config as unknown as WizardConfig;
 }
 
 export function resolveWizardLabels(config: WizardConfig): WizardLabels {
@@ -183,8 +192,10 @@ export function createWizardController(config: WizardConfig): WizardController {
     if (!names.has(name)) throw new Error(`tropes/wizard: format has "${name}", which isn't one of the fields`);
   }
 
+  const allSpecs = config.steps.flatMap(specsOf);
+
   let state: WizardState = {
-    values: given(config.initialValues),
+    values: given(withNumbers(allSpecs, given(config.initialValues))),
     at: config.steps[0]!.id,
     completed: [],
     returning: false,
@@ -201,7 +212,8 @@ export function createWizardController(config: WizardConfig): WizardController {
   let saving = false;
 
   /** Whether an answer that applies, given `values`, isn't as it was saved. */
-  function isUnsaved(values: Values): boolean {
+  function isUnsaved(current: Values): boolean {
+    const values = withNumbers(allSpecs, current);
     const shown = (part: { showWhen?: (values: Values) => boolean }) => part.showWhen?.(values) ?? true;
     const specs = config.steps
       .filter(shown)

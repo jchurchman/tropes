@@ -257,7 +257,7 @@ Help text under the label, read out with the field.
 
 ##### kind
 
-> **kind**: `"select"` \| `"radio"` \| `"checkboxes"`
+> **kind**: `"checkboxes"` \| `"select"` \| `"radio"`
 
 ##### label
 
@@ -785,7 +785,7 @@ What the form does, for agents (and as the form's accessible description if `tit
 
 ##### mark?
 
-> `optional` **mark?**: `"required"` \| `"optional"`
+> `optional` **mark?**: `"optional"` \| `"required"`
 
 Which fields carry a visible marker. Default "optional": most fields are required, so mark the exceptions.
 
@@ -1436,9 +1436,31 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 ***
 
+### Fields
+
+> **Fields** = readonly ([`FieldSpec`](#fieldspec) \| [`FieldGroup`](#fieldgroup))[]
+
+Fields as written in a config: the constraint `defineForm` and friends infer from.
+
+***
+
 ### FieldSpec
 
 > **FieldSpec** = [`TextField`](#textfield) \| [`NumberField`](#numberfield) \| [`DateField`](#datefield) \| [`ChoiceField`](#choicefield) \| [`ComboboxField`](#comboboxfield) \| [`CheckboxField`](#checkboxfield)
+
+***
+
+### StepValues
+
+> **StepValues**\<`S`\> = `FromEntries`\<`StepEntry`\<`S`\[`number`\]\>\>
+
+The same across a wizard's steps.
+
+#### Type Parameters
+
+##### S
+
+`S` *extends* readonly `object`[]
 
 ***
 
@@ -1451,6 +1473,21 @@ Extra check after the built-in ones. Return an error message, or nothing.
 ### Values
 
 > **Values** = `Record`\<`string`, `unknown`\>
+
+***
+
+### ValuesOf
+
+> **ValuesOf**\<`F`\> = `FromEntries`\<`EntryOf`\<`F`\[`number`\], `false`\>\>
+
+What `onSubmit` gets for these fields: each value typed by its field's kind and options, and
+optional when its `showWhen` (or its group's) can hide it. Fields made at runtime give `Values`.
+
+#### Type Parameters
+
+##### F
+
+`F` *extends* [`Fields`](#fields-2)
 
 ## Variables
 
@@ -1530,13 +1567,21 @@ The form as a tool an agent can call: `submit_<name>`, with a JSON Schema built 
 
 ### defineForm()
 
-> **defineForm**(`config`): [`FormConfig`](#formconfig)
+> **defineForm**\<`F`\>(`config`): [`FormConfig`](#formconfig)
+
+A form config whose `onSubmit` knows its values from `fields`. Put `fields` before `onSubmit`.
+
+#### Type Parameters
+
+##### F
+
+`F` *extends* [`Fields`](#fields-2)
 
 #### Parameters
 
 ##### config
 
-[`FormConfig`](#formconfig)
+`Omit`\<[`FormConfig`](#formconfig), `"fields"` \| `"onSubmit"`\> & `object`
 
 #### Returns
 

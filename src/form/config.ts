@@ -1,5 +1,6 @@
 import type { StandardSchemaV1 } from "../schema/standard-schema";
 import type { Option } from "../shared/options";
+import type { Fields, ValuesOf } from "./values";
 
 export { normalizeOptions, type Option } from "../shared/options";
 
@@ -158,8 +159,14 @@ export interface FormConfig {
   messages?: Partial<FormMessages>;
 }
 
-export function defineForm(config: FormConfig): FormConfig {
-  return config;
+/** A form config whose `onSubmit` knows its values from `fields`. Put `fields` before `onSubmit`. */
+export function defineForm<const F extends Fields>(
+  config: Omit<FormConfig, "fields" | "onSubmit"> & {
+    fields: F;
+    onSubmit: (values: ValuesOf<F>) => ReturnType<FormConfig["onSubmit"]>;
+  },
+): FormConfig {
+  return config as unknown as FormConfig;
 }
 
 export function isGroup(item: FieldSpec | FieldGroup): item is FieldGroup {

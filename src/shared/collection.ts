@@ -11,9 +11,18 @@ export type FieldType =
   | "tags"
   | "boolean";
 
-export interface FieldDef<Item> {
-  /** Property name on the item, or any unique name when `value` computes it. */
-  key: string;
+/** Which computed fields go without being listed: none, unless the item's own properties aren't known. */
+export type AnyComputed<Item> = string extends keyof Item ? string : never;
+
+/** A property of the item, or one of the computed fields listed in `Computed`. */
+export type FieldKey<Item, Computed extends string = AnyComputed<Item>> = (keyof Item & string) | Computed;
+
+export interface FieldDef<Item, Computed extends string = AnyComputed<Item>> {
+  /**
+   * Property name on the item, or a unique name for a field that `value` computes. List computed
+   * names as the second type argument: `CollectionConfig<Batch, "age">`.
+   */
+  key: FieldKey<Item, Computed>;
   label?: string;
   /** How to display and describe the value. Default "text". */
   type?: FieldType;
@@ -38,7 +47,7 @@ export interface FieldDef<Item> {
  * A described set of items. The base every data trope (list-detail, table) builds on, and what
  * the agent tools read.
  */
-export interface CollectionConfig<Item = Record<string, unknown>> {
+export interface CollectionConfig<Item = Record<string, unknown>, Computed extends string = AnyComputed<Item>> {
   /** What the items are called, e.g. { singular: "project" }. Plural defaults to singular + "s". */
   name: { singular: string; plural?: string };
   /** One or two sentences telling agents what this collection is. */
@@ -56,12 +65,12 @@ export interface CollectionConfig<Item = Record<string, unknown>> {
    */
   filtering?: "local" | "source";
   /** Key of the field holding each item's unique, URL-safe id. */
-  id: string;
-  fields: FieldDef<Item>[];
+  id: NoInfer<FieldKey<Item, Computed>>;
+  fields: FieldDef<Item, Computed>[];
   /** Fields the search box looks in. Omit for no search box. */
-  search?: string[];
+  search?: NoInfer<FieldKey<Item, Computed>>[];
   /** Fields offered as dropdown filters. */
-  filters?: string[];
+  filters?: NoInfer<FieldKey<Item, Computed>>[];
 }
 
 export interface ResolvedField<Item> {
@@ -92,7 +101,7 @@ function titleCase(key: string): string {
  * `module` names the trope in error messages.
  */
 export function resolveCollection<Item>(
-  config: CollectionConfig<Item>,
+  config: CollectionConfig<Item, string>,
   module: string,
   extraKeys: (string | undefined)[] = [],
 ): ResolvedCollection<Item> {

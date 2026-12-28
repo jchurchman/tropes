@@ -55,6 +55,10 @@ document.querySelector("trope-wizard").config = defineWizard({
 
 Field names must be unique across all steps.
 
+In TypeScript, `defineWizard` types `onSubmit`'s answers from the steps' fields, as
+[`defineForm`](form.md#fields) does. Answers from a step with a `showWhen` are optional. Put `steps`
+before `onSubmit`.
+
 ## How it behaves
 
 - **Continue** checks only the current step. **Back** keeps what's typed, without checking it.

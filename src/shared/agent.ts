@@ -77,7 +77,7 @@ function toJson<Item>(field: ResolvedField<Item>, item: Item): unknown {
  * you run (an MCP server, an API route, a chat app's tool loop).
  */
 export function collectionAgentTools<Item>(
-  config: CollectionConfig<Item>,
+  config: CollectionConfig<Item, string>,
   summary?: string[],
 ): AgentTools {
   if (config.items === undefined) {

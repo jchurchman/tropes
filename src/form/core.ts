@@ -99,6 +99,15 @@ export function flattenFields(config: FormConfig): ResolvedField[] {
   return out;
 }
 
+/** The values with number fields as numbers, or undefined when empty: what `onSubmit` and field callbacks get. */
+export function withNumbers(specs: readonly FieldSpec[], values: Values): Values {
+  const out = { ...values };
+  for (const { kind, name } of specs) {
+    if (kind === "number" && name in out) out[name] = isEmpty(out[name]) ? undefined : Number(out[name]);
+  }
+  return out;
+}
+
 export function createFormController(config: FormConfig): FormController {
   const fields = flattenFields(config);
   const labels = resolveLabels(config);
@@ -165,8 +174,12 @@ export function createFormController(config: FormConfig): FormController {
     for (const listener of listeners) listener(state);
   }
 
-  const isVisible = ({ spec, group }: ResolvedField, values = state.values) =>
-    (group?.showWhen?.(values) ?? true) && (spec.showWhen?.(values) ?? true);
+  const specs = fields.map((f) => f.spec);
+  function isVisible({ spec, group }: ResolvedField, current = state.values): boolean {
+    if (!group?.showWhen && !spec.showWhen) return true;
+    const values = withNumbers(specs, current);
+    return (group?.showWhen?.(values) ?? true) && (spec.showWhen?.(values) ?? true);
+  }
 
   function check({ spec }: ResolvedField, values: Values): string | undefined {
     const value = values[spec.name];
@@ -205,7 +218,9 @@ export function createFormController(config: FormConfig): FormController {
     if ("minLength" in spec && spec.minLength && text.length < spec.minLength) return messages.tooShort(label, spec.minLength);
     if ("maxLength" in spec && spec.maxLength && text.length > spec.maxLength) return messages.tooLong(label, spec.maxLength);
     if ("pattern" in spec && spec.pattern && !spec.pattern.test(text)) return spec.patternMessage ?? messages.pattern(label);
-    return spec.validate?.(value, values);
+    if (!spec.validate) return undefined;
+    const typed = withNumbers(specs, values);
+    return spec.validate(typed[spec.name], typed);
   }
 
   function output(values = state.values): Values {
@@ -214,10 +229,9 @@ export function createFormController(config: FormConfig): FormController {
       if (!isVisible(field, values)) continue;
       const { spec } = field;
       const value = values[spec.name];
-      if (spec.kind === "number") out[spec.name] = isEmpty(value) ? undefined : Number(value);
-      else out[spec.name] = value;
+      out[spec.name] = value;
     }
-    return out;
+    return withNumbers(specs, out);
   }
 
   const withError = (name: string, error: string | undefined) => {
