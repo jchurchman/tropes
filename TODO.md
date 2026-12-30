@@ -7,14 +7,6 @@ only the packed package and its docs. Numbers like F7 are entries in `../tropes-
 first. Each bug fix starts with a failing test. Record decisions in `docs/decisions.md`, and delete
 items here as they land.
 
-## 5. Types, docs and packaging
-
-- [ ] Ship the docs in the package. `files` is only `dist`, so the README's `docs/` links are dead
-  for anyone who installs it (confirmed).
-- [ ] Type `onSubmit` and `onSave` values from the fields (F22).
-- [ ] Type-check field keys in `columns`, `sort.key` and similar (F23).
-- [ ] Document that `validate` gets number fields as strings, while `onSubmit` gets numbers (F22).
-
 ## 6. Server-side rendering and static site generation
 
 Today every trope draws itself in the browser, so a page has no content until JavaScript runs.

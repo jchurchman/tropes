@@ -175,7 +175,7 @@ those left out, tropes formats dates, numbers and choices. Not called for empty 
 
 ##### mark?
 
-> `optional` **mark?**: `"required"` \| `"optional"`
+> `optional` **mark?**: `"optional"` \| `"required"`
 
 ##### messages?
 
@@ -711,13 +711,21 @@ onSubmit as finishing the wizard; an agent doesn't need the steps.
 
 ### defineWizard()
 
-> **defineWizard**(`config`): [`WizardConfig`](#wizardconfig)
+> **defineWizard**\<`S`\>(`config`): [`WizardConfig`](#wizardconfig)
+
+A wizard config whose `onSubmit` knows its values from the steps' fields. Put `steps` before `onSubmit`.
+
+#### Type Parameters
+
+##### S
+
+`S` *extends* `Steps`
 
 #### Parameters
 
 ##### config
 
-[`WizardConfig`](#wizardconfig)
+`Omit`\<[`WizardConfig`](#wizardconfig), `"onSubmit"` \| `"steps"`\> & `object`
 
 #### Returns
 

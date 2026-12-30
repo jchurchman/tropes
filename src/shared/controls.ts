@@ -7,7 +7,7 @@ export interface ControlsOptions<Item> {
   id: string;
   /** Class prefix, e.g. "trope-ld" gives trope-ld__controls and trope-ld__control. */
   block: string;
-  config: CollectionConfig<Item>;
+  config: CollectionConfig<Item, string>;
   resolved: ResolvedCollection<Item>;
   labels: { search: string; allOption: string };
   currentFilters: () => Record<string, string>;

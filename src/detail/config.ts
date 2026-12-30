@@ -1,10 +1,13 @@
 import {
+  type AnyComputed,
+  type FieldKey,
   resolveCollection,
   type CollectionConfig,
   type ResolvedCollection,
   type ResolvedField,
 } from "../shared/collection";
 import type { FieldGroup, FieldSpec, SubmitResult, Values } from "../form/config";
+import type { Fields, ValuesOf } from "../form/values";
 import type { StandardSchemaV1 } from "../schema/standard-schema";
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -30,16 +33,29 @@ export interface EditConfig<Item> {
   confirmDiscard?: (item: Item) => boolean | Promise<boolean>;
 }
 
+/**
+ * An edit config whose `onSave` knows its values from `fields`. Inside a config with an item type,
+ * `onSave` gets that item too.
+ */
+export function defineEdit<Item, const F extends Fields>(
+  edit: Omit<EditConfig<Item>, "fields" | "onSave"> & {
+    fields: F;
+    onSave: (item: Item, values: ValuesOf<F>) => ReturnType<EditConfig<Item>["onSave"]>;
+  },
+): EditConfig<Item> {
+  return edit as unknown as EditConfig<Item>;
+}
+
 /** How one item is shown: shared by `<trope-detail>` and list-detail's detail view. */
-export interface DetailContent<Item> {
+export interface DetailContent<Item, Computed extends string = AnyComputed<Item>> {
   detail?: {
     /**
      * A field shown as the detail's main content, right under the heading and without a label,
      * e.g. an article's body. It's left out of the default `fields`.
      */
-    body?: string;
+    body?: NoInfer<FieldKey<Item, Computed>>;
     /** Fields shown in the detail view, in order. Default: every field except the id, title and body. */
-    fields?: string[];
+    fields?: NoInfer<FieldKey<Item, Computed>>[];
   };
   /** Adds an Edit button that swaps the fields for a form. */
   edit?: EditConfig<Item>;
@@ -57,11 +73,11 @@ export interface DetailLabels {
   saved: string;
 }
 
-export interface DetailConfig<Item = Record<string, unknown>>
-  extends Pick<CollectionConfig<Item>, "name" | "description" | "id" | "fields">,
-    DetailContent<Item> {
+export interface DetailConfig<Item = Record<string, unknown>, Computed extends string = AnyComputed<Item>>
+  extends Pick<CollectionConfig<Item, Computed>, "name" | "description" | "id" | "fields">,
+    DetailContent<Item, Computed> {
   /** Field shown as the item's heading. */
-  title: string;
+  title: NoInfer<FieldKey<Item, Computed>>;
   /** A link above the item, e.g. back to the board it was opened from. */
   back?: { href: string; label: string };
   /**
@@ -72,7 +88,7 @@ export interface DetailConfig<Item = Record<string, unknown>>
   labels?: Partial<DetailLabels>;
 }
 
-export function defineDetail<Item>(config: DetailConfig<Item>): DetailConfig<Item> {
+export function defineDetail<Item, Computed extends string = AnyComputed<Item>>(config: DetailConfig<Item, Computed>): DetailConfig<Item, Computed> {
   return config;
 }
 
@@ -101,7 +117,7 @@ export function resolveDetailContent<Item>(
   collection: ResolvedCollection<Item>,
   id: string,
   title: string,
-  content: DetailContent<Item>,
+  content: DetailContent<Item, string>,
   labels: DetailLabels,
 ): ResolvedDetail<Item> {
   const { field, fields } = collection;
@@ -120,7 +136,7 @@ export function resolveDetailContent<Item>(
   };
 }
 
-export function resolveDetail<Item>(config: DetailConfig<Item>): ResolvedDetail<Item> {
+export function resolveDetail<Item>(config: DetailConfig<Item, string>): ResolvedDetail<Item> {
   const collection = resolveCollection(config, "detail", [config.title, config.detail?.body, ...(config.detail?.fields ?? [])]);
   return resolveDetailContent(collection, config.id, config.title, config, {
     ...detailLabels(collection.singular),

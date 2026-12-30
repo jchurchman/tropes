@@ -4,17 +4,17 @@ import { htmlRenderer, type TableRenderer } from "./html-renderer";
 
 /** <trope-table>: give it a config (and optionally a renderer) as properties. Light DOM. */
 export class TropeTableElement extends HTMLElement {
-  #config?: TableConfig<any>;
+  #config?: TableConfig<any, string>;
   #renderer: TableRenderer = htmlRenderer;
   #controller?: TableController<any>;
   #items?: readonly any[];
   #error?: string;
   #unmount?: () => void;
 
-  get config(): TableConfig<any> | undefined {
+  get config(): TableConfig<any, string> | undefined {
     return this.#config;
   }
-  set config(config: TableConfig<any> | undefined) {
+  set config(config: TableConfig<any, string> | undefined) {
     this.#config = config;
     this.#remount();
   }

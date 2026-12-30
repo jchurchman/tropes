@@ -64,7 +64,8 @@
     "./shell/current.css": "./dist/shell/current.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "scripts": {
     "dev": "vite",

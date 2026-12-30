@@ -36,11 +36,11 @@
 
 ###### Get Signature
 
-> **get** **config**(): [`TableConfig`](#tableconfig)\<`any`\> \| `undefined`
+> **get** **config**(): [`TableConfig`](#tableconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Returns
 
-[`TableConfig`](#tableconfig)\<`any`\> \| `undefined`
+[`TableConfig`](#tableconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Set Signature
 
@@ -50,7 +50,7 @@
 
 ###### config
 
-[`TableConfig`](#tableconfig)\<`any`\> \| `undefined`
+[`TableConfig`](#tableconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Returns
 
@@ -184,7 +184,7 @@ readonly `any`[] \| `undefined`
 
 ##### config
 
-> **config**: [`TableConfig`](#tableconfig)\<`Item`\>
+> **config**: [`TableConfig`](#tableconfig)\<`Item`, `string`\>
 
 ##### fields
 
@@ -253,7 +253,7 @@ the agent tools read.
 
 #### Extends
 
-- [`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`\>
+- [`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
@@ -261,11 +261,15 @@ the agent tools read.
 
 `Item` = `Record`\<`string`, `unknown`\>
 
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
 #### Properties
 
 ##### columns?
 
-> `optional` **columns?**: `string`[]
+> `optional` **columns?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Field keys shown as columns, in order. Default: every field except the id.
 
@@ -281,7 +285,7 @@ One or two sentences telling agents what this collection is.
 
 ##### fields
 
-> **fields**: [`FieldDef`](list-detail.md#fielddef)\<`Item`\>[]
+> **fields**: [`FieldDef`](list-detail.md#fielddef)\<`Item`, `Computed`\>[]
 
 ###### Inherited from
 
@@ -301,7 +305,7 @@ they are and asks again whenever the query changes.
 
 ##### filters?
 
-> `optional` **filters?**: `string`[]
+> `optional` **filters?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields offered as dropdown filters.
 
@@ -311,7 +315,7 @@ Fields offered as dropdown filters.
 
 ##### id
 
-> **id**: `string`
+> **id**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 Key of the field holding each item's unique, URL-safe id.
 
@@ -378,7 +382,7 @@ Rows per page. Default: no paging.
 
 ##### rowHeader?
 
-> `optional` **rowHeader?**: `string`
+> `optional` **rowHeader?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>
 
 Column whose cell names the row (a <th scope="row">). Default: the first column.
 
@@ -400,7 +404,7 @@ Turns the row header into a link, e.g. to the item's list-detail page.
 
 ##### search?
 
-> `optional` **search?**: `string`[]
+> `optional` **search?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields the search box looks in. Omit for no search box.
 
@@ -410,13 +414,13 @@ Fields the search box looks in. Omit for no search box.
 
 ##### sort?
 
-> `optional` **sort?**: [`Sort`](list-detail.md#sort-1)
+> `optional` **sort?**: [`Sort`](list-detail.md#sort-1)\<`NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>\>
 
 Initial sort.
 
 ##### sortable?
 
-> `optional` **sortable?**: `string`[]
+> `optional` **sortable?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Columns the user can sort by clicking their header. Default: all of them.
 
@@ -764,7 +768,7 @@ A message from the app about loading, shown along with whatever items there are.
 
 ##### sort
 
-> **sort**: [`Sort`](list-detail.md#sort-1) \| `undefined`
+> **sort**: [`Sort`](list-detail.md#sort-1)\<`string`\> \| `undefined`
 
 ##### status
 
@@ -809,7 +813,7 @@ Agent tools for a table config; list results carry the table's columns.
 
 ##### config
 
-[`TableConfig`](#tableconfig)\<`Item`\>
+[`TableConfig`](#tableconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -831,7 +835,7 @@ Agent tools for a table config; list results carry the table's columns.
 
 ##### config
 
-[`TableConfig`](#tableconfig)\<`Item`\>
+[`TableConfig`](#tableconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -841,7 +845,7 @@ Agent tools for a table config; list results carry the table's columns.
 
 ### defineTable()
 
-> **defineTable**\<`Item`\>(`config`): [`TableConfig`](#tableconfig)\<`Item`\>
+> **defineTable**\<`Item`, `Computed`\>(`config`): [`TableConfig`](#tableconfig)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
@@ -849,15 +853,19 @@ Agent tools for a table config; list results carry the table's columns.
 
 `Item`
 
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
 #### Parameters
 
 ##### config
 
-[`TableConfig`](#tableconfig)\<`Item`\>
+[`TableConfig`](#tableconfig)\<`Item`, `Computed`\>
 
 #### Returns
 
-[`TableConfig`](#tableconfig)\<`Item`\>
+[`TableConfig`](#tableconfig)\<`Item`, `Computed`\>
 
 ***
 
@@ -891,7 +899,7 @@ Agent tools for a table config; list results carry the table's columns.
 
 ##### config
 
-[`TableConfig`](#tableconfig)\<`Item`\>
+[`TableConfig`](#tableconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -914,6 +922,12 @@ Re-exports [CollectionConfig](list-detail.md#collectionconfig)
 ### FieldDef
 
 Re-exports [FieldDef](list-detail.md#fielddef)
+
+***
+
+### FieldKey
+
+Re-exports [FieldKey](list-detail.md#fieldkey)
 
 ***
 

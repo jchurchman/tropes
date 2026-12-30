@@ -1,4 +1,6 @@
 import {
+  type AnyComputed,
+  type FieldKey,
   resolveCollection,
   type CollectionConfig,
   type ResolvedCollection,
@@ -20,15 +22,15 @@ export interface TableLabels {
   count: (n: number, singular: string, plural: string) => string;
 }
 
-export interface TableConfig<Item = Record<string, unknown>> extends CollectionConfig<Item> {
+export interface TableConfig<Item = Record<string, unknown>, Computed extends string = AnyComputed<Item>> extends CollectionConfig<Item, Computed> {
   /** Field keys shown as columns, in order. Default: every field except the id. */
-  columns?: string[];
+  columns?: NoInfer<FieldKey<Item, Computed>>[];
   /** Column whose cell names the row (a <th scope="row">). Default: the first column. */
-  rowHeader?: string;
+  rowHeader?: NoInfer<FieldKey<Item, Computed>>;
   /** Initial sort. */
-  sort?: Sort;
+  sort?: Sort<NoInfer<FieldKey<Item, Computed>>>;
   /** Columns the user can sort by clicking their header. Default: all of them. */
-  sortable?: string[];
+  sortable?: NoInfer<FieldKey<Item, Computed>>[];
   /** Rows per page. Default: no paging. */
   pageSize?: number;
   /** Turns the row header into a link, e.g. to the item's list-detail page. */
@@ -41,19 +43,19 @@ export interface TableConfig<Item = Record<string, unknown>> extends CollectionC
   labels?: Partial<TableLabels>;
 }
 
-export function defineTable<Item>(config: TableConfig<Item>): TableConfig<Item> {
+export function defineTable<Item, Computed extends string = AnyComputed<Item>>(config: TableConfig<Item, Computed>): TableConfig<Item, Computed> {
   return config;
 }
 
 export interface ResolvedTable<Item> extends ResolvedCollection<Item> {
-  config: TableConfig<Item>;
+  config: TableConfig<Item, string>;
   columns: ResolvedField<Item>[];
   rowHeader: ResolvedField<Item>;
   sortable: Set<string>;
   labels: TableLabels;
 }
 
-export function resolveTable<Item>(config: TableConfig<Item>): ResolvedTable<Item> {
+export function resolveTable<Item>(config: TableConfig<Item, string>): ResolvedTable<Item> {
   const collection = resolveCollection(config, "table", [
     ...(config.columns ?? []),
     ...(config.sortable ?? []),

@@ -19,7 +19,7 @@ const slugsByPath = new Map(pages.map((p) => [p.path, p.slug]));
 const pageParam = (href: string) => new URL(href, location.href).searchParams.get("page");
 const href = (slug: string | null) => (slug ? `?page=${slug}` : location.pathname);
 
-const docs = defineListDetail<Page>({
+const docs = defineListDetail<Page, "body">({
   name: { singular: "page" },
   description: "Pages of the tropes documentation: one per trope, guides, and the API reference.",
   items: pages,

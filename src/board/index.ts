@@ -16,5 +16,5 @@ export { htmlRenderer, type BoardRenderer } from "./html-renderer";
 export { TropeBoardElement, defineBoardElement } from "./element";
 export { createAgentTools } from "./agent";
 export type { AgentTools, ToolDefinition } from "../shared/agent";
-export type { CollectionConfig, FieldDef, FieldType } from "../shared/collection";
+export type { CollectionConfig, FieldDef, FieldKey, FieldType } from "../shared/collection";
 export type { Option } from "../shared/options";

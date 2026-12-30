@@ -24,7 +24,7 @@ Every distinct value of a field across items, sorted: the choices for a filter.
 
 ##### collection
 
-[`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`\>
+[`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`, `string`\>
 
 ##### key
 
@@ -59,7 +59,7 @@ tag, for tag fields), and sort compares numbers, dates and text naturally. No DO
 
 ##### collection
 
-[`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`\>
+[`CollectionConfig`](list-detail.md#collectionconfig)\<`Item`, `string`\>
 
 ##### items
 
@@ -84,6 +84,12 @@ Re-exports [CollectionConfig](list-detail.md#collectionconfig)
 ### FieldDef
 
 Re-exports [FieldDef](list-detail.md#fielddef)
+
+***
+
+### FieldKey
+
+Re-exports [FieldKey](list-detail.md#fieldkey)
 
 ***
 

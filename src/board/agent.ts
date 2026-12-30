@@ -7,7 +7,7 @@ import { groupCards, resolveBoard, type BoardConfig } from "./core";
  * meta fields), plus move_<singular>({ id, column, position? }), which goes through the same
  * onMove. position counts from 1 and defaults to the end of the column.
  */
-export function createAgentTools<Item>(config: BoardConfig<Item>): AgentTools {
+export function createAgentTools<Item>(config: BoardConfig<Item, string>): AgentTools {
   const resolved = resolveBoard(config);
   const { board } = config;
   const base = collectionAgentTools(config, [board.title, board.column, ...(board.meta ?? [])]);

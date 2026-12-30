@@ -38,11 +38,11 @@ to the config's `onNavigate`.
 
 ###### Get Signature
 
-> **get** **config**(): [`ListDetailConfig`](#listdetailconfig)\<`any`\> \| `undefined`
+> **get** **config**(): [`ListDetailConfig`](#listdetailconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Returns
 
-[`ListDetailConfig`](#listdetailconfig)\<`any`\> \| `undefined`
+[`ListDetailConfig`](#listdetailconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Set Signature
 
@@ -52,7 +52,7 @@ to the config's `onNavigate`.
 
 ###### config
 
-[`ListDetailConfig`](#listdetailconfig)\<`any`\> \| `undefined`
+[`ListDetailConfig`](#listdetailconfig)\<`any`, `string`\> \| `undefined`
 
 ###### Returns
 
@@ -276,6 +276,10 @@ the agent tools read.
 
 `Item` = `Record`\<`string`, `unknown`\>
 
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
 #### Properties
 
 ##### description?
@@ -286,7 +290,7 @@ One or two sentences telling agents what this collection is.
 
 ##### fields
 
-> **fields**: [`FieldDef`](#fielddef)\<`Item`\>[]
+> **fields**: [`FieldDef`](#fielddef)\<`Item`, `Computed`\>[]
 
 ##### filtering?
 
@@ -298,13 +302,13 @@ they are and asks again whenever the query changes.
 
 ##### filters?
 
-> `optional` **filters?**: `string`[]
+> `optional` **filters?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields offered as dropdown filters.
 
 ##### id
 
-> **id**: `string`
+> **id**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>
 
 Key of the field holding each item's unique, URL-safe id.
 
@@ -332,7 +336,7 @@ What the items are called, e.g. { singular: "project" }. Plural defaults to sing
 
 ##### search?
 
-> `optional` **search?**: `string`[]
+> `optional` **search?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields the search box looks in. Omit for no search box.
 
@@ -410,6 +414,10 @@ Extra validation over the form's values.
 
 `Item`
 
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
 #### Properties
 
 ##### description?
@@ -420,9 +428,10 @@ Explains the field to agents (goes into tool and JSON schemas).
 
 ##### key
 
-> **key**: `string`
+> **key**: [`FieldKey`](#fieldkey)\<`Item`, `Computed`\>
 
-Property name on the item, or any unique name when `value` computes it.
+Property name on the item, or a unique name for a field that `value` computes. List computed
+names as the second type argument: `CollectionConfig<Batch, "age">`.
 
 ##### label?
 
@@ -488,14 +497,18 @@ the agent tools read.
 
 #### Extends
 
-- [`CollectionConfig`](#collectionconfig)\<`Item`\>
-- [`DetailContent`](detail.md#detailcontent)\<`Item`\>
+- [`CollectionConfig`](#collectionconfig)\<`Item`, `Computed`\>
+- [`DetailContent`](detail.md#detailcontent)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
 ##### Item
 
 `Item` = `Record`\<`string`, `unknown`\>
+
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
 
 #### Properties
 
@@ -515,14 +528,14 @@ One or two sentences telling agents what this collection is.
 
 ###### body?
 
-> `optional` **body?**: `string`
+> `optional` **body?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>
 
 A field shown as the detail's main content, right under the heading and without a label,
 e.g. an article's body. It's left out of the default `fields`.
 
 ###### fields?
 
-> `optional` **fields?**: `string`[]
+> `optional` **fields?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields shown in the detail view, in order. Default: every field except the id, title and body.
 
@@ -542,7 +555,7 @@ Adds an Edit button that swaps the fields for a form.
 
 ##### fields
 
-> **fields**: [`FieldDef`](#fielddef)\<`Item`\>[]
+> **fields**: [`FieldDef`](#fielddef)\<`Item`, `Computed`\>[]
 
 ###### Inherited from
 
@@ -562,7 +575,7 @@ they are and asks again whenever the query changes.
 
 ##### filters?
 
-> `optional` **filters?**: `string`[]
+> `optional` **filters?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields offered as dropdown filters.
 
@@ -582,7 +595,7 @@ The level of the item's heading, and of the "doesn't exist" heading. Default 2.
 
 ##### id
 
-> **id**: `string`
+> **id**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>
 
 Key of the field holding each item's unique, URL-safe id.
 
@@ -628,25 +641,25 @@ instead. Agent tools need it here. See `filtering` for who applies the query.
 
 ###### image?
 
-> `optional` **image?**: `string`
+> `optional` **image?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>
 
 ###### meta?
 
-> `optional` **meta?**: `string`[]
+> `optional` **meta?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Small extra fields under the title, e.g. year and tags.
 
 ###### sort?
 
-> `optional` **sort?**: [`Sort`](#sort-1)
+> `optional` **sort?**: [`Sort`](#sort-1)\<`NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>\>
 
 ###### subtitle?
 
-> `optional` **subtitle?**: `string`
+> `optional` **subtitle?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>
 
 ###### title
 
-> **title**: `string`
+> **title**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>
 
 Field shown as each row's name.
 
@@ -708,7 +721,7 @@ Called when the element's `unsaved` changes, e.g. to add or remove a `beforeunlo
 
 ##### search?
 
-> `optional` **search?**: `string`[]
+> `optional` **search?**: `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>[]
 
 Fields the search box looks in. Omit for no search box.
 
@@ -1183,7 +1196,7 @@ field key → required value. Empty strings are ignored.
 
 ##### sort?
 
-> `optional` **sort?**: [`Sort`](#sort-1)
+> `optional` **sort?**: [`Sort`](#sort-1)\<`string`\>
 
 ##### text?
 
@@ -1256,7 +1269,7 @@ Look up a field by key; throws a clear error for unknown keys.
 
 ##### config
 
-> **config**: [`ListDetailConfig`](#listdetailconfig)\<`Item`\>
+> **config**: [`ListDetailConfig`](#listdetailconfig)\<`Item`, `string`\>
 
 ##### detailFields
 
@@ -1386,6 +1399,12 @@ Look up a field by key; throws a clear error for unknown keys.
 
 ### Sort
 
+#### Type Parameters
+
+##### Key
+
+`Key` *extends* `string` = `string`
+
 #### Properties
 
 ##### direction?
@@ -1394,7 +1413,7 @@ Look up a field by key; throws a clear error for unknown keys.
 
 ##### key
 
-> **key**: `string`
+> **key**: `Key`
 
 ***
 
@@ -1418,6 +1437,24 @@ take the same three things under slightly different keys.
 > **name**: `string`
 
 ## Type Aliases
+
+### FieldKey
+
+> **FieldKey**\<`Item`, `Computed`\> = keyof `Item` & `string` \| `Computed`
+
+A property of the item, or one of the computed fields listed in `Computed`.
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
+***
 
 ### FieldType
 
@@ -1472,7 +1509,7 @@ Agent tools for a list-detail config; list results carry the fields its rows sho
 
 ##### config
 
-[`ListDetailConfig`](#listdetailconfig)\<`Item`\>
+[`ListDetailConfig`](#listdetailconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -1494,7 +1531,7 @@ Agent tools for a list-detail config; list results carry the fields its rows sho
 
 ##### config
 
-[`ListDetailConfig`](#listdetailconfig)\<`Item`\>
+[`ListDetailConfig`](#listdetailconfig)\<`Item`, `string`\>
 
 #### Returns
 
@@ -1502,9 +1539,12 @@ Agent tools for a list-detail config; list results carry the fields its rows sho
 
 ***
 
-### defineListDetail()
+### defineEdit()
 
-> **defineListDetail**\<`Item`\>(`config`): [`ListDetailConfig`](#listdetailconfig)\<`Item`\>
+> **defineEdit**\<`Item`, `F`\>(`edit`): [`EditConfig`](#editconfig)\<`Item`\>
+
+An edit config whose `onSave` knows its values from `fields`. Inside a config with an item type,
+`onSave` gets that item too.
 
 #### Type Parameters
 
@@ -1512,15 +1552,45 @@ Agent tools for a list-detail config; list results carry the fields its rows sho
 
 `Item`
 
+##### F
+
+`F` *extends* [`Fields`](form.md#fields-2)
+
+#### Parameters
+
+##### edit
+
+`Omit`\<[`EditConfig`](#editconfig)\<`Item`\>, `"fields"` \| `"onSave"`\> & `object`
+
+#### Returns
+
+[`EditConfig`](#editconfig)\<`Item`\>
+
+***
+
+### defineListDetail()
+
+> **defineListDetail**\<`Item`, `Computed`\>(`config`): [`ListDetailConfig`](#listdetailconfig)\<`Item`, `Computed`\>
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+##### Computed
+
+`Computed` *extends* `string` = `AnyComputed`\<`Item`\>
+
 #### Parameters
 
 ##### config
 
-[`ListDetailConfig`](#listdetailconfig)\<`Item`\>
+[`ListDetailConfig`](#listdetailconfig)\<`Item`, `Computed`\>
 
 #### Returns
 
-[`ListDetailConfig`](#listdetailconfig)\<`Item`\>
+[`ListDetailConfig`](#listdetailconfig)\<`Item`, `Computed`\>
 
 ***
 
@@ -1585,7 +1655,7 @@ and an agent asking the same question get the same answer.
 
 ##### config
 
-[`CollectionConfig`](#collectionconfig)\<`Item`\>
+[`CollectionConfig`](#collectionconfig)\<`Item`, `string`\>
 
 ##### resolved
 
@@ -1651,7 +1721,7 @@ Render one field value as HTML, by its type. Returns null for empty values.
 
 ##### config
 
-[`ListDetailConfig`](#listdetailconfig)\<`Item`\>
+[`ListDetailConfig`](#listdetailconfig)\<`Item`, `string`\>
 
 #### Returns
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { defineBoard, defineBoardElement, type TropeBoardElement } from "../board";
-import { defineListDetail, defineListDetailElement, type TropeListDetailElement } from "../list-detail";
+import { defineListDetail, defineListDetailElement, type CollectionConfig, type TropeListDetailElement } from "../list-detail";
 import { createAgentTools, defineTable, defineTableElement, type TropeTableElement } from "../table";
 
 // The app owns the data: it fetches from a slow API, keeps the result in its own state, and passes it
@@ -48,7 +48,7 @@ function appFor(el: { items?: readonly Task[] | undefined; error?: string | unde
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 5));
-const collection = {
+const collection: CollectionConfig<Task> = {
   name: { singular: "task" },
   id: "id",
   fields: [{ key: "id" }, { key: "name" }, { key: "status" }],

@@ -38,7 +38,7 @@ export interface TableController<Item> {
   subscribe(listener: (state: TableState<Item>) => void): () => void;
 }
 
-export function createTableController<Item>(config: TableConfig<Item>): TableController<Item> {
+export function createTableController<Item>(config: TableConfig<Item, string>): TableController<Item> {
   const resolved = resolveTable(config);
   const idField = resolved.field(config.id);
   const listeners = new Set<(state: TableState<Item>) => void>();

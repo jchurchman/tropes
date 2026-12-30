@@ -1,4 +1,6 @@
 import {
+  type AnyComputed,
+  type FieldKey,
   resolveCollection,
   type CollectionConfig,
   type ResolvedCollection,
@@ -7,8 +9,8 @@ import {
 import { resolveDetailContent, type DetailContent, type ResolvedDetail } from "../detail/config";
 import type { Sort } from "../shared/query";
 
-export type { FieldDef, FieldType, ResolvedField } from "../shared/collection";
-export type { EditConfig, HeadingLevel } from "../detail/config";
+export type { FieldDef, FieldKey, FieldType, ResolvedField } from "../shared/collection";
+export { defineEdit, type EditConfig, type HeadingLevel } from "../detail/config";
 
 export interface ListDetailLabels {
   search: string;
@@ -24,15 +26,15 @@ export interface ListDetailLabels {
   saved: string;
 }
 
-export interface ListDetailConfig<Item = Record<string, unknown>> extends CollectionConfig<Item>, DetailContent<Item> {
+export interface ListDetailConfig<Item = Record<string, unknown>, Computed extends string = AnyComputed<Item>> extends CollectionConfig<Item, Computed>, DetailContent<Item, Computed> {
   list: {
     /** Field shown as each row's name. */
-    title: string;
-    subtitle?: string;
-    image?: string;
+    title: NoInfer<FieldKey<Item, Computed>>;
+    subtitle?: NoInfer<FieldKey<Item, Computed>>;
+    image?: NoInfer<FieldKey<Item, Computed>>;
     /** Small extra fields under the title, e.g. year and tags. */
-    meta?: string[];
-    sort?: Sort;
+    meta?: NoInfer<FieldKey<Item, Computed>>[];
+    sort?: Sort<NoInfer<FieldKey<Item, Computed>>>;
   };
   /** The URL that shows an item, or the list for null. Your app decides what its URLs look like. */
   itemHref: (id: string | null) => string;
@@ -45,19 +47,19 @@ export interface ListDetailConfig<Item = Record<string, unknown>> extends Collec
   labels?: Partial<ListDetailLabels>;
 }
 
-export function defineListDetail<Item>(config: ListDetailConfig<Item>): ListDetailConfig<Item> {
+export function defineListDetail<Item, Computed extends string = AnyComputed<Item>>(config: ListDetailConfig<Item, Computed>): ListDetailConfig<Item, Computed> {
   return config;
 }
 
 export interface ResolvedConfig<Item> extends ResolvedCollection<Item> {
-  config: ListDetailConfig<Item>;
+  config: ListDetailConfig<Item, string>;
   detailFields: ResolvedField<Item>[];
   labels: ListDetailLabels;
   /** The open item's half: what `<trope-detail>` would show for it. */
   view: ResolvedDetail<Item>;
 }
 
-export function resolveConfig<Item>(config: ListDetailConfig<Item>): ResolvedConfig<Item> {
+export function resolveConfig<Item>(config: ListDetailConfig<Item, string>): ResolvedConfig<Item> {
   const { list } = config;
   if (!config.itemHref) throw new Error("tropes: list-detail needs `itemHref`, e.g. (id) => (id ? `/projects/${id}` : \"/projects\")");
   const collection = resolveCollection(config, "list-detail", [

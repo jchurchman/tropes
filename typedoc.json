@@ -23,6 +23,7 @@
   "excludePrivate": true,
   "excludeExternals": true,
   "hideGenerator": true,
+  "intentionallyNotExported": ["FromEntries", "StepEntry", "EntryOf", "AnyComputed", "Steps"],
   "disableSources": true,
   "outputFileStrategy": "modules",
   "entryFileName": "index"

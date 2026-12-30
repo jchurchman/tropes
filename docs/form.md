@@ -37,7 +37,14 @@ document.querySelector("trope-form").config = defineForm({
 ## Fields
 
 Every field has `kind`, `name`, `label`, and optionally `hint`, `required`, `description` (for
-agents), `showWhen(values)` and `validate(value, values)`.
+agents), `showWhen(values)` and `validate(value, values)`. Both callbacks get the values `onSubmit`
+would: a number field is a number, or `undefined` when it's empty.
+
+**In TypeScript,** `defineForm` types `onSubmit`'s values from the fields. Above, `values.topic` is
+`"Bug" | "Idea" | "Other"`, and `values.other` is optional because its `showWhen` can hide it. An
+optional number can be `undefined`, and an optional select or radio can be `""`. Put `fields` before
+`onSubmit`, or the values may stay untyped. Fields built at runtime (a `FieldSpec[]`) give
+`Record<string, unknown>`.
 
 | `kind` | Draws | Extra options | Value |
 |---|---|---|---|

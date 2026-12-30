@@ -76,6 +76,27 @@ Field types decide both how a value is shown and how it's described to agents:
 describes it to agents. What `render` returns is inserted as-is, so only return HTML you trust. Labels default to the key
 in title case. Referring to a key that isn't a field throws at setup, naming the key.
 
+### Checked field keys
+
+In TypeScript, give the config your item type and a mistyped key is an error wherever you use one.
+Computed fields aren't on the item, so list their names as a second type:
+
+```ts
+type Batch = { id: string; name: string; brewed: string };
+
+const batches: CollectionConfig<Batch, "age"> = {
+  name: { singular: "batch", plural: "batches" },
+  id: "id",
+  fields: [{ key: "id" }, { key: "name" }, { key: "age", type: "number", value: (b) => daysSince(b.brewed) }],
+};
+
+defineTable({ ...batches, columns: ["name", "age"] }); // "nmae" wouldn't compile
+```
+
+`defineTable<Batch, "age">`, `defineBoard`, `defineDetail` and `defineListDetail` take the same two
+types. Annotate a shared collection as above: in a plain `const`, TypeScript sees each key as any
+string, and won't accept it with an item type. Without an item type, keys aren't checked until setup.
+
 ### Fields with options
 
 When a field holds one of a known set of values, list them once:
@@ -173,6 +194,9 @@ edit: {
   with [`options`](#fields-with-options) gets a select, or checkboxes for `tags`. For anything more
   (required fields, hints), pass `edit.fields` as form field specs,
   and `edit.schema` for extra validation.
+- **Typed values:** `defineEdit({ fields, onSave })` returns an `edit` whose `onSave` knows its values
+  from `fields`, as [`defineForm`](form.md#fields) does, and gets your item type from the config around
+  it. Without it, `values` is `Record<string, unknown>`.
 - **Keyboard and focus:** opening the form moves focus to its first field; Cancel or a
   successful save moves it back to the Edit button, and "Saved." is announced from a status
   region. Choosing another item leaves edit mode.

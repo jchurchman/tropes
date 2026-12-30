@@ -11,7 +11,7 @@ import type { ListDetailRenderer } from "./renderer";
  * to the config's `onNavigate`.
  */
 export class TropeListDetailElement extends HTMLElement {
-  #config?: ListDetailConfig<any>;
+  #config?: ListDetailConfig<any, string>;
   #renderer: ListDetailRenderer = htmlRenderer;
   #controller?: ListDetailController<any>;
   #items?: readonly any[];
@@ -21,10 +21,10 @@ export class TropeListDetailElement extends HTMLElement {
   #focusWanted = false;
   #unwatch?: () => void;
 
-  get config(): ListDetailConfig<any> | undefined {
+  get config(): ListDetailConfig<any, string> | undefined {
     return this.#config;
   }
-  set config(config: ListDetailConfig<any> | undefined) {
+  set config(config: ListDetailConfig<any, string> | undefined) {
     this.#config = config;
     this.#remount();
   }

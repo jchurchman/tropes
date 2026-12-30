@@ -1,4 +1,4 @@
-import { resolveCollection, type CollectionConfig, type ResolvedCollection } from "../shared/collection";
+import { type AnyComputed, type FieldKey, resolveCollection, type CollectionConfig, type ResolvedCollection } from "../shared/collection";
 import { createItemSource, distinctValues, queryItems } from "../shared/query";
 
 export interface BoardColumn {
@@ -40,18 +40,18 @@ export interface BoardLabels {
   loadFailed: string;
 }
 
-export interface BoardConfig<Item = Record<string, unknown>> extends CollectionConfig<Item> {
+export interface BoardConfig<Item = Record<string, unknown>, Computed extends string = AnyComputed<Item>> extends CollectionConfig<Item, Computed> {
   /** Names the board, e.g. "Project board". */
   title: string;
   /** The columns, in order. Default: one for each of the column field's `options`. */
   columns?: BoardColumn[];
   board: {
     /** Field holding the id of the column each card is in. */
-    column: string;
+    column: NoInfer<FieldKey<Item, Computed>>;
     /** Field shown as each card's title. */
-    title: string;
+    title: NoInfer<FieldKey<Item, Computed>>;
     /** Small extra fields on each card. */
-    meta?: string[];
+    meta?: NoInfer<FieldKey<Item, Computed>>[];
   };
   /** Makes each card's title a link, e.g. to its list-detail page. */
   cardHref?: (id: string) => string;
@@ -68,17 +68,17 @@ export interface BoardConfig<Item = Record<string, unknown>> extends CollectionC
   labels?: Partial<BoardLabels>;
 }
 
-export function defineBoard<Item>(config: BoardConfig<Item>): BoardConfig<Item> {
+export function defineBoard<Item, Computed extends string = AnyComputed<Item>>(config: BoardConfig<Item, Computed>): BoardConfig<Item, Computed> {
   return config;
 }
 
 export interface ResolvedBoard<Item> extends ResolvedCollection<Item> {
-  config: BoardConfig<Item>;
+  config: BoardConfig<Item, string>;
   columns: BoardColumn[];
   labels: BoardLabels;
 }
 
-export function resolveBoard<Item>(config: BoardConfig<Item>): ResolvedBoard<Item> {
+export function resolveBoard<Item>(config: BoardConfig<Item, string>): ResolvedBoard<Item> {
   const { board } = config;
   const collection = resolveCollection(config, "board", [board.column, board.title, ...(board.meta ?? [])]);
   const columns = config.columns ?? collection.field(board.column).options?.map(({ value, label }) => ({ id: value, label }));
@@ -191,7 +191,7 @@ function putBack(ids: string[], id: string, order: string[]): string[] {
   return [...ids.slice(0, at), id, ...ids.slice(at)];
 }
 
-export function createBoardController<Item>(config: BoardConfig<Item>): BoardController<Item> {
+export function createBoardController<Item>(config: BoardConfig<Item, string>): BoardController<Item> {
   const resolved = resolveBoard(config);
   if (config.filtering === "source" && (config.search?.length || config.filters?.length)) {
     throw new Error('tropes/board: can\'t search or filter with filtering: "source". The board needs every card, to know its real neighbours and counts.');

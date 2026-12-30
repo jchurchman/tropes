@@ -18,7 +18,7 @@ export interface DetailState<Item> {
 
 export interface DetailController<Item> {
   readonly resolved: ResolvedDetail<Item>;
-  readonly config: DetailConfig<Item>;
+  readonly config: DetailConfig<Item, string>;
   getState(): DetailState<Item>;
   /** The app's item: undefined while loading, null if there's no such item. An open edit form stays, unless it was for another item. */
   setItem(item: Item | null | undefined): void;
@@ -36,7 +36,7 @@ export interface DetailController<Item> {
   subscribe(listener: (state: DetailState<Item>) => void): () => void;
 }
 
-export function createDetailController<Item>(config: DetailConfig<Item>): DetailController<Item> {
+export function createDetailController<Item>(config: DetailConfig<Item, string>): DetailController<Item> {
   const resolved = resolveDetail(config);
   const listeners = new Set<(state: DetailState<Item>) => void>();
   let state: DetailState<Item> = { status: "loading", editing: false, unsaved: false };

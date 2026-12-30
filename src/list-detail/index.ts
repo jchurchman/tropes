@@ -1,9 +1,11 @@
 export {
+  defineEdit,
   defineListDetail,
   resolveConfig,
   type EditConfig,
   type HeadingLevel,
   type FieldDef,
+  type FieldKey,
   type FieldType,
   type ListDetailConfig,
   type ListDetailLabels,
