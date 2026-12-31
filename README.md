@@ -71,9 +71,10 @@ and `step` mean what they do in HTML.
 - [Decisions](docs/decisions.md): why each trope exists and what it leaves out.
 - [Prior art](docs/prior-art.md): what already exists and how tropes differs; [tropes and
   Refine](docs/refine.md) compares the closest project in depth.
-- **Docs site:** the same pages as a site built with tropes' own shell and list-detail, plus
+- **[Docs site](https://jchurchman.github.io/tropes/):** the same pages as a site built with tropes' own shell and list-detail, plus
   `llms.txt` and markdown copies for agents. `npm run site:dev` to browse; `npm run
-  site:build` writes `dist-site/` (set `SITE_URL` to the address you'll host it at).
+  site:build` writes `dist-site/` (set `SITE_URL` to the address you'll host it at). Every push to
+  `main` publishes it through GitHub Pages.
 
 Status: early. Not published to npm yet, so the API can still change.
 

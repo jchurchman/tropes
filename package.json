@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "description": "Config-driven UI flows (auth, forms, wizards, list-detail, table, board, shell) as Web Components, with agent surfaces from the same config.",
+  "license": "MIT",
+  "homepage": "https://jchurchman.github.io/tropes/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jchurchman/tropes.git"
+  },
   "type": "module",
   "exports": {
     "./auth": {

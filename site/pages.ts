@@ -130,6 +130,7 @@ export function siteShell(pages: Page[], href: (slug: string | null) => string):
       { label: "All pages", href: href(null) },
       { label: "Renderers", href: href("renderers") },
       { label: "Reference", href: href("reference") },
+      { label: "GitHub", href: "https://github.com/jchurchman/tropes" },
     ],
     sidebar: sections.filter((s) => s !== "Start").map(group),
     footer: { groups: sections.map(group), note: "Built with tropes: the shell and list-detail tropes render this site." },

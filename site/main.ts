@@ -56,7 +56,8 @@ defineListDetailElement();
 const shell = document.querySelector<TropeShellElement>("trope-shell")!;
 shell.config = defineShell({
   ...siteShell(pages, href),
-  isCurrent: (link, current) => pageParam(link) === pageParam(current),
+  isCurrent: (link, current) =>
+    new URL(link, location.href).origin === location.origin && pageParam(link) === pageParam(current),
 });
 const list = document.querySelector<TropeListDetailElement>("trope-list-detail")!;
 list.config = docs;
