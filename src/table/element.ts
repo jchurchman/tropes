@@ -1,9 +1,10 @@
 import type { TableConfig } from "./config";
 import { createTableController, type TableController } from "./core";
 import { htmlRenderer, type TableRenderer } from "./html-renderer";
+import { BaseElement, registerElement } from "../shared/element";
 
 /** <trope-table>: give it a config (and optionally a renderer) as properties. Light DOM. */
-export class TropeTableElement extends HTMLElement {
+export class TropeTableElement extends BaseElement {
   #config?: TableConfig<any, string>;
   #renderer: TableRenderer = htmlRenderer;
   #controller?: TableController<any>;
@@ -79,9 +80,7 @@ export class TropeTableElement extends HTMLElement {
 }
 
 export function defineTableElement(tagName = "trope-table"): void {
-  if (!customElements.get(tagName)) {
-    customElements.define(tagName, class extends TropeTableElement {});
-  }
+  registerElement(tagName, TropeTableElement);
 }
 
 declare global {

@@ -2,6 +2,7 @@ import type { FormConfig } from "./config";
 import { createFormController, type FormController, type FormState } from "./core";
 import { htmlRenderer, type FormRenderer } from "./html-renderer";
 import { watchUnsaved } from "../shared/unsaved";
+import { BaseElement, registerElement } from "../shared/element";
 
 export interface FormEventDetail {
   state: FormState;
@@ -13,7 +14,7 @@ export interface FormEventDetail {
  * <trope-form>: give it a config (and optionally a renderer) as properties. Light DOM. Fires
  * "trope-form:success" and "trope-form:error" (bubbling, composed) after each submit attempt.
  */
-export class TropeFormElement extends HTMLElement {
+export class TropeFormElement extends BaseElement {
   #config?: FormConfig;
   #renderer: FormRenderer = htmlRenderer;
   #controller?: FormController;
@@ -90,9 +91,7 @@ export class TropeFormElement extends HTMLElement {
 }
 
 export function defineFormElement(tagName = "trope-form"): void {
-  if (!customElements.get(tagName)) {
-    customElements.define(tagName, class extends TropeFormElement {});
-  }
+  registerElement(tagName, TropeFormElement);
 }
 
 declare global {

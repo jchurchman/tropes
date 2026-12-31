@@ -4,13 +4,14 @@ import { watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer } from "./html-renderer";
 import type { MountedDetail } from "../detail/renderer";
 import type { ListDetailRenderer } from "./renderer";
+import { BaseElement, registerElement } from "../shared/element";
 
 /**
  * <trope-list-detail>: give it a config (and optionally a renderer) as properties, and set `items`
  * and `openId` from your app. Renders into light DOM. It never reads or changes the URL: clicks go
  * to the config's `onNavigate`.
  */
-export class TropeListDetailElement extends HTMLElement {
+export class TropeListDetailElement extends BaseElement {
   #config?: ListDetailConfig<any, string>;
   #renderer: ListDetailRenderer = htmlRenderer;
   #controller?: ListDetailController<any>;
@@ -128,9 +129,7 @@ export class TropeListDetailElement extends HTMLElement {
 }
 
 export function defineListDetailElement(tagName = "trope-list-detail"): void {
-  if (!customElements.get(tagName)) {
-    customElements.define(tagName, class extends TropeListDetailElement {});
-  }
+  registerElement(tagName, TropeListDetailElement);
 }
 
 declare global {

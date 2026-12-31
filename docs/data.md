@@ -106,3 +106,15 @@ Agent tools always need `items` in the config, since they have no element to rea
 ```ts
 createAgentTools({ ...config, items: () => batches });
 ```
+
+## On a server
+
+Every module can be imported where there's no browser, such as in Node. So a server can share your config
+files and run the agent tools (`createAgentTools`, `createFormTool`, `createWizardTool`), `llmsTxt` and
+the [query functions](query.md).
+
+In TypeScript, the types mention browser ones such as `HTMLElement`. If your server's `lib` leaves out
+`"DOM"`, turn on `skipLibCheck`.
+
+`defineTableElement()` and the others do nothing on a server, so shared code can call them. tropes doesn't
+render HTML on a server yet: the elements draw themselves once they're in a page.

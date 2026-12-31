@@ -1,6 +1,7 @@
 import { createWizardController, type WizardConfig, type WizardController, type WizardState } from "./core";
 import { watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer, type WizardRenderer } from "./html-renderer";
+import { BaseElement, registerElement } from "../shared/element";
 
 export interface WizardEventDetail {
   state: WizardState;
@@ -11,7 +12,7 @@ export interface WizardEventDetail {
  * another step (or the review) opens, and "trope-wizard:success" / "trope-wizard:error" after the
  * final submit. All bubble and are composed.
  */
-export class TropeWizardElement extends HTMLElement {
+export class TropeWizardElement extends BaseElement {
   #config?: WizardConfig;
   #renderer: WizardRenderer = htmlRenderer;
   #controller?: WizardController;
@@ -81,9 +82,7 @@ export class TropeWizardElement extends HTMLElement {
 }
 
 export function defineWizardElement(tagName = "trope-wizard"): void {
-  if (!customElements.get(tagName)) {
-    customElements.define(tagName, class extends TropeWizardElement {});
-  }
+  registerElement(tagName, TropeWizardElement);
 }
 
 declare global {

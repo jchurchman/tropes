@@ -511,3 +511,12 @@ less to learn, and typos in things like `autocomplete` don't compile. There are 
 - `list` holds the suggestions themselves, not the id of a `<datalist>`.
 - A checkbox with `options` is a group, which HTML has no element for.
 - Item field types like `longtext` and `tags` stay, because they say how a value is shown, not typed in.
+
+## 43. Importing never needs a browser
+
+Elements extend `BaseElement`: `HTMLElement`, or an empty class where there isn't one. The alternative was
+a separate entry point for servers, but then a config file shared by the page and the server would need
+two versions. Registering an element does nothing without a browser, for the same reason.
+
+The build adds `.js` to the relative imports in the type files. Without it, a TypeScript project using
+Node's module rules (`NodeNext`) silently gets `any` for everything tropes exports.

@@ -16,7 +16,7 @@ to the config's `onNavigate`.
 
 #### Extends
 
-- `HTMLElement`
+- `BaseElement`
 
 #### Constructors
 
@@ -30,7 +30,7 @@ to the config's `onNavigate`.
 
 ###### Inherited from
 
-`HTMLElement.constructor`
+`BaseElement.constructor`
 
 #### Accessors
 
@@ -217,7 +217,7 @@ focus by themselves.
 
 ###### Overrides
 
-`HTMLElement.focus`
+`BaseElement.focus`
 
 ## Interfaces
 

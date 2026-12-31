@@ -3,6 +3,7 @@ import { htmlRenderer, type FormRenderer } from "../form/html-renderer";
 import { el } from "../shared/dom";
 import { resolveLabels, type AuthConfig } from "./config";
 import { authForm } from "./form";
+import { BaseElement, registerElement } from "../shared/element";
 
 export interface AuthEventDetail {
   state: FormState;
@@ -15,7 +16,7 @@ export interface AuthEventDetail {
  * "trope-auth:success" and "trope-auth:error" (bubbling, composed) after each submit attempt.
  * `renderer` swaps how the form part is drawn.
  */
-export class TropeAuthElement extends HTMLElement {
+export class TropeAuthElement extends BaseElement {
   #config?: AuthConfig;
   #renderer: FormRenderer = htmlRenderer;
   #controller?: FormController;
@@ -126,9 +127,7 @@ function linksFor(config: AuthConfig, labels: ReturnType<typeof resolveLabels>):
 }
 
 export function defineAuthElement(tagName = "trope-auth"): void {
-  if (!customElements.get(tagName)) {
-    customElements.define(tagName, class extends TropeAuthElement {});
-  }
+  registerElement(tagName, TropeAuthElement);
 }
 
 declare global {
