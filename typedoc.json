@@ -9,11 +9,8 @@
     "src/command/index.ts",
     "src/consent/index.ts",
     "src/detail/index.ts",
-    "src/dialog/index.ts",
     "src/form/index.ts",
     "src/query/index.ts",
-    "src/tabs/index.ts",
-    "src/toast/index.ts",
     "src/wizard/index.ts"
   ],
   "tsconfig": "tsconfig.build.json",

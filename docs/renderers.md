@@ -38,19 +38,15 @@ controller, calls the controller's methods, and redraws when the controller noti
 A shell renderer places `content` in `<main>` and `actions` (the page's `slot="actions"` elements) in the
 header, as they are, and hands both back to the host on `unmount()`.
 
-Dialog has no renderer: it's a thin layer on native `<dialog>`.
-
 ### Controllers
 
 Every controller has `getState()` and `subscribe(listener)`. The listener is called after every
 change, and `subscribe` returns a function that stops listening. Beyond that:
 
 - **form:** `fields` (each with its `spec` and `group`), `labels`, `isVisible(field)`,
-  `setValue(name, value)`, `touch(name)`, `rememberOptions(name, options)` and
-  `optionLabel(name, value)` for comboboxes, `submit()`, and `cancel()` for the
+  `setValue(name, value)`, `touch(name)`, `submit()`, and `cancel()` for the
   Cancel button (drawn only if `config.onCancel` is set). State holds `values`, `errors`,
   `formError`, `status` and `failedSubmits` (move focus to the summary when it goes up).
-  `attachCombobox` gives a renderer the keyboard-complete combobox.
 - **wizard:** call `setDraft(values)` whenever the open step's form changes, or `unsaved` misses what's
   being typed.
 - **detail and list-detail, editing:** `edit()`, `save(values)`, and `cancelEditing()` for the form's Cancel.
@@ -93,13 +89,13 @@ The tests under `src/*/` show the behavior each renderer is expected to keep.
 ```ts
 import type { FormRenderer } from "tropes/form";
 
-// A sketch: a real one also draws groups, hints, the error summary and each field kind.
+// A sketch: a real one also draws groups, hints, the error summary and each field type.
 export const acmeForm: FormRenderer = {
   mount(host, controller) {
     const form = document.createElement("acme-form");
     const inputs = controller.fields.map(({ spec }) => {
       const input = document.createElement("acme-input");
-      Object.assign(input, { label: spec.label, type: spec.kind, name: spec.name, hint: spec.hint ?? "" });
+      Object.assign(input, { label: spec.label, type: spec.type, name: spec.name, hint: spec.hint ?? "" });
       input.addEventListener("input", () => controller.setValue(spec.name, input.value));
       input.addEventListener("blur", () => controller.touch(spec.name));
       form.append(input);

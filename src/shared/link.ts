@@ -1,8 +1,8 @@
 import { el } from "./dom";
 
 /**
- * An `<a href>` that hands plain left-clicks to the app's router. Modified clicks and links to other
- * sites stay the browser's, and without `onNavigate` it's an ordinary link.
+ * An `<a href>` that hands plain left-clicks to the app's router. Modified clicks, downloads, and links
+ * to other sites or tabs stay the browser's, and without `onNavigate` it's an ordinary link.
  */
 export function routedLink(
   props: Partial<HTMLAnchorElement> & { href: string },
@@ -13,6 +13,7 @@ export function routedLink(
   if (onNavigate) {
     link.addEventListener("click", (event) => {
       if (event.defaultPrevented || !isPlainClick(event) || link.origin !== location.origin) return;
+      if (link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
       event.preventDefault();
       onNavigate(link.getAttribute("href")!);
     });

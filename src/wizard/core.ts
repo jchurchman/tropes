@@ -1,7 +1,6 @@
 import {
   isGroup,
   normalizeOptions,
-  type ComboboxField,
   type FieldGroup,
   type FieldSpec,
   type FormConfig,
@@ -11,7 +10,7 @@ import {
 } from "../form/config";
 import { flattenFields, withNumbers } from "../form/core";
 import type { Fields, StepValues } from "../form/values";
-import { formatDate, formatNumber } from "../shared/format";
+import { formatDate, formatNumber, formatTime } from "../shared/format";
 import { sameValue } from "../shared/unsaved";
 import { firstPathKey, type StandardSchemaV1 } from "../schema/standard-schema";
 
@@ -202,8 +201,6 @@ export function createWizardController(config: WizardConfig): WizardController {
     status: "idle",
     unsaved: false,
   };
-  // Labels of looked-up options, by field and value: each step's form only knows those it has shown.
-  const seenLabels = new Map<string, Map<string, string>>();
   let draft: Values = {};
   // The open step's defaults, until they're continued with.
   let suggested: Values = {};
@@ -325,48 +322,22 @@ export function createWizardController(config: WizardConfig): WizardController {
     update({ status: "success" });
   }
 
-  /** The same field, but with the labels it finds remembered for later steps and the review. */
-  function withMemory(spec: FieldSpec): FieldSpec {
-    if (spec.kind !== "combobox" || typeof spec.options !== "function") return spec;
-    const { options, labelFor } = spec;
-    const seen = seenLabels.get(spec.name) ?? new Map<string, string>();
-    seenLabels.set(spec.name, seen);
-    const remember = (value: string, label: string | undefined) => {
-      if (label !== undefined) seen.set(value, label);
-      return label;
-    };
-    const wrapped: ComboboxField = {
-      ...spec,
-      options: async (query) => {
-        const found = await options(query);
-        for (const { value, label } of found) remember(value, label);
-        return found;
-      },
-      labelFor: (value) => {
-        const answer = seen.get(value) ?? labelFor?.(value);
-        return typeof answer === "object" ? Promise.resolve(answer).then((label) => remember(value, label)) : remember(value, answer);
-      },
-    };
-    return wrapped;
-  }
-
   function display(spec: FieldSpec, value: unknown): Pick<WizardAnswer, "text" | "spoken"> {
     const format = config.format?.[spec.name];
-    if (spec.kind !== "checkbox" && (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length))) {
+    if ((spec.type !== "checkbox" || spec.options) && (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length))) {
       return { text: labels.notGiven };
     }
     if (format) return { text: format(value, { ...state.values }) };
-    if (spec.kind === "password") return { text: "••••••••", spoken: labels.secret };
+    if (spec.type === "password") return { text: "••••••••", spoken: labels.secret };
     return { text: read(spec, value) };
   }
 
   function read(spec: FieldSpec, value: unknown): string {
-    if (spec.kind === "checkbox") return value ? labels.yes : labels.no;
-    const seen = spec.kind === "combobox" && !Array.isArray(value) && seenLabels.get(spec.name)?.get(String(value));
-    if (seen) return seen;
-    if (spec.kind === "date") return formatDate(value) ?? String(value);
-    if (spec.kind === "number" && !Number.isNaN(Number(value))) return formatNumber(Number(value), spec.step);
-    if ("options" in spec && Array.isArray(spec.options)) {
+    if (spec.type === "checkbox" && !spec.options) return value ? labels.yes : labels.no;
+    if (spec.type === "date") return formatDate(value) ?? String(value);
+    if (spec.type === "time" || spec.type === "datetime-local") return formatTime(String(value)) ?? String(value);
+    if (spec.type === "number" && !Number.isNaN(Number(value))) return formatNumber(Number(value), spec.step === "any" ? undefined : spec.step);
+    if ("options" in spec && spec.options) {
       const options = normalizeOptions(spec.options);
       const label = (v: unknown) => options.find((o) => o.value === String(v))?.label ?? String(v);
       return Array.isArray(value) ? value.map(label).join(", ") : label(value);
@@ -394,11 +365,13 @@ export function createWizardController(config: WizardConfig): WizardController {
           if (!(name in state.values)) suggested[name] = value;
         }
       }
+      // Disabled fields aren't answers, so they keep showing what the wizard started with.
+      const locked = specsOf(step).filter((spec) => spec.disabled).map((spec) => [spec.name, config.initialValues?.[spec.name]]);
       return {
         name: `${config.name}_${step.id}`,
         title: step.title,
-        fields: step.fields.map((f) => (isGroup(f) ? { ...f, fields: f.fields.map(withMemory) } : withMemory(f))),
-        initialValues: { ...suggested, ...state.values },
+        fields: step.fields,
+        initialValues: { ...Object.fromEntries(locked), ...suggested, ...state.values },
         mark: config.mark,
         messages: config.messages,
         labels: {

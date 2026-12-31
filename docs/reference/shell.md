@@ -146,6 +146,10 @@ shell was drawn. Set it whenever your app navigates without loading a new page.
 
 ### NavLink
 
+#### Extends
+
+- `Partial`\<`Pick`\<`HTMLAnchorElement`, `"target"` \| `"rel"` \| `"download"` \| `"hreflang"`\>\>
+
 #### Properties
 
 ##### active?

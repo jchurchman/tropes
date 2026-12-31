@@ -1,7 +1,6 @@
-import { attachCombobox, type Combobox } from "../form/combobox";
-import type { Option } from "../form/config";
 import type { ToolDefinition } from "../shared/agent";
 import { el } from "../shared/dom";
+import { attachCombobox, type ListItem } from "./combobox";
 
 export interface Command {
   /** Unique; also the value agents pass to run_command. */
@@ -116,16 +115,13 @@ export function setupCommandPalette(config: PaletteConfig): Palette {
 
   let commands: Command[] = [];
   let opener: HTMLElement | null = null;
-  let combobox: Combobox | undefined;
 
-  const toOption = (c: Command): Option => ({ value: c.id, label: c.label, hint: [c.group, c.shortcut].filter(Boolean).join(" · ") || undefined });
+  const toOption = (c: Command): ListItem => ({ value: c.id, label: c.label, hint: [c.group, c.shortcut].filter(Boolean).join(" · ") || undefined });
 
-  combobox = attachCombobox({
+  const combobox = attachCombobox({
     input,
-    mode: "inline",
     labels: { noResults: config.noResults ?? "No matching commands", results: config.results ?? ((n) => `${n} ${n === 1 ? "command" : "commands"}`) },
     source: (query) => rankCommands(commands, query).map(toOption),
-    onText: () => {},
     onSelect: (option) => void runCommand(option.value),
   });
 
@@ -142,7 +138,7 @@ export function setupCommandPalette(config: PaletteConfig): Palette {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     input.value = "";
     // Fill the list before showing it, so it never flashes last time's results.
-    void combobox?.refresh();
+    combobox.refresh();
     dialog.showModal();
     input.focus();
   }
@@ -190,7 +186,6 @@ export function setupCommandPalette(config: PaletteConfig): Palette {
     destroy() {
       document.removeEventListener("keydown", onKey);
       for (const trigger of triggers) trigger.removeEventListener("click", onTrigger);
-      combobox?.destroy();
       dialog.remove();
     },
   };

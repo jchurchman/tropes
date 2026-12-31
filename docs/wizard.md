@@ -21,13 +21,13 @@ document.querySelector("trope-wizard").config = defineWizard({
   name: "join_squadron",
   title: "Join the squadron",
   steps: [
-    { id: "pilot", title: "About you", fields: [{ kind: "text", name: "callsign", label: "Call sign", required: true }] },
-    { id: "craft", title: "Your craft", fields: [{ kind: "radio", name: "faction", label: "Faction", required: true, options: ["Rebel", "Scum"] }] },
+    { id: "pilot", title: "About you", fields: [{ type: "text", name: "callsign", label: "Call sign", required: true }] },
+    { id: "craft", title: "Your craft", fields: [{ type: "radio", name: "faction", label: "Faction", required: true, options: ["Rebel", "Scum"] }] },
     {
       id: "astromech",
       title: "Your astromech",
       showWhen: (answers) => answers.faction === "Rebel",
-      fields: [{ kind: "text", name: "droid", label: "Droid designation" }],
+      fields: [{ type: "text", name: "droid", label: "Droid designation" }],
     },
   ],
   onSubmit: async (answers) => {
@@ -83,7 +83,7 @@ The review lists every answer by its field's label, each with a Change button:
 |---|---|
 | choices | their labels |
 | checkbox | Yes or No |
-| date | the reader's own format: "Dec 20, 2026" |
+| date, time, date and time | the reader's own format: "Dec 20, 2026", "9:30 AM" |
 | number | the reader's own format, unrounded, with the decimals of the field's `step` (`0.001` gives "1.060") |
 | password | dots, and "Hidden" to screen readers |
 | anything empty | "Not given" |
@@ -96,9 +96,6 @@ format: { year: (v) => String(v), size: (v) => `${v} gallons` }
 
 It isn't called for empty answers.
 
-A combobox that looks its options up reads as the label that was picked. If a wizard can open with a
-stored value, such as in a restored draft, give the field a [`labelFor`](form.md#looked-up-options).
-
 ## Defaults from earlier answers
 
 A step can suggest values based on what's been answered:
@@ -107,7 +104,7 @@ A step can suggest values based on what's been answered:
 {
   id: "recipe",
   title: "Recipe",
-  fields: [{ kind: "number", name: "gravity", label: "Original gravity", step: 0.001 }],
+  fields: [{ type: "number", name: "gravity", label: "Original gravity", step: 0.001 }],
   defaults: (answers) => ({ gravity: STYLES[answers.style]?.gravity }),
 }
 ```

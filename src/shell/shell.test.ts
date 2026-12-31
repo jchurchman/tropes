@@ -45,6 +45,27 @@ describe("<trope-shell>", () => {
     expect(el.firstElementChild?.firstElementChild).toBe(el.querySelector(".trope-shell__skip"));
   });
 
+  it("passes a link's own attributes on, and leaves new tabs and downloads to the browser", () => {
+    const went: string[] = [];
+    const el = document.createElement("trope-shell") as TropeShellElement;
+    el.config = {
+      ...config,
+      nav: [
+        { label: "Chat", href: "/chat", target: "_blank", rel: "noopener" },
+        { label: "Price list", href: "/prices.csv", download: "prices.csv" },
+        { label: "About", href: "/about", target: "_self" },
+      ],
+      onNavigate: (href) => went.push(href),
+    };
+    document.body.append(el);
+    const links = [...el.querySelectorAll<HTMLAnchorElement>(".trope-shell__nav-list a")];
+    expect(links[0]).toMatchObject({ target: "_blank", rel: "noopener" });
+    expect(links[1]!.getAttribute("download")).toBe("prices.csv");
+    el.addEventListener("click", (event) => event.preventDefault());
+    for (const link of links) link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(went).toEqual(["/about"]);
+  });
+
   it("labels the three navs and marks the current page everywhere it appears", () => {
     const el = mount();
     const labels = [...el.querySelectorAll("nav")].map((n) => n.getAttribute("aria-label"));

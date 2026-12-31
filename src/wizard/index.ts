@@ -37,7 +37,7 @@ export function createWizardTool(config: WizardConfig): FormTool {
     name: config.name,
     title: config.title,
     description: config.description,
-    fields: config.steps.map((step): FieldGroup => ({ group: step.title, fields: ungrouped(step), showWhen: step.showWhen })),
+    fields: config.steps.map((step): FieldGroup => ({ legend: step.title, fields: ungrouped(step), showWhen: step.showWhen })),
     schema: config.schema,
     messages: config.messages,
     onSubmit: config.onSubmit,

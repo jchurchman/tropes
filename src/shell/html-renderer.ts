@@ -34,7 +34,8 @@ export const htmlRenderer: ShellRenderer = {
     const links: [HTMLAnchorElement, NavLink][] = [];
 
     const link = (navLink: NavLink) => {
-      const a = routedLink({ href: navLink.href }, config.onNavigate, navLink.label);
+      const { label, description: _, active: __, ...attributes } = navLink;
+      const a = routedLink(attributes, config.onNavigate, label);
       links.push([a, navLink]);
       return a;
     };

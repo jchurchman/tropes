@@ -2,7 +2,7 @@
   "name": "tropes",
   "version": "0.0.0",
   "private": true,
-  "description": "Config-driven UI flows (auth, list-detail, table, shell, dialog) as Web Components, with agent surfaces from the same config.",
+  "description": "Config-driven UI flows (auth, forms, wizards, list-detail, table, board, shell) as Web Components, with agent surfaces from the same config.",
   "type": "module",
   "exports": {
     "./auth": {
@@ -25,10 +25,6 @@
       "types": "./dist/detail/index.d.ts",
       "import": "./dist/detail/index.js"
     },
-    "./dialog": {
-      "types": "./dist/dialog/index.d.ts",
-      "import": "./dist/dialog/index.js"
-    },
     "./form": {
       "types": "./dist/form/index.d.ts",
       "import": "./dist/form/index.js"
@@ -36,14 +32,6 @@
     "./query": {
       "types": "./dist/query/index.d.ts",
       "import": "./dist/query/index.js"
-    },
-    "./tabs": {
-      "types": "./dist/tabs/index.d.ts",
-      "import": "./dist/tabs/index.js"
-    },
-    "./toast": {
-      "types": "./dist/toast/index.d.ts",
-      "import": "./dist/toast/index.js"
     },
     "./wizard": {
       "types": "./dist/wizard/index.d.ts",

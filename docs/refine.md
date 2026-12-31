@@ -28,7 +28,7 @@ recurring flows into any site without adopting a framework or a data layer.**
 | Auth | Auth provider (`login`, `check`, `logout`, `onError`, plus optional `register`, `forgotPassword`, `updatePassword`, `getIdentity`, `getPermissions`) and an `AuthPage` with login, register, forgotPassword and updatePassword | `<trope-auth>`: sign-in, sign-up, reset request; you supply `onSubmit` |
 | Session lifecycle | `check` on route changes, `onError` logs out on 401/403, redirects | None: UI only |
 | Layout | Layout and menu built from resources; breadcrumbs | `<trope-shell>`: header, sidebar, footer from one nav config |
-| Dialogs | From the UI kit | `await confirm()`, `prompt()` on native `<dialog>` |
+| Dialogs | From the UI kit | None: use your UI kit's, or native `<dialog>` |
 | UI kits | Ant Design, MUI, Chakra, Mantine, shadcn/ui; headless via TanStack Table and React Hook Form | Semantic HTML today; adapter contract for others ([renderers](renderers.md)) |
 | Also | Access control, i18n, notifications, realtime ("live"), audit log providers; Inferencer code generation | Agent tools and `llms.txt` from config; documented accessibility guarantees |
 | Agents | None found in the core docs pages compared | First-class: `list_*`/`get_*` tools, `llms.txt`, markdown copies |
@@ -56,7 +56,7 @@ recurring flows into any site without adopting a framework or a data layer.**
 - **Accessibility spelled out per trope.** Each page states what the markup guarantees: labels,
   `autocomplete` tokens, focus moves, `aria-sort`, `aria-current`. Refine leans on the UI kit
   for this.
-- **Flows outside admin panels.** The shell, awaitable dialogs and the docs site itself are
+- **Flows outside admin panels.** The shell, cookie consent and the docs site itself are
   general-site flows that Refine doesn't target.
 
 ## What to borrow

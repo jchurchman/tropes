@@ -15,7 +15,7 @@ export interface Page {
   order: number;
 }
 
-const tropes = ["auth", "form", "wizard", "list-detail", "detail", "table", "board", "shell", "dialog", "toast", "tabs", "command", "consent"];
+const tropes = ["auth", "form", "wizard", "list-detail", "detail", "table", "board", "shell", "command", "consent"];
 const guides = ["data", "navigation", "query", "renderers", "decisions", "prior-art", "refine"];
 const sections: Section[] = ["Start", "Tropes", "Guides", "Reference"];
 
