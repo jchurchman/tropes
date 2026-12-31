@@ -36,14 +36,22 @@ document.querySelector("trope-form").config = defineForm({
 ## Fields
 
 Every field has `type`, `name`, `label`, and optionally `hint`, `required`, `disabled`, `description` (for
-agents), `showWhen(values)` and `validate(value, values)`. Both callbacks get the values `onSubmit`
-would: a number field is a number, or `undefined` when it's empty.
+agents), `requiredMessage`, `showWhen(values)` and `validate(value, values)`. Both callbacks get the values
+`onSubmit` would: a number field is a number, or `undefined` when it's empty.
 
 **In TypeScript,** `defineForm` types `onSubmit`'s values from the fields. Above, `values.topic` is
 `"Bug" | "Idea" | "Other"`, and `values.other` is optional because its `showWhen` can hide it (as is any `disabled` field). An
 optional number can be `undefined`, and an optional select or radio can be `""`. Put `fields` before
 `onSubmit`, or the values may stay untyped. Fields built at runtime (a `FieldSpec[]`) give
 `Record<string, unknown>`.
+
+**Typos** don't pass quietly:
+
+- An option the field's `type` doesn't have (`requird`) is a type error, and throws at setup.
+- A name in `initialValues` or `fieldErrors` that isn't a field is a type error.
+- `showWhen` and `validate` can't be checked by type, since their values depend on the fields they're part
+  of. Reading a name that isn't a field (`v.categry`) throws at setup. If the read sits behind a condition,
+  it's logged to the console when it happens.
 
 | `type` | Draws | Extra options | Value |
 |---|---|---|---|
@@ -104,7 +112,11 @@ Default messages say what to do, not what went wrong ("Enter full name.", "Choos
 "Rating must be 5 or less."), and are all overridable through `messages`. Where the browser has the same check, the message has its
 [`ValidityState`](https://developer.mozilla.org/docs/Web/API/ValidityState) name: `badInput`, `tooShort`, `tooLong`, `rangeUnderflow`,
 `rangeOverflow`, `stepMismatch` and `patternMismatch`. Labels are fitted into
-sentences: lowercased unless they're acronyms, trailing punctuation dropped.
+sentences: lowercased unless they're acronyms, trailing punctuation dropped. A label that's a question is
+quoted: "Answer “How do you claim?”."
+
+If a label still reads badly ("Enter covered until."), set `requiredMessage` on that field. `patternMessage`
+does the same for `pattern`.
 
 **When errors appear:** a field is checked when you leave it (if you've typed something) and on
 submit. Once it shows an error, it re-checks as you type, so the error clears the moment it's
@@ -125,7 +137,7 @@ What the markup guarantees:
   hidden "Error:", and the control gets `aria-invalid`.
 - **Error summary:** a failed submit shows "There is a problem" with a link per error at the top
   of the form and moves focus to it. Following a link focuses that field and scrolls its label
-  into view.
+  into view; in a radio group, that's the chosen option.
 - **Keyboard:** no positive `tabindex` anywhere, so tab order is the order you read the form in.
   A radio group is one tab stop (arrow keys choose). Hidden conditional fields are skipped.
   Enter in a text field submits.

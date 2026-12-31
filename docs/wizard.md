@@ -57,7 +57,7 @@ Field names must be unique across all steps.
 
 In TypeScript, `defineWizard` types `onSubmit`'s answers from the steps' fields, as
 [`defineForm`](form.md#fields) does. Answers from a step with a `showWhen` are optional. Put `steps`
-before `onSubmit`.
+before `format` and `onSubmit`. [Typos](form.md#fields) are caught as they are in a form.
 
 ## How it behaves
 
@@ -65,6 +65,8 @@ before `onSubmit`.
 - **Conditional steps** (`showWhen`) appear and disappear with the answers. The step count
   follows the saved answers, so a step an answer reveals shows up once Continue saves that
   answer.
+- **Conditional fields** can depend on any step's answers: a field's `showWhen` and `validate` get those from
+  the other steps too.
 - **Change**, on the review page, opens that answer's step. Continue (labelled "Check your
   answers") then goes straight back to the review, and so does Back, without the change. If the
   change revealed a step that hasn't been filled in, that step comes first.

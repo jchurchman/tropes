@@ -183,3 +183,27 @@ describe("<trope-detail>", () => {
     });
   });
 });
+
+describe("the edit form", () => {
+  it("says it's saving, and gives onSave a field that's only the form's", async () => {
+    let finish = () => {};
+    const onSave = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const el = mount({ edit: { fields: [{ type: "text", name: "name", label: "Name" }, { type: "text", name: "reason", label: "Why?", formOnly: true }], onSave } }, batch());
+    el.controller!.edit();
+    const reason = el.querySelector<HTMLInputElement>('[name="reason"]')!;
+    expect(reason.value).toBe("");
+    reason.value = "Typo";
+    reason.dispatchEvent(new Event("input"));
+    el.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith(batch(), { name: "Pale ale", reason: "Typo" }));
+    expect(el.querySelector(".trope-form__submit")!.textContent).toBe("Saving…");
+    finish();
+    await vi.waitFor(() => expect(el.textContent).toContain("Saved."));
+  });
+
+  it("puts focus on the chosen radio when that comes first", () => {
+    const el = mount({ edit: { fields: [{ type: "radio", name: "style", label: "Style", options: ["IPA", "APA"] }], onSave: () => {} } }, batch());
+    el.controller!.edit();
+    expect((document.activeElement as HTMLInputElement).value).toBe("APA");
+  });
+});

@@ -1,5 +1,6 @@
 import type { SubmitResult, Values } from "../form/config";
 import { createFormController } from "../form/core";
+import { focusField } from "../form/focus";
 import { htmlRenderer as formRenderer } from "../form/html-renderer";
 import { el } from "../shared/dom";
 import { renderValue } from "../shared/render-value";
@@ -113,7 +114,7 @@ export function detailView<Item>(detail: ResolvedDetail<Item>, block: string, ac
       return h !== null;
     },
     focusEditButton: () => find(`.${block}__edit`)?.focus(),
-    focusFirstField: () => find(".trope-form input, .trope-form textarea, .trope-form select")?.focus(),
+    focusFirstField: () => void focusField(element),
     unmount() {
       unmountForm?.();
       unmountForm = undefined;

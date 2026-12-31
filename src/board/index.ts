@@ -18,3 +18,5 @@ export { createAgentTools } from "./agent";
 export type { AgentTools, ToolDefinition } from "../shared/agent";
 export type { CollectionConfig, FieldDef, FieldKey, FieldType } from "../shared/collection";
 export type { Option } from "../shared/options";
+export type { FullQuery } from "../shared/held-query";
+export type { Query } from "../shared/query";

@@ -120,6 +120,34 @@ readonly `any`[] \| `undefined`
 
 `void`
 
+##### query
+
+###### Get Signature
+
+> **get** **query**(): [`TableQuery`](#tablequery) \| `undefined`
+
+The search, filters, sort and page to show. With `onQuery` in the config your app holds them: set this each time
+onQuery reports a change. Without it, this is only where the element starts. Setting an equal query does
+nothing, and keys the config doesn't have are ignored, so it can come straight from a URL.
+
+###### Returns
+
+[`TableQuery`](#tablequery) \| `undefined`
+
+###### Set Signature
+
+> **set** **query**(`query`): `void`
+
+###### Parameters
+
+###### query
+
+[`TableQuery`](#tablequery) \| `undefined`
+
+###### Returns
+
+`void`
+
 ##### renderer
 
 ###### Get Signature
@@ -374,6 +402,24 @@ browser follows the link. New-tab clicks are always the browser's.
 
 `void`
 
+##### onQuery?
+
+> `optional` **onQuery?**: (`query`) => `void`
+
+Hands the search, filters, sort and page to your app. Called with the whole query when someone changes
+part of it; nothing changes on screen until you set the element's `query`. Without it, the table keeps
+them itself, and forgets them when it leaves the page.
+
+###### Parameters
+
+###### query
+
+[`FullTableQuery`](#fulltablequery)
+
+###### Returns
+
+`void`
+
 ##### pageSize?
 
 > `optional` **pageSize?**: `number`
@@ -388,7 +434,7 @@ Column whose cell names the row (a <th scope="row">). Default: the first column.
 
 ##### rowHref?
 
-> `optional` **rowHref?**: (`id`) => `string`
+> `optional` **rowHref?**: (`id`, `item`) => `string`
 
 Turns the row header into a link, e.g. to the item's list-detail page.
 
@@ -397,6 +443,10 @@ Turns the row header into a link, e.g. to the item's list-detail page.
 ###### id
 
 `string`
+
+###### item
+
+`Item`
 
 ###### Returns
 
@@ -441,6 +491,16 @@ Columns the user can sort by clicking their header. Default: all of them.
 > `readonly` **resolved**: [`ResolvedTable`](#resolvedtable)\<`Item`\>
 
 #### Methods
+
+##### asked()
+
+> **asked**(): [`FullQuery`](list-detail.md#fullquery)
+
+The newest search and filters asked for, for the controls to show. The app may not have answered `onQuery` yet.
+
+###### Returns
+
+[`FullQuery`](list-detail.md#fullquery)
 
 ##### getState()
 
@@ -578,6 +638,22 @@ readonly `Item`[] \| `undefined`
 
 `void`
 
+##### setQuery()
+
+> **setQuery**(`query`): `void`
+
+The app says what to show: see `onQuery`. Undefined is the starting view.
+
+###### Parameters
+
+###### query
+
+[`TableQuery`](#tablequery) \| `undefined`
+
+###### Returns
+
+`void`
+
 ##### setText()
 
 > **setText**(`text`): `void`
@@ -706,6 +782,50 @@ Sort by a column: ascending first, then flips direction on each call.
 
 ***
 
+### TableQuery
+
+What a table shows: the search, filters, sort and page.
+
+#### Extends
+
+- [`Query`](list-detail.md#query-2)
+
+#### Properties
+
+##### filters?
+
+> `optional` **filters?**: `Record`\<`string`, `string`\>
+
+field key → required value. Empty strings are ignored.
+
+###### Inherited from
+
+[`Query`](list-detail.md#query-2).[`filters`](list-detail.md#filters-2)
+
+##### page?
+
+> `optional` **page?**: `number`
+
+1-based.
+
+##### sort?
+
+> `optional` **sort?**: [`Sort`](list-detail.md#sort-1)\<`string`\>
+
+###### Inherited from
+
+[`Query`](list-detail.md#query-2).[`sort`](list-detail.md#sort)
+
+##### text?
+
+> `optional` **text?**: `string`
+
+###### Inherited from
+
+[`Query`](list-detail.md#query-2).[`text`](list-detail.md#text)
+
+***
+
 ### TableRenderer
 
 #### Methods
@@ -779,6 +899,22 @@ A message from the app about loading, shown along with whatever items there are.
 > **text**: `string`
 
 ## Type Aliases
+
+### FullTableQuery
+
+> **FullTableQuery** = [`FullQuery`](list-detail.md#fullquery) & `object`
+
+#### Type Declaration
+
+##### page
+
+> **page**: `number`
+
+##### sort?
+
+> `optional` **sort?**: [`Sort`](list-detail.md#sort-1)
+
+***
 
 ### LoadStatus
 
@@ -937,6 +1073,12 @@ Re-exports [FieldType](list-detail.md#fieldtype)
 
 ***
 
+### FullQuery
+
+Re-exports [FullQuery](list-detail.md#fullquery)
+
+***
+
 ### JsonSchema
 
 Re-exports [JsonSchema](list-detail.md#jsonschema)
@@ -946,6 +1088,12 @@ Re-exports [JsonSchema](list-detail.md#jsonschema)
 ### Option
 
 Re-exports [Option](list-detail.md#option)
+
+***
+
+### Query
+
+Re-exports [Query](list-detail.md#query-2)
 
 ***
 

@@ -175,8 +175,8 @@ describe("<trope-shell>", () => {
       expect(el.querySelector("main section b")).not.toBeNull();
     });
 
-    it("draws nothing extra without actions", () => {
-      expect(mount().querySelector(".trope-shell__actions")).toBeNull();
+    it("hides the actions bar without actions", () => {
+      expect(mount().querySelector<HTMLElement>(".trope-shell__actions")!.hidden).toBe(true);
     });
 
     it("keeps them through a new config, with the page's own changes, and gives them back on removal", () => {
@@ -190,7 +190,7 @@ describe("<trope-shell>", () => {
       expect(group.textContent).toBe("Sign out!");
       el.remove();
       expect(group.parentNode).toBe(el);
-      expect(names(el.children).sort()).toEqual(["Hello", "Page", "Sign out!"]);
+      expect(names(el.children)).toEqual(["Hello", "Sign out!", "Page"]);
     });
 
     it("doesn't bring back an action the page removed", () => {
@@ -200,6 +200,90 @@ describe("<trope-shell>", () => {
       el.config = { ...config };
       expect(el.querySelector("#out")).toBeNull();
     });
+  });
+});
+
+describe("children that come and go, as a framework adds and removes them", () => {
+  beforeAll(() => defineShellElement());
+  afterEach(() => document.body.replaceChildren());
+
+  const make = (tag: string, text: string, slot?: string) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (slot) node.slot = slot;
+    return node;
+  };
+  function mount(...children: Node[]) {
+    const el = document.createElement("trope-shell") as TropeShellElement;
+    for (const child of children) el.appendChild(child);
+    el.config = config;
+    document.body.append(el);
+    return el;
+  }
+  const inMain = (el: Element) => [...el.querySelector("main")!.childNodes].map((n) => n.textContent);
+  const inHeader = (el: Element) => [...el.querySelectorAll(".trope-shell__actions > *")].map((n) => n.textContent);
+
+  it("removes a child from where the shell put it", () => {
+    const [banner, page, out] = [make("p", "banner"), make("p", "page"), make("button", "out", "actions")];
+    const el = mount(banner, page, out);
+    expect(el.removeChild(banner)).toBe(banner);
+    expect(inMain(el)).toEqual(["page"]);
+    el.removeChild(out);
+    expect(inHeader(el)).toEqual([]);
+    expect(el.querySelector<HTMLElement>(".trope-shell__actions")?.hidden ?? true).toBe(true);
+    expect(() => el.removeChild(banner)).toThrow();
+  });
+
+  it("puts new children in main or the header, in the order they have in the shell", () => {
+    const [page, out, last] = [make("p", "page"), make("button", "out", "actions"), make("p", "last")];
+    const el = mount(page, out, last);
+    el.insertBefore(make("p", "banner"), page);
+    el.insertBefore(make("p", "middle"), out); // before an action: still between page and last
+    el.insertBefore(make("button", "new", "actions"), page);
+    el.appendChild(make("p", "end"));
+    el.appendChild(document.createTextNode("text"));
+    expect(inMain(el)).toEqual(["banner", "page", "middle", "last", "end", "text"]);
+    expect(inHeader(el)).toEqual(["new", "out"]);
+    el.insertBefore(last, page); // moves it
+    expect(inMain(el)).toEqual(["banner", "last", "page", "middle", "end", "text"]);
+  });
+
+  it("swaps one page for another, and shows header actions that arrive later", () => {
+    const items = make("section", "items");
+    const el = mount(items);
+    const loans = make("section", "loans");
+    expect(el.replaceChild(loans, items)).toBe(items);
+    expect(inMain(el)).toEqual(["loans"]);
+    el.appendChild(make("button", "out", "actions"));
+    expect(inHeader(el)).toEqual(["out"]);
+    expect(el.querySelector<HTMLElement>(".trope-shell__actions")!.hidden).toBe(false);
+  });
+
+  it("takes a fragment, and children added next to one the framework found in main itself", () => {
+    const page = make("p", "page");
+    const el = mount(page);
+    const fragment = document.createDocumentFragment();
+    fragment.append(make("p", "a"), make("p", "b"));
+    el.insertBefore(fragment, page);
+    expect(inMain(el)).toEqual(["a", "b", "page"]);
+    // Vue asks a node for its parent, which is main, rather than using the shell.
+    const direct = make("p", "direct");
+    page.parentNode!.insertBefore(direct, page);
+    el.insertBefore(make("p", "c"), direct);
+    page.parentNode!.removeChild(page);
+    el.appendChild(make("p", "z"));
+    expect(inMain(el)).toEqual(["a", "b", "c", "direct", "z"]);
+  });
+
+  it("keeps the order through a new config, and hands everything back on removal", () => {
+    const [page, out, last] = [make("p", "page"), make("button", "out", "actions"), make("p", "last")];
+    const el = mount(page, out, last);
+    el.config = { ...config };
+    el.insertBefore(make("p", "middle"), out);
+    expect(inMain(el)).toEqual(["page", "middle", "last"]);
+    el.remove();
+    el.removeChild(page);
+    expect([...el.children].map((n) => n.textContent)).toEqual(["middle", "out", "last"]);
   });
 });
 

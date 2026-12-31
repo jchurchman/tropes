@@ -62,9 +62,10 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 | `board.title` | Field shown as each card's title. It's drawn by the field's `render`, if it has one; announcements and button names use the plain value. With `cardHref` it goes inside a link, so don't return links or buttons. |
 | `board.meta` | Small extra fields on each card. |
 | `search`, `filters` | Fields to search in, and fields to filter by. See [Search and filters](#search-and-filters). |
-| `cardHref` | `(id) => url`. Makes card titles links, e.g. to the card's detail page. |
+| `cardHref` | `(id, item) => url`. Makes card titles links, e.g. to the card's detail page. |
 | `onNavigate` | `(href) => void`. Called on a plain click on that link; pass it to your router ([Navigation](navigation.md)). Without it the browser follows the link. |
 | `onMove` | `(item, { column, index, before?, after? })`. Save the move here; `before` and `after` are the ids of its new neighbours. Return `{ error }` or throw to undo it. |
+| `onQuery` | `(query) => void`. Hands the search and filters to your app. See [Search, sort and page](navigation.md#search-sort-and-page). |
 | `labels` | Every piece of text, including the announcements. |
 
 Cards keep the order of `items`. A move shows at once; if `onMove` fails, the card

@@ -6,6 +6,10 @@ export {
   type DetailContent,
   type DetailLabels,
   type EditConfig,
+  type EditField,
+  type EditFieldGroup,
+  type EditFields,
+  type EditFor,
   type HeadingLevel,
   type ResolvedDetail,
 } from "./config";

@@ -1,7 +1,7 @@
 import type { FormConfig } from "./config";
 import { createFormController, type FormController, type FormState } from "./core";
 import { htmlRenderer, type FormRenderer } from "./html-renderer";
-import { watchUnsaved } from "../shared/unsaved";
+import { warnBeforeReset, watchUnsaved } from "../shared/unsaved";
 import { BaseElement, registerElement } from "../shared/element";
 
 export interface FormEventDetail {
@@ -24,6 +24,7 @@ export class TropeFormElement extends BaseElement {
     return this.#config;
   }
   set config(config: FormConfig | undefined) {
+    if (config !== this.#config) warnBeforeReset(this, this.unsaved, config);
     this.#config = config;
     this.#remount();
   }

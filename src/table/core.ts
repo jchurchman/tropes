@@ -1,4 +1,5 @@
 import { createItemSource, distinctValues, ITEMS_WITH_SOURCE, type Sort } from "../shared/query";
+import { createHeldQuery, readQuery, sameQuery, type FullQuery, type FullTableQuery, type TableQuery } from "../shared/held-query";
 import { resolveTable, type ResolvedTable, type TableConfig } from "./config";
 
 export type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -30,6 +31,10 @@ export interface TableController<Item> {
   /** Show the app's items, keeping search, filters, sort and page. Undefined means loading. */
   setItems(items: readonly Item[] | undefined): void;
   setError(message: string | undefined): void;
+  /** The app says what to show: see `onQuery`. Undefined is the starting view. */
+  setQuery(query: TableQuery | undefined): void;
+  /** The newest search and filters asked for, for the controls to show. The app may not have answered `onQuery` yet. */
+  asked(): FullQuery;
   setText(text: string): void;
   setFilter(key: string, value: string): void;
   /** Sort by a column: ascending first, then flips direction on each call. */
@@ -61,6 +66,23 @@ export function createTableController<Item>(config: TableConfig<Item, string>): 
     if (patch.items || "text" in patch || patch.filters || "sort" in patch) rowsCache = undefined;
     for (const listener of listeners) listener(state);
   }
+
+  const held = createHeldQuery<FullTableQuery>({
+    start: { text: "", filters: {}, sort: config.sort, page: 1 },
+    read: (query) => {
+      const page = Math.round(Number(query.page));
+      return { sort: config.sort, ...readQuery(query, resolved, config.filters), page: page > 1 && page < Infinity ? page : 1 };
+    },
+    onQuery: config.onQuery,
+    apply(next) {
+      const { text, status } = state;
+      const samePages = sameQuery({ ...state, page: 1 }, { ...next, page: 1 });
+      state = { ...state, ...next };
+      rowsCache = undefined;
+      update(status === "ready" && !source.source ? { page: Math.min(next.page, pageCount()) } : {});
+      if (!samePages && status !== "idle") refetch(text === next.text ? 0 : 250);
+    },
+  });
 
   const query = () => ({ text: state.text, filters: state.filters, sort: state.sort });
   const rows = () => (rowsCache ??= source.apply(state.items, query()));
@@ -125,25 +147,23 @@ export function createTableController<Item>(config: TableConfig<Item, string>): 
     },
     setError: (error) => update({ error }),
 
+    setQuery: held.set,
+    asked: held.asked,
+
     // Narrowing or reordering the rows sends you back to page 1.
-    setText(text) {
-      update({ text, page: 1 });
-      refetch(250);
-    },
+    setText: (text) => held.change({ text, page: 1 }),
     setFilter(key, value) {
       resolved.field(key);
-      update({ filters: { ...state.filters, [key]: value }, page: 1 });
-      refetch(0);
+      held.change({ filters: { ...held.asked().filters, [key]: value }, page: 1 });
     },
     toggleSort(key) {
       if (!resolved.sortable.has(key)) return;
-      const direction =
-        state.sort?.key === key && (state.sort.direction ?? "asc") === "asc" ? "desc" : "asc";
-      update({ sort: { key, direction }, page: 1 });
-      refetch(0);
+      const { sort } = held.asked();
+      const direction = sort?.key === key && (sort.direction ?? "asc") === "asc" ? "desc" : "asc";
+      held.change({ sort: { key, direction }, page: 1 });
     },
     setPage(page) {
-      update({ page: Math.min(Math.max(1, Math.round(page)), pageCount()) });
+      held.change({ page: Math.min(Math.max(1, Math.round(page)), pageCount()) });
     },
 
     subscribe(listener) {

@@ -60,7 +60,9 @@ export function editForm<Item>(
   const derived = [detail.title, ...(detail.body ? [detail.body] : []), ...detail.detailFields]
     .filter((field, i, all) => field.key !== detail.id && all.indexOf(field) === i)
     .map((field) => specFor(field, item));
-  const fields = edit?.fields ?? derived;
+  // `formOnly` is ours, not the form's.
+  const strip = ({ formOnly: _, ...spec }: FieldSpec & { formOnly?: true }) => spec as FieldSpec;
+  const fields = edit?.fields?.map((f) => (isGroup(f) ? { ...f, fields: f.fields.map(strip) } : strip(f as FieldSpec))) ?? derived;
 
   const specs = fields.flatMap((f) => (isGroup(f) ? f.fields : [f]));
   const known = (name: string) => detail.fields.get(name);
@@ -79,7 +81,7 @@ export function editForm<Item>(
     fields,
     initialValues,
     schema: edit?.schema,
-    labels: { submit: labels.save },
+    labels: { submit: labels.save, submitting: labels.saving },
     onSubmit: (values) => {
       const out = { ...values };
       for (const name of tagFields) {

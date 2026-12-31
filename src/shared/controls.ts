@@ -10,7 +10,8 @@ export interface ControlsOptions<Item> {
   config: CollectionConfig<Item, string>;
   resolved: ResolvedCollection<Item>;
   labels: { search: string; allOption: string };
-  currentFilters: () => Record<string, string>;
+  /** What was last asked for, which can be ahead of what's shown. */
+  current: () => { text: string; filters: Record<string, string> };
   options: (key: string) => string[];
   onText: (text: string) => void;
   onFilter: (key: string, value: string) => void;
@@ -19,8 +20,8 @@ export interface ControlsOptions<Item> {
 export interface Controls {
   /** The search box and filter dropdowns, or null when the config has neither. */
   element: HTMLElement | null;
-  /** Bring the filter dropdowns up to date with the items. */
-  syncOptions(): void;
+  /** Bring the search box and dropdowns up to date with the query, and the dropdowns' choices with the items. */
+  sync(): void;
 }
 
 /** A labelled search box and one labelled <select> per filter field, inside role="search". */
@@ -29,10 +30,12 @@ export function renderControls<Item>(o: ControlsOptions<Item>): Controls {
   controls.setAttribute("role", "search");
   const control = (...children: Node[]) => el("div", { className: `${o.block}__control` }, ...children);
 
+  let input: HTMLInputElement | undefined;
   if (o.config.search?.length) {
-    const input = el("input", { type: "search", id: `${o.id}-search`, name: "q" });
-    input.addEventListener("input", () => o.onText(input.value));
-    controls.append(control(el("label", { htmlFor: input.id }, o.labels.search), input));
+    const search = el("input", { type: "search", id: `${o.id}-search`, name: "q" });
+    search.addEventListener("input", () => o.onText(search.value));
+    controls.append(control(el("label", { htmlFor: search.id }, o.labels.search), search));
+    input = search;
   }
 
   const selects = new Map<string, HTMLSelectElement>();
@@ -45,8 +48,9 @@ export function renderControls<Item>(o: ControlsOptions<Item>): Controls {
 
   return {
     element: controls.childElementCount ? controls : null,
-    syncOptions() {
-      const filters = o.currentFilters();
+    sync() {
+      const { text, filters } = o.current();
+      if (input && input.value !== text) input.value = text;
       for (const [key, select] of selects) {
         const current = filters[key] ?? "";
         const values = o.options(key);
@@ -58,12 +62,13 @@ export function renderControls<Item>(o: ControlsOptions<Item>): Controls {
         }
         // Unchanged choices stay as they are: replacing them would disturb an open dropdown.
         const shown = [...select.options].slice(1).map((option) => option.value);
-        if (select.options.length && shown.join("\n") === values.join("\n")) continue;
-        select.replaceChildren(
-          el("option", { value: "" }, o.labels.allOption),
-          ...values.map((value) => el("option", { value }, optionLabel(options, value))),
-        );
-        select.value = current;
+        if (!select.options.length || shown.join("\n") !== values.join("\n")) {
+          select.replaceChildren(
+            el("option", { value: "" }, o.labels.allOption),
+            ...values.map((value) => el("option", { value }, optionLabel(options, value))),
+          );
+        }
+        if (select.value !== current) select.value = current;
       }
     },
   };

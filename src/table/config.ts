@@ -6,6 +6,7 @@ import {
   type ResolvedCollection,
   type ResolvedField,
 } from "../shared/collection";
+import type { FullTableQuery } from "../shared/held-query";
 import type { Sort } from "../shared/query";
 
 export interface TableLabels {
@@ -34,12 +35,18 @@ export interface TableConfig<Item = Record<string, unknown>, Computed extends st
   /** Rows per page. Default: no paging. */
   pageSize?: number;
   /** Turns the row header into a link, e.g. to the item's list-detail page. */
-  rowHref?: (id: string) => string;
+  rowHref?: (id: string, item: Item) => string;
   /**
    * Called with the href when someone clicks a row's link; pass it to your router. Without it the
    * browser follows the link. New-tab clicks are always the browser's.
    */
   onNavigate?: (href: string) => void;
+  /**
+   * Hands the search, filters, sort and page to your app. Called with the whole query when someone changes
+   * part of it; nothing changes on screen until you set the element's `query`. Without it, the table keeps
+   * them itself, and forgets them when it leaves the page.
+   */
+  onQuery?: (query: FullTableQuery) => void;
   labels?: Partial<TableLabels>;
 }
 

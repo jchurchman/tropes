@@ -162,7 +162,7 @@ export const htmlRenderer: BoardRenderer = {
       config,
       resolved,
       labels,
-      currentFilters: () => board.getState().filters,
+      current: board.asked,
       options: board.options,
       onText: board.setText,
       onFilter: board.setFilter,
@@ -212,7 +212,7 @@ export const htmlRenderer: BoardRenderer = {
       card.dataset.id = cardId;
       const heading = el("h3", { className: "trope-board__card-title" });
       const drawn = renderValue(resolved.field(config.board.title), item, title) ?? title;
-      heading.append(config.cardHref ? routedLink({ href: config.cardHref(cardId) }, config.onNavigate, drawn) : drawn);
+      heading.append(config.cardHref ? routedLink({ href: config.cardHref(cardId, item) }, config.onNavigate, drawn) : drawn);
       card.append(heading);
 
       const meta = renderFields(resolved, config.board.meta ?? [], item, title, "div");
@@ -307,7 +307,7 @@ export const htmlRenderer: BoardRenderer = {
       const state = board.getState();
       const waiting = state.status === "loading" || state.status === "idle";
       setMessage(error, state.error);
-      if (state.status === "ready") controls.syncOptions();
+      controls.sync();
       const found = state.status === "ready" && board.filtering() ? labels.results(resolved.columns.reduce((n, c) => n + board.visible(c.id).length, 0)) : "";
       if (results.textContent !== found) results.textContent = found;
       if (waiting) setMessage(status, state.error ? "" : labels.loading);

@@ -6,6 +6,7 @@ export {
   type AuthMessages,
   type AuthMode,
   type AuthValues,
+  type AuthValuesOf,
   type FieldName,
   type Identifier,
   type Provider,

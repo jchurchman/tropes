@@ -336,6 +336,45 @@ describe("a step's defaults", () => {
   });
 });
 
+describe("a step's fields", () => {
+  const claim = () =>
+    defineWizard({
+      name: "claim",
+      title: "Claim",
+      steps: [
+        { id: "what", title: "What", fields: [{ type: "radio", name: "kind", label: "Kind", options: ["Phone", "Bike"] }] },
+        {
+          id: "more",
+          title: "More",
+          fields: [
+            { type: "text", name: "imei", label: "IMEI", showWhen: (v) => v.kind === "Phone", validate: (value, v) => (v.kind === "Phone" && value === "0" ? "Not 0." : undefined) },
+            { legend: "Bike", showWhen: (v) => v.kind === "Bike", fields: [{ type: "text", name: "frame", label: "Frame" }] },
+          ],
+        },
+      ],
+      onSubmit: () => {},
+    });
+
+  it("can depend on another step's answers", async () => {
+    const el = mount(claim());
+    el.controller!.getState();
+    choose(el, "kind", "Phone");
+    el.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.waitFor(() => expect(el.controller!.getState().at).toBe("more"));
+    expect(el.querySelector('[name="imei"]')!.closest("[hidden]")).toBeNull();
+    expect(el.querySelector('[name="frame"]')!.closest("[hidden]")).not.toBeNull();
+    type(el, "imei", "0");
+    el.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    expect(el.textContent).toContain("Not 0.");
+  });
+
+  it("take focus on the chosen option after Change", () => {
+    const el = mount({ ...claim(), initialValues: { kind: "Bike" } });
+    el.controller!.change("kind");
+    expect((document.activeElement as HTMLInputElement).value).toBe("Bike");
+  });
+});
+
 describe("createWizardTool", () => {
   it("doesn't ask for a required field in a group that's hidden", async () => {
     const onSubmit = vi.fn();

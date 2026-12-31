@@ -12,8 +12,10 @@
 
 <trope-shell>: wraps the page content you put inside it in <main> and draws the header,
 optional sidebar and footer around it from `config`. Direct children with slot="actions" go in the
-header instead. Light DOM. Set `current` whenever your app
-navigates; it never watches the URL itself.
+header instead. Light DOM. Set `current` whenever your app navigates; it never watches the URL itself.
+
+Frameworks add and remove an element's children by calling appendChild, insertBefore, removeChild and
+replaceChild on it. The shell has moved its children, so it carries those calls out where they went.
 
 #### Extends
 
@@ -112,6 +114,34 @@ shell was drawn. Set it whenever your app navigates without loading a new page.
 
 #### Methods
 
+##### appendChild()
+
+> **appendChild**\<`T`\>(`node`): `T`
+
+The **`appendChild()`** method of the Node interface adds a node to the end of the list of children of a specified parent node.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Node/appendChild)
+
+###### Type Parameters
+
+###### T
+
+`T` *extends* `Node`
+
+###### Parameters
+
+###### node
+
+`T`
+
+###### Returns
+
+`T`
+
+###### Overrides
+
+`BaseElement.appendChild`
+
 ##### connectedCallback()
 
 > **connectedCallback**(): `void`
@@ -128,7 +158,137 @@ shell was drawn. Set it whenever your app navigates without loading a new page.
 
 `void`
 
+##### insertBefore()
+
+> **insertBefore**\<`T`\>(`node`, `before`): `T`
+
+The **`insertBefore()`** method of the Node interface inserts a node before a reference node as a child of a specified parent node.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Node/insertBefore)
+
+###### Type Parameters
+
+###### T
+
+`T` *extends* `Node`
+
+###### Parameters
+
+###### node
+
+`T`
+
+###### before
+
+`Node` \| `null`
+
+###### Returns
+
+`T`
+
+###### Overrides
+
+`BaseElement.insertBefore`
+
+##### removeChild()
+
+> **removeChild**\<`T`\>(`node`): `T`
+
+The **`removeChild()`** method of the Node interface removes a child node from the DOM and returns the removed node.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Node/removeChild)
+
+###### Type Parameters
+
+###### T
+
+`T` *extends* `Node`
+
+###### Parameters
+
+###### node
+
+`T`
+
+###### Returns
+
+`T`
+
+###### Overrides
+
+`BaseElement.removeChild`
+
+##### replaceChild()
+
+> **replaceChild**\<`T`\>(`node`, `old`): `T`
+
+The **`replaceChild()`** method of the Node interface replaces a child node within the given (parent) node.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Node/replaceChild)
+
+###### Type Parameters
+
+###### T
+
+`T` *extends* `Node`
+
+###### Parameters
+
+###### node
+
+`Node`
+
+###### old
+
+`T`
+
+###### Returns
+
+`T`
+
+###### Overrides
+
+`BaseElement.replaceChild`
+
 ## Interfaces
+
+### MountedShell
+
+#### Properties
+
+##### actions
+
+> **actions**: `HTMLElement`
+
+##### main
+
+> **main**: `HTMLElement`
+
+#### Methods
+
+##### setCurrent()
+
+> **setCurrent**(`current`): `void`
+
+###### Parameters
+
+###### current
+
+`string`
+
+###### Returns
+
+`void`
+
+##### unmount()
+
+> **unmount**(): `void`
+
+###### Returns
+
+`void`
+
+***
 
 ### NavGroup
 
@@ -317,12 +477,14 @@ Grouped section navigation in a sidebar. Omit for no sidebar.
 
 ##### mount()
 
-> **mount**(`host`, `config`, `content`, `current`, `actions`): `object`
+> **mount**(`host`, `config`, `content`, `current`, `actions`): [`MountedShell`](#mountedshell)
 
 Draw the page chrome around `content` (the nodes the page put inside the element), which
 ends up in <main>, marking the links to `current`. `actions` are the page's own elements for the
-header (slot="actions"), to place as they are. Returns { setCurrent, unmount }: setCurrent
-re-marks the links, unmount removes the chrome and hands `content` and `actions` back to the host.
+header (slot="actions"), to place as they are. Returns the elements that hold them, `main` and
+`actions`, where the shell puts children that come later (it hides `actions` while empty);
+setCurrent, which re-marks the links; and unmount, which removes the chrome and hands the content
+and actions back to the host.
 
 ###### Parameters
 
@@ -348,29 +510,7 @@ re-marks the links, unmount removes the chrome and hands `content` and `actions`
 
 ###### Returns
 
-`object`
-
-###### setCurrent()
-
-> **setCurrent**(`current`): `void`
-
-###### Parameters
-
-###### current
-
-`string`
-
-###### Returns
-
-`void`
-
-###### unmount()
-
-> **unmount**(): `void`
-
-###### Returns
-
-`void`
+[`MountedShell`](#mountedshell)
 
 ## Variables
 

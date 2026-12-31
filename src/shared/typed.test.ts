@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { defineAuth, type AuthMode, type AuthValues } from "../auth";
 import { defineBoard, type TropeBoardElement } from "../board";
-import { defineDetail, defineEdit } from "../detail";
+import { defineDetail, defineEdit, resolveDetail } from "../detail";
 import { createFormController, createFormTool, defineForm, type FieldGroup, type FieldSpec, type TropeFormElement, type Values } from "../form";
 import { defineListDetail, type CollectionConfig, type TropeListDetailElement } from "../list-detail";
 import { createAgentTools, defineTable, type TropeTableElement } from "../table";
@@ -138,6 +139,132 @@ describe("field keys", () => {
       }),
     });
     expect(config.edit!.onSave({ id: "1", name: "Stout", gravity: 1 }, { gravity: 2 })).toEqual({ item: { id: "1", name: "Stout", gravity: 2 } });
+  });
+});
+
+describe("misspellings are type errors, and errors at setup where a type can't see them", () => {
+  const onSubmit = () => {};
+  const setUp = (config: Parameters<typeof createFormController>[0]) => () => void createFormController(config);
+
+  it("in a field's options", () => {
+    // @ts-expect-error a typo
+    const typo = defineForm({ name: "f", fields: [{ type: "text", name: "a", label: "A", requird: true }], onSubmit });
+    expect(setUp(typo)).toThrow('field "a" has an unknown option "requird" for type "text"');
+    // @ts-expect-error an option of another type
+    const wrong = defineForm({ name: "f", fields: [{ legend: "G", fields: [{ type: "text", name: "a", label: "A", rows: 3 }] }], onSubmit });
+    expect(setUp(wrong)).toThrow('unknown option "rows"');
+    // @ts-expect-error a typo in a group
+    const group = defineForm({ name: "f", fields: [{ legend: "G", hnt: "x", fields: [{ type: "text", name: "a", label: "A" }] }], onSubmit });
+    expect(setUp(group)).toThrow('group "G" has an unknown option "hnt"');
+    // @ts-expect-error a typo in a step's field
+    const step = defineWizard({ name: "w", title: "W", steps: [{ id: "s", title: "S", fields: [{ type: "text", name: "a", label: "A", requird: true }] }], onSubmit });
+    expect(() => createWizardController(step)).toThrow('unknown option "requird"');
+    // @ts-expect-error a typo in a step
+    const steps = defineWizard({ name: "w", title: "W", steps: [{ id: "s", title: "S", showWen: () => true, fields: [{ type: "text", name: "a", label: "A" }] }], onSubmit });
+    expect(() => createWizardController(steps)).toThrow('step "s" has an unknown option "showWen"');
+  });
+
+  it("in names in initialValues, format and fieldErrors", () => {
+    // @ts-expect-error a typo
+    defineForm({ name: "f", fields: [{ type: "text", name: "a", label: "A" }], initialValues: { b: 1 }, onSubmit });
+    // @ts-expect-error a typo
+    defineForm({ name: "f", fields: [{ type: "text", name: "a", label: "A" }], onSubmit: () => ({ fieldErrors: { b: "No." } }) });
+    // @ts-expect-error a typo
+    defineWizard({ name: "w", title: "W", steps: [{ id: "s", title: "S", fields: [{ type: "text", name: "a", label: "A" }] }], initialValues: { b: 1 }, onSubmit });
+    // @ts-expect-error a typo
+    defineWizard({ name: "w", title: "W", steps: [{ id: "s", title: "S", fields: [{ type: "text", name: "a", label: "A" }] }], format: { b: () => "" }, onSubmit });
+    // What a server sent back is taken as it is.
+    const fromServer: { fieldErrors: Record<string, string> } = { fieldErrors: {} };
+    defineForm({ name: "f", fields: [{ type: "text", name: "a", label: "A" }], initialValues: fromServer.fieldErrors, onSubmit: async () => fromServer });
+  });
+
+  it("in what showWhen and validate read", () => {
+    const form = defineForm({ name: "f", fields: [{ type: "text", name: "a", label: "A" }, { type: "text", name: "b", label: "B", showWhen: (v) => v.aa === "x" }], onSubmit });
+    expect(setUp(form)).toThrow("a callback reads values.aa, which isn't one of the fields");
+    const wizard = defineWizard({
+      name: "w",
+      title: "W",
+      steps: [
+        { id: "s", title: "S", fields: [{ type: "text", name: "a", label: "A" }] },
+        { id: "t", title: "T", fields: [{ type: "text", name: "b", label: "B", showWhen: (v) => v.aa === "x" }] },
+      ],
+      onSubmit,
+    });
+    expect(() => createWizardController(wizard)).toThrow("tropes/wizard: a callback reads values.aa");
+  });
+
+  it("but only logged, once, when a condition hid the read until someone was filling in the form", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const form = createFormController(
+      defineForm({ name: "f", fields: [{ type: "text", name: "a", label: "A" }, { type: "text", name: "b", label: "B", showWhen: (v) => v.a === "x" && v.cc === 1 }], onSubmit }),
+    );
+    form.setValue("a", "x");
+    form.setValue("a", "xy");
+    form.setValue("a", "x");
+    expect(form.isVisible(form.fields[1]!)).toBe(false);
+    expect(form.isVisible(form.fields[1]!)).toBe(false);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it("in an edit form's field names", () => {
+    const onSave = () => {};
+    // @ts-expect-error a typo
+    const inline = defineDetail({ ...shared, title: "name", edit: { fields: [{ type: "text", name: "nmae", label: "Name" }], onSave } });
+    expect(() => resolveDetail(inline)).toThrow('tropes/detail: edit has "nmae", which isn\'t one of the fields');
+    // @ts-expect-error a typo in a group
+    defineListDetail({ ...shared, list: { title: "name" }, itemHref: () => "/", edit: { fields: [{ legend: "G", fields: [{ type: "text", name: "nmae", label: "Name" }] }], onSave } });
+    // @ts-expect-error a typo, with defineEdit
+    defineDetail<Batch, "strength">({ ...shared, title: "name", edit: defineEdit({ fields: [{ type: "text", name: "nmae", label: "Name" }], onSave }) });
+    // @ts-expect-error a misspelled option
+    defineDetail({ ...shared, title: "name", edit: { fields: [{ type: "text", name: "name", label: "Name", requird: true }], onSave } });
+  });
+});
+
+describe("an edit form in a config with a shared collection spread in", () => {
+  it("knows the item and the values without defineEdit, and takes fields of its own", () => {
+    const config = defineDetail({
+      ...shared,
+      title: "name",
+      edit: {
+        fields: [
+          { type: "text", name: "name", label: "Name", required: true },
+          { type: "number", name: "gravity", label: "Gravity", showWhen: (v) => v.name !== "" },
+          { type: "text", name: "reason", label: "Why?", formOnly: true },
+        ],
+        onSave: (batch, values) => {
+          expectTypeOf(batch).toEqualTypeOf<Batch>();
+          expectTypeOf(values).toEqualTypeOf<{ name: string; reason: string; gravity?: number }>();
+        },
+      },
+    });
+    expect(() => resolveDetail(config)).not.toThrow();
+    defineListDetail({
+      ...shared,
+      list: { title: "name" },
+      itemHref: () => "/",
+      edit: {
+        fields: [{ type: "text", name: "name", label: "Name" }],
+        onSave: (batch, values) => {
+          expectTypeOf(batch).toEqualTypeOf<Batch>();
+          expectTypeOf(values).toEqualTypeOf<{ name: string }>();
+        },
+      },
+    });
+  });
+});
+
+describe("auth values", () => {
+  it("are the ones the mode and options ask for", () => {
+    defineAuth({ mode: "sign-in", onSubmit: (v) => void expectTypeOf(v).toEqualTypeOf<{ email: string; password: string }>() });
+    defineAuth({ mode: "sign-in", identifier: "username", rememberMe: true, onSubmit: (v) => void expectTypeOf(v).toEqualTypeOf<{ username: string; password: string; rememberMe: boolean }>() });
+    defineAuth({ mode: "sign-up", onSubmit: (v) => void expectTypeOf(v).toEqualTypeOf<{ email: string; password: string; confirmPassword: string }>() });
+    defineAuth({ mode: "new-password", confirmPassword: false, onSubmit: (v) => void expectTypeOf(v).toEqualTypeOf<{ password: string }>() });
+    defineAuth({ mode: "reset", onSubmit: (v) => void expectTypeOf(v).toEqualTypeOf<{ email: string }>() });
+    const mode = "sign-in" as AuthMode;
+    defineAuth({ mode, onSubmit: (v) => void expectTypeOf(v).toEqualTypeOf<AuthValues>() });
+    // @ts-expect-error a typo
+    defineAuth({ mode: "sign-in", rememberMee: true, onSubmit: () => {} });
   });
 });
 

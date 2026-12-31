@@ -37,7 +37,7 @@ export const htmlRenderer: ListDetailRenderer = {
       config,
       resolved,
       labels,
-      currentFilters: () => controller.getState().query.filters,
+      current: controller.asked,
       options: controller.options,
       onText: controller.setText,
       onFilter: controller.setFilter,
@@ -82,7 +82,6 @@ export const htmlRenderer: ListDetailRenderer = {
 
     let lastOpenId = controller.getState().openId;
     let lastEditing = false;
-    let lastItems: readonly Item[] | undefined;
     let lastItem: Item | undefined;
     let lastInstead = "";
     let firstSync = true;
@@ -90,7 +89,7 @@ export const htmlRenderer: ListDetailRenderer = {
 
     function sync() {
       const state = controller.getState();
-      if (state.status === "ready" && state.items !== lastItems) controls.syncOptions();
+      controls.sync();
       setMessage(error, state.error);
 
       const open = state.openId != null;
@@ -146,7 +145,6 @@ export const htmlRenderer: ListDetailRenderer = {
       }
       lastOpenId = state.openId;
       lastEditing = state.editing;
-      lastItems = state.items;
       lastItem = item;
       lastInstead = instead;
       firstSync = false;

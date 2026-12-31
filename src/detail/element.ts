@@ -1,6 +1,6 @@
 import type { DetailConfig } from "./config";
 import { createDetailController, type DetailController } from "./core";
-import { watchUnsaved } from "../shared/unsaved";
+import { warnBeforeReset, watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer } from "./html-renderer";
 import type { DetailRenderer, MountedDetail } from "./renderer";
 import { BaseElement, registerElement } from "../shared/element";
@@ -23,6 +23,7 @@ export class TropeDetailElement extends BaseElement {
     return this.#config;
   }
   set config(config: DetailConfig<any, string> | undefined) {
+    if (config !== this.#config) warnBeforeReset(this, this.unsaved, config);
     this.#config = config;
     this.#remount();
   }

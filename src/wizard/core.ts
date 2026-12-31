@@ -6,10 +6,12 @@ import {
   type FormConfig,
   type FormMessages,
   type SubmitResult,
+  type SubmitResultFor,
   type Values,
 } from "../form/config";
-import { flattenFields, withNumbers } from "../form/core";
-import type { Fields, StepValues } from "../form/values";
+import { emptyValue, flattenFields, withNumbers } from "../form/core";
+import { createReader } from "../form/options";
+import type { Fields, KnownOptions, StepFieldNames, StepValues } from "../form/values";
 import { formatDate, formatNumber, formatTime } from "../shared/format";
 import { sameValue } from "../shared/unsaved";
 import { firstPathKey, type StandardSchemaV1 } from "../schema/standard-schema";
@@ -82,11 +84,22 @@ export interface WizardConfig {
 
 type Steps = readonly (Omit<WizardStep, "fields"> & { fields: Fields })[];
 
-/** A wizard config whose `onSubmit` knows its values from the steps' fields. Put `steps` before `onSubmit`. */
+type KnownSteps<S> = {
+  [I in keyof S]: S[I] extends { fields: infer F }
+    ? { [K in keyof S[I]]: K extends "fields" ? KnownOptions<F> : K extends keyof WizardStep ? S[I][K] : never }
+    : S[I];
+};
+
+/**
+ * A wizard config whose `onSubmit` knows its values from the steps' fields, and where a misspelled option
+ * or field name is a type error. Put `steps` before `format` and `onSubmit`.
+ */
 export function defineWizard<const S extends Steps>(
-  config: Omit<WizardConfig, "steps" | "onSubmit"> & {
-    steps: S;
-    onSubmit: (values: StepValues<S>) => ReturnType<WizardConfig["onSubmit"]>;
+  config: Omit<WizardConfig, "steps" | "format" | "initialValues" | "onSubmit"> & {
+    steps: S & KnownSteps<S>;
+    format?: { [K in NoInfer<StepFieldNames<S>>]?: (value: unknown, values: Values) => string };
+    initialValues?: { [K in NoInfer<StepFieldNames<S>>]?: unknown };
+    onSubmit: (values: StepValues<S>) => void | SubmitResultFor<StepFieldNames<S>> | Promise<void | SubmitResultFor<StepFieldNames<S>>>;
   },
 ): WizardConfig {
   return config as unknown as WizardConfig;
@@ -177,6 +190,8 @@ export interface WizardController {
 /** Only the values that are set. */
 const given = (values: Values = {}): Values => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
 
+const STEP: Record<keyof WizardStep, true> = { id: true, title: true, description: true, fields: true, showWhen: true, defaults: true };
+
 const specsOf = (step: WizardStep): FieldSpec[] => step.fields.flatMap((f) => (isGroup(f) ? f.fields : [f]));
 
 export function createWizardController(config: WizardConfig): WizardController {
@@ -191,7 +206,14 @@ export function createWizardController(config: WizardConfig): WizardController {
     if (!names.has(name)) throw new Error(`tropes/wizard: format has "${name}", which isn't one of the fields`);
   }
 
+  for (const step of config.steps) {
+    const unknown = Object.keys(step).find((key) => !Object.hasOwn(STEP, key));
+    if (unknown) throw new Error(`tropes/wizard: step "${step.id}" has an unknown option "${unknown}"`);
+  }
+
   const allSpecs = config.steps.flatMap(specsOf);
+  const reader = createReader("wizard", names);
+  const shows = (part: { showWhen?: (values: Values) => boolean }, values: Values) => part.showWhen?.(reader.values(withNumbers(allSpecs, values))) ?? true;
 
   let state: WizardState = {
     values: given(withNumbers(allSpecs, given(config.initialValues))),
@@ -211,7 +233,7 @@ export function createWizardController(config: WizardConfig): WizardController {
   /** Whether an answer that applies, given `values`, isn't as it was saved. */
   function isUnsaved(current: Values): boolean {
     const values = withNumbers(allSpecs, current);
-    const shown = (part: { showWhen?: (values: Values) => boolean }) => part.showWhen?.(values) ?? true;
+    const shown = (part: { showWhen?: (values: Values) => boolean }) => shows(part, values);
     const specs = config.steps
       .filter(shown)
       .flatMap((step) => step.fields.filter(shown))
@@ -229,7 +251,7 @@ export function createWizardController(config: WizardConfig): WizardController {
     for (const listener of listeners) listener(state);
   }
 
-  const steps = () => config.steps.filter((s) => s.showWhen?.(state.values) ?? true);
+  const steps = () => config.steps.filter((s) => shows(s, state.values));
   /** Whether Back goes to the review: someone came from there, and nothing is left to fill in. */
   const reviewing = () => review && state.returning && steps().every((s) => state.completed.includes(s.id));
   const stepOf = (field: string) => steps().find((s) => specsOf(s).some((f) => f.name === field));
@@ -327,7 +349,7 @@ export function createWizardController(config: WizardConfig): WizardController {
     if ((spec.type !== "checkbox" || spec.options) && (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length))) {
       return { text: labels.notGiven };
     }
-    if (format) return { text: format(value, { ...state.values }) };
+    if (format) return { text: format(value, reader.values({ ...state.values })) };
     if (spec.type === "password") return { text: "••••••••", spoken: labels.secret };
     return { text: read(spec, value) };
   }
@@ -345,6 +367,27 @@ export function createWizardController(config: WizardConfig): WizardController {
     return Array.isArray(value) ? value.join(", ") : String(value);
   }
 
+  /**
+   * A step's form only holds that step's fields, so its callbacks get the other steps' answers added,
+   * as they do when an agent fills in the whole wizard at once.
+   */
+  function withAnswers<Part extends FieldSpec | FieldGroup>(part: Part): Part {
+    const all = (values: Values) => reader.values({ ...state.values, ...values });
+    const { showWhen } = part;
+    const out: Part = { ...part };
+    if (showWhen) out.showWhen = (values) => showWhen(all(values));
+    if (isGroup(out)) out.fields = out.fields.map(withAnswers);
+    else if (out.validate) {
+      const { validate } = out;
+      out.validate = (value, values) => validate(value, all(values));
+    }
+    return out;
+  }
+
+  const unanswered = Object.fromEntries(allSpecs.map((spec) => [spec.name, emptyValue(spec)]));
+  for (const part of config.steps.flatMap((step) => [step, ...step.fields, ...specsOf(step)])) shows(part, { ...unanswered, ...state.values });
+  reader.ready();
+
   return {
     config,
     labels,
@@ -360,7 +403,7 @@ export function createWizardController(config: WizardConfig): WizardController {
       suggested = {};
       if (step.defaults) {
         const own = new Set(specsOf(step).map((spec) => spec.name));
-        for (const [name, value] of Object.entries(given(step.defaults({ ...state.values })))) {
+        for (const [name, value] of Object.entries(given(step.defaults(reader.values({ ...state.values }))))) {
           if (!own.has(name)) throw new Error(`tropes/wizard: step "${step.id}" has a default for "${name}", which isn't one of its fields`);
           if (!(name in state.values)) suggested[name] = value;
         }
@@ -370,7 +413,7 @@ export function createWizardController(config: WizardConfig): WizardController {
       return {
         name: `${config.name}_${step.id}`,
         title: step.title,
-        fields: step.fields,
+        fields: step.fields.map(withAnswers),
         initialValues: { ...Object.fromEntries(locked), ...suggested, ...state.values },
         mark: config.mark,
         messages: config.messages,

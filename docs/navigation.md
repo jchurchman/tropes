@@ -11,8 +11,8 @@ You say where each link goes:
 | Trope | Option |
 |---|---|
 | list-detail | `itemHref: (id) => url`, with `null` for the list. Required. |
-| table | `rowHref: (id) => url` |
-| board | `cardHref: (id) => url` |
+| table | `rowHref: (id, item) => url` |
+| board | `cardHref: (id, item) => url` |
 | shell | the `href` of each link |
 
 They're real `<a href>` links, so new tabs, bookmarks, crawlers and browser agents all work.
@@ -114,25 +114,91 @@ list.config = defineListDetail({
 
 ## In React
 
-```tsx
-const config = defineListDetail({ /* … */ itemHref: (id) => (id ? `/projects/${id}` : "/projects") });
+Elements take their properties as props in React 19. For TypeScript, import the types once, anywhere in your
+app. It's only types, so nothing is added to your bundle:
 
+```ts
+import type {} from "tropes/react";
+```
+
+A page with the open item in the URL:
+
+```tsx
 function Projects({ projects }) {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const routed = useMemo(() => ({ ...config, onNavigate: navigate }), [navigate]);
-  return <trope-list-detail config={routed} items={projects} openId={id ?? null} />;
+  const navigate = useRef(null);
+  navigate.current = useNavigate();
+  const config = useMemo(
+    () =>
+      defineListDetail({
+        // …
+        itemHref: (id) => (id ? `/projects/${id}` : "/projects"),
+        onNavigate: (href) => navigate.current(href),
+      }),
+    [],
+  );
+  return <trope-list-detail config={config} items={projects} openId={id ?? null} />;
 }
 ```
 
-Keep `config` stable, as here: a new config object starts the element over.
+- **Keep `config` the same object.** A new one starts the element over, which loses the search and anything
+  typed. Reach things that change, like `navigate` or the newest items, through a ref. React Router's
+  `useNavigate` returns a new function on every navigation unless you use a data router
+  (`createBrowserRouter`), so `useMemo(…, [navigate])` isn't enough.
+- **`render` returns a DOM node or text,** not a React element, so an MUI chip can't go in a cell. Return text
+  or a small element, and style it.
+- **Anything can go inside `<trope-shell>`,** an `<Outlet />` included. See [Your content](shell.md#your-content).
 
 ## The shell
 
 Set `shell.current` whenever your app navigates, as you set `openId`, and the shell marks the current
 link. Without it, the shell uses the address it was drawn at. See [Current links](shell.md#current-links).
 
-## What isn't in the URL
+## Search, sort and page
 
-Search, filters, sort, page and whether the edit form is open stay inside the element. Reloading resets
-them.
+A table, board or list-detail keeps its own search, filters, sort and page, and forgets them when it leaves the
+page. That's fine for a small list. If people should get them back with the Back button, a reload or a shared
+link, let your app hold them, as it holds `openId`:
+
+```ts
+table.config = defineTable({ /* … */ onQuery: (query) => save(query) });
+table.query = saved;
+```
+
+- **`onQuery(query)`** gets the whole query when someone changes part of it: `{ text, filters, sort, page }` for
+  a table, and `{ text, filters }` for a board or list-detail.
+- **Nothing changes until you set `query`.** With `onQuery` the table doesn't sort or filter by itself. It shows
+  the query you give it, so the URL and the screen can't disagree.
+- **You can answer late.** The search box keeps what's being typed, and an answer to an earlier letter doesn't
+  overwrite it.
+- **Every part is optional.** Leaving out `sort` means the config's. Filters and fields the config doesn't have
+  are ignored, so a hand-edited URL can't break the page.
+- **Without `onQuery`,** `query` only sets where the element starts.
+
+In the URL, with React Router:
+
+```tsx
+const read = (params) => ({
+  text: params.get("q") ?? "",
+  filters: { room: params.get("room") ?? "" },
+  sort: params.has("sort") ? { key: params.get("sort"), direction: params.get("dir") } : undefined,
+  page: Number(params.get("page")),
+});
+const write = ({ text, filters, sort, page }) => {
+  const all = { q: text, room: filters.room, sort: sort?.key, dir: sort?.direction, page: page > 1 && page };
+  return Object.fromEntries(Object.entries(all).filter(([, value]) => value));
+};
+
+function Items({ items }) {
+  const [params, setParams] = useSearchParams();
+  const set = useRef(null);
+  set.current = setParams;
+  const config = useMemo(() => defineTable({ /* … */ onQuery: (q) => set.current(write(q), { replace: true }) }), []);
+  return <trope-table config={config} items={items} query={read(params)} />;
+}
+```
+
+`replace` keeps each letter typed from becoming a step for the Back button. A new `query` object on every render
+is fine: an equal one does nothing.
+
+Whether an edit form is open isn't something your app can set, so reloading shows the item.

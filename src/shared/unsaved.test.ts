@@ -362,3 +362,25 @@ describe.each(Object.entries(editors))("editing in <%s>", (_name, create) => {
     expect(onUnsaved).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe("a new config while there are unsaved changes", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("still starts the element over, but says so once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    defineFormElement();
+    const config = (): FormConfig => ({ name: "x", fields: [{ type: "text", name: "a", label: "A" }], onSubmit: () => {} });
+    const el = document.createElement("trope-form") as TropeFormElement;
+    el.config = config();
+    document.body.append(el);
+    el.config = config();
+    expect(warn).not.toHaveBeenCalled();
+    for (const text of ["one", "two"]) {
+      el.controller!.setValue("a", text);
+      el.config = config();
+      expect(el.querySelector("input")!.value).toBe("");
+    }
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.lastCall![0]).toMatch(/<trope-form> was given a new config while it had unsaved changes/);
+  });
+});

@@ -6,11 +6,12 @@ import {
   type ResolvedCollection,
   type ResolvedField,
 } from "../shared/collection";
-import { resolveDetailContent, type DetailContent, type ResolvedDetail } from "../detail/config";
+import { resolveDetailContent, type DetailContent, type EditFields, type EditFor, type ResolvedDetail } from "../detail/config";
+import type { FullQuery } from "../shared/held-query";
 import type { Sort } from "../shared/query";
 
 export type { FieldDef, FieldKey, FieldType, ResolvedField } from "../shared/collection";
-export { defineEdit, type EditConfig, type HeadingLevel } from "../detail/config";
+export { defineEdit, type EditConfig, type EditField, type EditFieldGroup, type EditFields, type EditFor, type HeadingLevel } from "../detail/config";
 
 export interface ListDetailLabels {
   search: string;
@@ -23,6 +24,8 @@ export interface ListDetailLabels {
   count: (n: number, singular: string, plural: string) => string;
   edit: string;
   save: string;
+  /** The Save button while onSave runs. */
+  saving: string;
   saved: string;
 }
 
@@ -44,11 +47,19 @@ export interface ListDetailConfig<Item = Record<string, unknown>, Computed exten
    * always the browser's.
    */
   onNavigate?: (href: string) => void;
+  /**
+   * Hands the search and filters to your app. Called with the whole query when someone changes part of it;
+   * nothing changes on screen until you set the element's `query`. Without it, the element keeps them
+   * itself, and forgets them when it leaves the page.
+   */
+  onQuery?: (query: FullQuery) => void;
   labels?: Partial<ListDetailLabels>;
 }
 
-export function defineListDetail<Item, Computed extends string = AnyComputed<Item>>(config: ListDetailConfig<Item, Computed>): ListDetailConfig<Item, Computed> {
-  return config;
+export function defineListDetail<Item, Computed extends string = AnyComputed<Item>, const F extends EditFields = EditFields>(
+  config: Omit<ListDetailConfig<Item, Computed>, "edit"> & { edit?: EditFor<Item, FieldKey<Item, Computed>, F> },
+): ListDetailConfig<Item, Computed> {
+  return config as unknown as ListDetailConfig<Item, Computed>;
 }
 
 export interface ResolvedConfig<Item> extends ResolvedCollection<Item> {
@@ -83,9 +94,10 @@ export function resolveConfig<Item>(config: ListDetailConfig<Item, string>): Res
     count: (n, one, many) => `${n} ${n === 1 ? one : many}`,
     edit: `Edit ${singular}`,
     save: "Save changes",
+    saving: "Saving…",
     saved: "Saved.",
     ...config.labels,
   };
-  const view = resolveDetailContent(collection, config.id, list.title, config, labels);
+  const view = resolveDetailContent(collection, config.id, list.title, config, labels, "list-detail");
   return { ...collection, config, detailFields: view.detailFields, labels, view };
 }

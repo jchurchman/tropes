@@ -95,3 +95,14 @@ describe("shell links elsewhere", () => {
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith("/");
   });
 });
+
+describe("rowHref and cardHref", () => {
+  it("get the item too, for a link to something else it names", () => {
+    const loans = [{ id: "1", name: "Drill", status: "todo", itemId: "42" }];
+    type Loan = (typeof loans)[number];
+    const link = (id: string, loan: Loan) => `/items/${loan.itemId}?loan=${id}`;
+    const table = mount("trope-table", defineTable<Loan>({ name: { singular: "loan" }, id: "id", fields: [{ key: "id" }, { key: "name" }], rowHref: link }), { items: loans });
+    const cards = mount("trope-board", defineBoard<Loan>({ name: { singular: "loan" }, id: "id", fields: [{ key: "id" }, { key: "name" }, { key: "status" }], columns: [{ id: "todo", label: "To do" }], title: "Loans", board: { column: "status", title: "name" }, cardHref: link, onMove: () => {} }), { items: loans });
+    for (const el of [table, cards]) expect(el.querySelector("a")!.getAttribute("href")).toBe("/items/42?loan=1");
+  });
+});

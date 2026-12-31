@@ -41,8 +41,9 @@ Everything from the [collection](list-detail.md#the-collection) (`name`, `items`
 | `sort` | Initial sort, `{ key, direction? }`. |
 | `sortable` | Columns people can sort by. Default: all of them. |
 | `pageSize` | Rows per page. Default: no paging. |
-| `rowHref` | `(id) => url`. Makes each row header a link, e.g. to the item's detail page. |
+| `rowHref` | `(id, item) => url`. Makes each row header a link, e.g. to the item's detail page. |
 | `onNavigate` | `(href) => void`. Called on a plain click on that link; pass it to your router ([Navigation](navigation.md)). Without it the browser follows the link. |
+| `onQuery` | `(query) => void`. Hands the search, filters, sort and page to your app. See [Search, sort and page](navigation.md#search-sort-and-page). |
 | `labels` | Override any text: caption, pager, count, loading/empty messages. |
 
 Sorting a column sorts ascending; sorting it again flips the direction. Searching, filtering or
@@ -93,7 +94,7 @@ Same tools as [list-detail](list-detail.md#agent-surface): `list_<plural>` and
 ## Not in v1
 
 Column resizing or reordering, row selection, inline editing, sticky headers (use CSS),
-virtualized rendering, and keeping sort or page in the URL.
+and virtualized rendering.
 
 ## Reference
 

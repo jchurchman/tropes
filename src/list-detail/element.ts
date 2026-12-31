@@ -1,9 +1,10 @@
 import type { ListDetailConfig } from "./config";
 import { createListDetailController, type ListDetailController } from "./core";
-import { watchUnsaved } from "../shared/unsaved";
+import { warnBeforeReset, watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer } from "./html-renderer";
 import type { MountedDetail } from "../detail/renderer";
 import type { ListDetailRenderer } from "./renderer";
+import type { Query } from "../shared/query";
 import { BaseElement, registerElement } from "../shared/element";
 
 /**
@@ -17,6 +18,7 @@ export class TropeListDetailElement extends BaseElement {
   #controller?: ListDetailController<any>;
   #items?: readonly any[];
   #error?: string;
+  #query?: Query;
   #openId?: string | null;
   #mounted?: MountedDetail;
   #focusWanted = false;
@@ -26,6 +28,7 @@ export class TropeListDetailElement extends BaseElement {
     return this.#config;
   }
   set config(config: ListDetailConfig<any, string> | undefined) {
+    if (config !== this.#config) warnBeforeReset(this, this.unsaved, config);
     this.#config = config;
     this.#remount();
   }
@@ -42,6 +45,19 @@ export class TropeListDetailElement extends BaseElement {
     if (items === this.#items) return;
     this.#controller?.setItems(items);
     this.#items = items;
+  }
+
+  /**
+   * The search and filters to show. With `onQuery` in the config your app holds them: set this each time
+   * onQuery reports a change. Without it, this is only where the element starts. Setting an equal query does
+   * nothing, and keys the config doesn't have are ignored, so it can come straight from a URL.
+   */
+  get query(): Query | undefined {
+    return this.#query;
+  }
+  set query(query: Query | undefined) {
+    this.#query = query;
+    this.#controller?.setQuery(query);
   }
 
   /** A message to show when loading failed. Any items already on screen stay. Undefined clears it. */
@@ -114,6 +130,7 @@ export class TropeListDetailElement extends BaseElement {
     if (!this.isConnected || !this.#config) return;
 
     const controller = createListDetailController(this.#config);
+    controller.setQuery(this.#query);
     if (this.#error !== undefined) controller.setError(this.#error);
     if (this.#items) controller.setItems(this.#items);
     else void controller.load();

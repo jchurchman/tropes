@@ -33,17 +33,19 @@ controller, calls the controller's methods, and redraws when the controller noti
 | detail | `DetailRenderer` | `(host, controller)` | `{ focus(), unmount() }` |
 | table | `TableRenderer` | `(host, controller)` | `unmount()` |
 | board | `BoardRenderer` | `(host, board)` | `unmount()` |
-| shell | `ShellRenderer` | `(host, config, content, current, actions)` | `{ setCurrent(current), unmount() }` |
+| shell | `ShellRenderer` | `(host, config, content, current, actions)` | `{ main, actions, setCurrent(current), unmount() }` |
 
 A shell renderer places `content` in `<main>` and `actions` (the page's `slot="actions"` elements) in the
-header, as they are, and hands both back to the host on `unmount()`.
+header, as they are, and hands both back to the host on `unmount()`. It returns the two elements holding them,
+`main` and `actions`, because the shell puts later children there itself. Always draw `actions`: the shell
+hides it while it's empty.
 
 ### Controllers
 
 Every controller has `getState()` and `subscribe(listener)`. The listener is called after every
 change, and `subscribe` returns a function that stops listening. Beyond that:
 
-- **form:** `fields` (each with its `spec` and `group`), `labels`, `isVisible(field)`,
+- **form:** `fields` (each with its `spec` and `group`), `labels`, `isVisible(field)`, `isGroupVisible(group)`,
   `setValue(name, value)`, `touch(name)`, `submit()`, and `cancel()` for the
   Cancel button (drawn only if `config.onCancel` is set). State holds `values`, `errors`,
   `formError`, `status` and `failedSubmits` (move focus to the summary when it goes up).
@@ -62,6 +64,9 @@ change, and `subscribe` returns a function that stops listening. Beyond that:
 `options(key)` returns a filter's stored values. `resolved.field(key).options` has their labels, if the
 field lists any. A board's columns are in `resolved.columns`. Draw `visible(column)`, not
 `getState().columns`, or the search and filters do nothing; `move()` takes positions in the whole column.
+
+Draw the search box and filters from `asked()`, which is the newest query. The state has the one to show,
+and can be behind while the app is answering [`onQuery`](navigation.md#search-sort-and-page).
 
 Table, list-detail and board states also carry `status` and an `error` message from the app
 ([Your data](data.md)). Items can change at any time, so a renderer for them has to redraw without

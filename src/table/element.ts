@@ -1,6 +1,7 @@
 import type { TableConfig } from "./config";
 import { createTableController, type TableController } from "./core";
 import { htmlRenderer, type TableRenderer } from "./html-renderer";
+import type { TableQuery } from "../shared/held-query";
 import { BaseElement, registerElement } from "../shared/element";
 
 /** <trope-table>: give it a config (and optionally a renderer) as properties. Light DOM. */
@@ -10,6 +11,7 @@ export class TropeTableElement extends BaseElement {
   #controller?: TableController<any>;
   #items?: readonly any[];
   #error?: string;
+  #query?: TableQuery;
   #unmount?: () => void;
 
   get config(): TableConfig<any, string> | undefined {
@@ -32,6 +34,19 @@ export class TropeTableElement extends BaseElement {
     if (items === this.#items) return;
     this.#controller?.setItems(items);
     this.#items = items;
+  }
+
+  /**
+   * The search, filters, sort and page to show. With `onQuery` in the config your app holds them: set this each time
+   * onQuery reports a change. Without it, this is only where the element starts. Setting an equal query does
+   * nothing, and keys the config doesn't have are ignored, so it can come straight from a URL.
+   */
+  get query(): TableQuery | undefined {
+    return this.#query;
+  }
+  set query(query: TableQuery | undefined) {
+    this.#query = query;
+    this.#controller?.setQuery(query);
   }
 
   /** A message to show when loading failed. Any items already on screen stay. Undefined clears it. */
@@ -71,6 +86,7 @@ export class TropeTableElement extends BaseElement {
     this.#controller = undefined;
     if (!this.isConnected || !this.#config) return;
     const controller = createTableController(this.#config);
+    controller.setQuery(this.#query);
     if (this.#error !== undefined) controller.setError(this.#error);
     if (this.#items) controller.setItems(this.#items);
     else void controller.load();
