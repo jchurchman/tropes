@@ -16,7 +16,7 @@ final submit. All bubble and are composed.
 
 #### Extends
 
-- `HTMLElement`
+- `BaseElement`
 
 #### Constructors
 
@@ -30,7 +30,7 @@ final submit. All bubble and are composed.
 
 ###### Inherited from
 
-`HTMLElement.constructor`
+`BaseElement.constructor`
 
 #### Accessors
 

@@ -3,12 +3,13 @@ import { createDetailController, type DetailController } from "./core";
 import { watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer } from "./html-renderer";
 import type { DetailRenderer, MountedDetail } from "./renderer";
+import { BaseElement, registerElement } from "../shared/element";
 
 /**
  * <trope-detail>: one item on its own page. Give it a config, then set `item` (and `error`) from
  * your app. Renders into light DOM. Call focus() when your app navigates to it.
  */
-export class TropeDetailElement extends HTMLElement {
+export class TropeDetailElement extends BaseElement {
   #config?: DetailConfig<any, string>;
   #renderer: DetailRenderer = htmlRenderer;
   #controller?: DetailController<any>;
@@ -108,9 +109,7 @@ export class TropeDetailElement extends HTMLElement {
 }
 
 export function defineDetailElement(tagName = "trope-detail"): void {
-  if (!customElements.get(tagName)) {
-    customElements.define(tagName, class extends TropeDetailElement {});
-  }
+  registerElement(tagName, TropeDetailElement);
 }
 
 declare global {

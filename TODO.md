@@ -9,18 +9,13 @@ items here as they land.
 
 ## Order
 
-1. Import without a browser (the first item in section 6).
-2. Stress test, round two: repack, and build a different app in React in a new folder.
-3. The rest of section 6. It comes after the stress test, which may change the renderers.
+1. Stress test, round two: repack, and build a different app in React in a new folder.
+2. Section 6. It comes after the stress test, which may change the renderers.
 
 ## 6. Server-side rendering and static site generation
 
 Today every trope draws itself in the browser, so a page has no content until JavaScript runs.
 
-- [ ] **Import without a browser** (confirmed). In Node, importing auth, form, list-detail, table,
-  board, shell or wizard throws "HTMLElement is not defined", because each module defines its
-  element class when it loads. That also blocks the tools meant for servers: `createAgentTools` and
-  `llmsTxt` can't be imported in Node. Query, consent and command import fine.
 - [ ] **Render to HTML on the server.** Produce each trope's markup as a string from its config and
   data: rows as real links, the open item, the shell's nav with the current page marked. Decide
   whether renderers grow a string mode or the server renderer is separate.

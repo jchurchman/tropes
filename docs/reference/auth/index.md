@@ -22,7 +22,7 @@ validation, error summary and accessibility), and the links that fit the mode. F
 
 #### Extends
 
-- `HTMLElement`
+- `BaseElement`
 
 #### Constructors
 
@@ -36,7 +36,7 @@ validation, error summary and accessibility), and the links that fit the mode. F
 
 ###### Inherited from
 
-`HTMLElement.constructor`
+`BaseElement.constructor`
 
 #### Accessors
 

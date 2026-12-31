@@ -15,7 +15,7 @@
 
 #### Extends
 
-- `HTMLElement`
+- `BaseElement`
 
 #### Constructors
 
@@ -29,7 +29,7 @@
 
 ###### Inherited from
 
-`HTMLElement.constructor`
+`BaseElement.constructor`
 
 #### Accessors
 

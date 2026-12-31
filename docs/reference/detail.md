@@ -15,7 +15,7 @@ your app. Renders into light DOM. Call focus() when your app navigates to it.
 
 #### Extends
 
-- `HTMLElement`
+- `BaseElement`
 
 #### Constructors
 
@@ -29,7 +29,7 @@ your app. Renders into light DOM. Call focus() when your app navigates to it.
 
 ###### Inherited from
 
-`HTMLElement.constructor`
+`BaseElement.constructor`
 
 #### Accessors
 
@@ -187,7 +187,7 @@ here. Drawing the element never moves focus by itself, since on a fresh page loa
 
 ###### Overrides
 
-`HTMLElement.focus`
+`BaseElement.focus`
 
 ## Interfaces
 

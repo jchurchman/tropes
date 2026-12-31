@@ -1,5 +1,6 @@
 import type { ShellConfig } from "./config";
 import { htmlRenderer, type ShellRenderer } from "./html-renderer";
+import { BaseElement, registerElement } from "../shared/element";
 
 const isAction = (node: Node) => node instanceof Element && node.getAttribute("slot") === "actions";
 
@@ -9,7 +10,7 @@ const isAction = (node: Node) => node instanceof Element && node.getAttribute("s
  * header instead. Light DOM. Set `current` whenever your app
  * navigates; it never watches the URL itself.
  */
-export class TropeShellElement extends HTMLElement {
+export class TropeShellElement extends BaseElement {
   #config?: ShellConfig;
   #renderer: ShellRenderer = htmlRenderer;
   #mounted?: { setCurrent(current: string): void; unmount(): void };
@@ -66,9 +67,7 @@ export class TropeShellElement extends HTMLElement {
 }
 
 export function defineShellElement(tagName = "trope-shell"): void {
-  if (!customElements.get(tagName)) {
-    customElements.define(tagName, class extends TropeShellElement {});
-  }
+  registerElement(tagName, TropeShellElement);
 }
 
 declare global {

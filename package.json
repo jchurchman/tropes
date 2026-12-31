@@ -57,7 +57,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build && tsc -p tsconfig.build.json && cp src/shell/current.css dist/shell/",
+    "build": "vite build && tsc -p tsconfig.build.json && node scripts/finish-build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "docs": "npx --yes -p typescript@6.0.3 -p typedoc@0.28.20 -p typedoc-plugin-markdown@4.14.1 typedoc",

@@ -17,7 +17,7 @@ navigates; it never watches the URL itself.
 
 #### Extends
 
-- `HTMLElement`
+- `BaseElement`
 
 #### Constructors
 
@@ -31,7 +31,7 @@ navigates; it never watches the URL itself.
 
 ###### Inherited from
 
-`HTMLElement.constructor`
+`BaseElement.constructor`
 
 #### Accessors
 

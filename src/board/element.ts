@@ -1,8 +1,9 @@
 import { createBoardController, type BoardConfig, type BoardController } from "./core";
 import { htmlRenderer, type BoardRenderer } from "./html-renderer";
+import { BaseElement, registerElement } from "../shared/element";
 
 /** <trope-board>: give it a config (and optionally a renderer) as properties. Light DOM. */
-export class TropeBoardElement extends HTMLElement {
+export class TropeBoardElement extends BaseElement {
   #config?: BoardConfig<any, string>;
   #renderer: BoardRenderer = htmlRenderer;
   #controller?: BoardController<any>;
@@ -78,9 +79,7 @@ export class TropeBoardElement extends HTMLElement {
 }
 
 export function defineBoardElement(tagName = "trope-board"): void {
-  if (!customElements.get(tagName)) {
-    customElements.define(tagName, class extends TropeBoardElement {});
-  }
+  registerElement(tagName, TropeBoardElement);
 }
 
 declare global {
