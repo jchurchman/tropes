@@ -1,5 +1,4 @@
 import { defineDetail, defineDetailElement, type TropeDetailElement } from "../src/detail";
-import { confirm } from "../src/dialog";
 import { defineTable, defineTableElement, type TropeTableElement } from "../src/table";
 import { pretendApi } from "./api";
 import { projects as seed, projectsCollection, type Project } from "./projects";
@@ -15,17 +14,16 @@ const table = document.querySelector<TropeTableElement>("#projects")!;
 const detail = document.querySelector<TropeDetailElement>("#project")!;
 
 const hrefFor = (slug: string | null) => (slug ? `?project=${encodeURIComponent(slug)}` : location.pathname);
-async function navigate(href: string) {
-  if (!(await mayLeave())) return;
+function navigate(href: string) {
+  if (!mayLeave()) return;
   history.pushState(null, "", href);
   void show(true);
 }
 
-const askToDiscard = () =>
-  confirm({ title: "Discard your changes?", confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true });
+const askToDiscard = () => confirm("Discard your changes?");
 /** Ask before leaving an edit form with changes, and close it if the answer is yes. */
-async function mayLeave() {
-  if (detail.unsaved && !(await askToDiscard())) return false;
+function mayLeave() {
+  if (detail.unsaved && !askToDiscard()) return false;
   detail.controller?.stopEditing();
   return true;
 }
@@ -85,8 +83,8 @@ async function show(navigated: boolean) {
   }
 }
 
-addEventListener("popstate", async () => {
-  if (await mayLeave()) void show(true);
+addEventListener("popstate", () => {
+  if (mayLeave()) void show(true);
   else history.pushState(null, "", hrefFor(shown)); // the browser already changed the URL
 });
 void show(false);

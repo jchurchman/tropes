@@ -2,17 +2,19 @@ export {
   defineForm,
   type ChoiceField,
   type CheckboxField,
-  type ComboboxField,
+  type CheckboxGroupField,
   type DateField,
   type FieldGroup,
-  type FieldKind,
   type FieldSpec,
+  type FieldType,
   type FormConfig,
   type FormLabels,
   type FormMessages,
   type NumberField,
   type Option,
+  type PasswordField,
   type SubmitResult,
+  type TextareaField,
   type TextField,
   type Values,
 } from "./config";
@@ -24,7 +26,6 @@ export {
   type ResolvedField,
   type SubmitStatus,
 } from "./core";
-export { attachCombobox, filterOptions, type Combobox, type ComboboxSetup } from "./combobox";
 export { htmlRenderer, type FormRenderer } from "./html-renderer";
 export { TropeFormElement, defineFormElement, type FormEventDetail } from "./element";
 export { createFormTool, type FormTool } from "./agent";

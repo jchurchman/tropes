@@ -181,14 +181,14 @@ describe("edit mode with configured fields", () => {
       name: { singular: "batch", plural: "batches" },
       items: [batch],
       id: "id",
-      // `kegged` has no type on purpose: the form field's kind has to be enough.
+      // `kegged` has no type on purpose: the form field's type has to be enough.
       fields: [{ key: "id" }, { key: "name" }, { key: "hops", type: "tags" }, { key: "kegged" }],
       list: { title: "name" },
       itemHref: (id) => (id ? `/batches/${id}` : "/batches"),
       edit: {
         fields: [
-          { kind: "checkboxes", name: "hops", label: "Hops", options: ["Citra", "Mosaic", "Saaz"] },
-          { kind: "checkbox", name: "kegged", label: "Kegged" },
+          { type: "checkbox", name: "hops", label: "Hops", options: ["Citra", "Mosaic", "Saaz"] },
+          { type: "checkbox", name: "kegged", label: "Kegged" },
         ],
         onSave,
       },

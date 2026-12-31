@@ -81,9 +81,7 @@ whether leaving now would lose something. tropes never blocks navigation or show
 your app asks.
 
 ```ts
-import { confirm } from "tropes/dialog";
-
-const askToDiscard = () => confirm({ title: "Discard your changes?", confirmLabel: "Discard", destructive: true });
+const askToDiscard = () => confirm("Discard your changes?"); // or your own dialog; it can be async
 const warn = (event) => event.preventDefault(); // the browser shows its own "Leave site?"
 
 list.config = defineListDetail({

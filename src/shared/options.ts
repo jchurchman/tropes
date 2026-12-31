@@ -1,8 +1,8 @@
 export interface Option {
   value: string;
   label: string;
-  /** Extra text shown after the label in a combobox list, e.g. a group or a shortcut. */
-  hint?: string;
+  /** Shown in a form, but can't be chosen. A form that opens with it keeps it. */
+  disabled?: boolean;
 }
 
 export function normalizeOptions(options: readonly (Option | string)[]): Option[] {

@@ -153,7 +153,7 @@ await call("move_card", { id: "42", column: "done" }); // → { ok: true, column
 ## Not in v1
 
 Moving columns, adding or editing cards on the board (use [list-detail's edit mode](list-detail.md#editing)
-or a [dialog](dialog.md)), swimlanes, and touch dragging.
+or your own dialog), swimlanes, and touch dragging.
 
 ## Reference
 

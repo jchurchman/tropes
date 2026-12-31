@@ -13,15 +13,16 @@ describe("form values", () => {
     defineForm({
       name: "contact",
       fields: [
-        { kind: "text", name: "full", label: "Full name", validate: (value) => (value === "x" ? "No." : undefined) },
-        { kind: "radio", name: "topic", label: "Topic", required: true, options: ["Bug", "Idea"] },
-        { kind: "select", name: "size", label: "Size", options: [{ value: "s", label: "Small" }] },
-        { kind: "number", name: "rating", label: "Rating" },
-        { kind: "number", name: "age", label: "Age", required: true },
-        { kind: "checkbox", name: "agree", label: "Agree" },
-        { kind: "combobox", name: "owner", label: "Owner", options: async () => [] },
-        { kind: "date", name: "start", label: "Start", showWhen: (v) => v.topic === "Bug" },
-        { group: "More", showWhen: (v) => v.topic === "Idea", fields: [{ kind: "checkboxes", name: "langs", label: "Languages", options: ["ts", "rs"] }] },
+        { type: "text", name: "full", label: "Full name", validate: (value) => (value === "x" ? "No." : undefined) },
+        { type: "radio", name: "topic", label: "Topic", required: true, options: ["Bug", "Idea"] },
+        { type: "select", name: "size", label: "Size", options: [{ value: "s", label: "Small" }] },
+        { type: "number", name: "rating", label: "Rating" },
+        { type: "number", name: "age", label: "Age", required: true },
+        { type: "checkbox", name: "agree", label: "Agree" },
+        { type: "text", name: "owner", label: "Owner", autocomplete: "name", list: ["Ana"] },
+        { type: "text", name: "locked", label: "Locked", disabled: true },
+        { type: "date", name: "start", label: "Start", showWhen: (v) => v.topic === "Bug" },
+        { legend: "More", showWhen: (v) => v.topic === "Idea", fields: [{ type: "checkbox", name: "langs", label: "Languages", options: ["ts", "rs"] }] },
       ],
       onSubmit: (values) => {
         expectTypeOf(values).toEqualTypeOf<{
@@ -32,6 +33,7 @@ describe("form values", () => {
           age: number;
           agree: boolean;
           owner: string;
+          locked?: string;
           start?: string;
           langs?: ("ts" | "rs")[];
         }>();
@@ -40,6 +42,21 @@ describe("form values", () => {
         return { fieldErrors: { full: "Taken." } };
       },
     });
+  });
+
+  it("come from fields with the browser's own types and attributes", () => {
+    const fields: FieldSpec[] = [
+      { type: "text", name: "a", label: "A", autocomplete: "shipping street-address" },
+      // @ts-expect-error a typo in an autocomplete token
+      { type: "text", name: "a", label: "A", autocomplete: "adress-line1" },
+      // @ts-expect-error not an input type tropes draws
+      { type: "color", name: "a", label: "A" },
+      // @ts-expect-error a textarea has no pattern
+      { type: "textarea", name: "a", label: "A", pattern: "a+" },
+      // @ts-expect-error a password has no suggestions
+      { type: "password", name: "a", label: "A", list: ["hunter2"] },
+    ];
+    expect(fields).toHaveLength(5);
   });
 
   it("stay loose for fields made at runtime", () => {
@@ -54,8 +71,8 @@ describe("form values", () => {
       name: "join",
       title: "Join",
       steps: [
-        { id: "you", title: "You", fields: [{ kind: "text", name: "name", label: "Name", required: true }] },
-        { id: "craft", title: "Craft", showWhen: (v) => v.name !== "", fields: [{ kind: "number", name: "hours", label: "Hours", required: true }] },
+        { id: "you", title: "You", fields: [{ type: "text", name: "name", label: "Name", required: true }] },
+        { id: "craft", title: "Craft", showWhen: (v) => v.name !== "", fields: [{ type: "number", name: "hours", label: "Hours", required: true }] },
       ],
       onSubmit: (values) => void expectTypeOf(values).toEqualTypeOf<{ name: string; hours?: number }>(),
     });
@@ -111,7 +128,7 @@ describe("field keys", () => {
       ...shared,
       title: "name",
       edit: defineEdit({
-        fields: [{ kind: "number", name: "gravity", label: "Gravity", required: true }],
+        fields: [{ type: "number", name: "gravity", label: "Gravity", required: true }],
         onSave: (batch, values) => {
           expectTypeOf(batch).toEqualTypeOf<Batch>();
           expectTypeOf(values).toEqualTypeOf<{ gravity: number }>();
@@ -131,9 +148,9 @@ describe("numbers in validate and showWhen", () => {
       name: "x",
       initialValues: { n: 5 },
       fields: [
-        { kind: "number", name: "n", label: "N", validate: (value, values) => void seen.push(value, values.n) },
-        { kind: "text", name: "t", label: "T", showWhen: ({ n }) => n === 6 },
-        { group: "G", showWhen: ({ n }) => n === undefined, fields: [{ kind: "text", name: "g", label: "G" }] },
+        { type: "number", name: "n", label: "N", validate: (value, values) => void seen.push(value, values.n) },
+        { type: "text", name: "t", label: "T", showWhen: ({ n }) => n === 6 },
+        { legend: "G", showWhen: ({ n }) => n === undefined, fields: [{ type: "text", name: "g", label: "G" }] },
       ],
       onSubmit: () => {},
     });
@@ -156,8 +173,8 @@ describe("numbers in validate and showWhen", () => {
       title: "X",
       initialValues: { n: "5" },
       steps: [
-        { id: "a", title: "A", fields: [{ kind: "number", name: "n", label: "N" }] },
-        { id: "b", title: "B", showWhen: ({ n }) => { seen.add(n); return n === 6; }, fields: [{ kind: "text", name: "t", label: "T" }] },
+        { id: "a", title: "A", fields: [{ type: "number", name: "n", label: "N" }] },
+        { id: "b", title: "B", showWhen: ({ n }) => { seen.add(n); return n === 6; }, fields: [{ type: "text", name: "t", label: "T" }] },
       ],
       onSubmit: () => {},
     });

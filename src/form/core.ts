@@ -1,15 +1,16 @@
 import { firstPathKey } from "../schema/standard-schema";
 import { sameValue } from "../shared/unsaved";
 import {
+  isCheckboxGroup,
   isGroup,
   normalizeOptions,
   resolveLabels,
   resolveMessages,
   type FieldGroup,
   type FieldSpec,
+  type FieldType,
   type FormConfig,
   type FormLabels,
-  type Option,
   type Values,
 } from "./config";
 
@@ -46,13 +47,6 @@ export interface FormController {
   setValue(name: string, value: unknown): void;
   /** Validate one field, e.g. when the person leaves it. */
   touch(name: string): void;
-  /** Tell the core about options a combobox has shown, so it can check the value is one of them. */
-  rememberOptions(name: string, options: Option[]): void;
-  /**
-   * The label for a combobox value, if it's known. For the value the form opened with, this asks the
-   * field's `labelFor`, and tells subscribers if the answer comes later.
-   */
-  optionLabel(name: string, value: string): string | undefined;
   /** Validate, then call onSubmit. Resolves true on success. */
   submit(): Promise<boolean>;
   /**
@@ -60,7 +54,7 @@ export interface FormController {
    * they fill the error summary, which takes focus, and stay until each field changes.
    */
   showErrors(errors: Record<string, string>, formError?: string): void;
-  /** The values onSubmit would receive: visible fields only, numbers as numbers. */
+  /** The values onSubmit would receive: visible fields that aren't disabled, numbers as numbers. */
   output(): Values;
   reset(): void;
   /** The Cancel button: calls the config's onCancel. */
@@ -71,8 +65,8 @@ export interface FormController {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function emptyValue(spec: FieldSpec): unknown {
-  if (spec.kind === "checkbox") return false;
-  if (spec.kind === "checkboxes") return [];
+  if (isCheckboxGroup(spec)) return [];
+  if (spec.type === "checkbox") return false;
   return "";
 }
 
@@ -80,6 +74,31 @@ function isEmpty(value: unknown): boolean {
   if (Array.isArray(value)) return value.length === 0;
   if (typeof value === "boolean") return !value;
   return value === undefined || value === null || String(value).trim() === "";
+}
+
+const TYPES = new Set<FieldType>([
+  "text", "email", "url", "tel", "password", "textarea", "number", "date", "time", "datetime-local", "select", "radio", "checkbox",
+]);
+
+/** Whether a person can change the field. If not, it isn't checked: they couldn't fix it. */
+export function isEditable(spec: FieldSpec): boolean {
+  return !spec.disabled && !("readOnly" in spec && spec.readOnly);
+}
+
+/** Whether `n` is a whole number of steps from `base`, allowing for floating-point error. */
+function onStep(n: number, step: number, base: number): boolean {
+  const steps = (n - base) / step;
+  return Math.abs(steps - Math.round(steps)) < 1e-9 * Math.max(1, Math.abs(steps));
+}
+
+/** The field's `pattern` as the browser reads it: the whole value has to match, with the `v` flag. */
+function patternOf(spec: FieldSpec): RegExp | undefined {
+  if (!("pattern" in spec) || !spec.pattern) return undefined;
+  try {
+    return new RegExp(`^(?:${spec.pattern})$`, "v");
+  } catch (error) {
+    throw new Error(`tropes/form: field "${spec.name}" has an invalid pattern (${(error as Error).message})`);
+  }
 }
 
 export function flattenFields(config: FormConfig): ResolvedField[] {
@@ -92,6 +111,8 @@ export function flattenFields(config: FormConfig): ResolvedField[] {
       if (!/^[A-Za-z][\w-]*$/.test(entry.spec.name)) {
         throw new Error(`tropes/form: field name "${entry.spec.name}" must start with a letter and use only letters, digits, - and _`);
       }
+      if (!TYPES.has(entry.spec.type)) throw new Error(`tropes/form: field "${entry.spec.name}" has no known type`);
+      patternOf(entry.spec);
       names.add(entry.spec.name);
       out.push(entry);
     }
@@ -102,8 +123,8 @@ export function flattenFields(config: FormConfig): ResolvedField[] {
 /** The values with number fields as numbers, or undefined when empty: what `onSubmit` and field callbacks get. */
 export function withNumbers(specs: readonly FieldSpec[], values: Values): Values {
   const out = { ...values };
-  for (const { kind, name } of specs) {
-    if (kind === "number" && name in out) out[name] = isEmpty(out[name]) ? undefined : Number(out[name]);
+  for (const { type, name } of specs) {
+    if (type === "number" && name in out) out[name] = isEmpty(out[name]) ? undefined : Number(out[name]);
   }
   return out;
 }
@@ -113,48 +134,6 @@ export function createFormController(config: FormConfig): FormController {
   const labels = resolveLabels(config);
   const messages = resolveMessages(config);
   const listeners = new Set<(state: FormState) => void>();
-  const knownOptions = new Map<string, Map<string, string>>();
-
-  for (const { spec } of fields) {
-    if ((spec.kind === "combobox" && Array.isArray(spec.options)) || spec.kind === "select" || spec.kind === "radio" || spec.kind === "checkboxes") {
-      const options = normalizeOptions(spec.options as (Option | string)[]);
-      knownOptions.set(spec.name, new Map(options.map((o) => [o.value, o.label])));
-    }
-  }
-
-  const startValue = (name: string) => String(config.initialValues?.[name] ?? "");
-
-  function rememberOptions(name: string, options: Option[]) {
-    const known = knownOptions.get(name) ?? new Map<string, string>();
-    for (const o of options) known.set(o.value, o.label);
-    knownOptions.set(name, known);
-  }
-
-  const asked = new Set<string>();
-  function optionLabel(name: string, value: string): string | undefined {
-    const known = () => knownOptions.get(name)?.get(value);
-    const spec = fields.find((f) => f.spec.name === name)?.spec;
-    if (known() !== undefined || !value || value !== startValue(name) || asked.has(name)) return known();
-    if (spec?.kind !== "combobox" || !spec.labelFor) return undefined;
-    asked.add(name);
-    const learn = (label: string | undefined) => {
-      if (label !== undefined) rememberOptions(name, [{ value, label }]);
-    };
-    // Without a label the stored value shows, so a lookup that fails needs no message.
-    try {
-      const answer = spec.labelFor(value);
-      if (typeof answer === "object") {
-        Promise.resolve(answer).then(
-          (label) => {
-            learn(label);
-            update({});
-          },
-          () => {},
-        );
-      } else learn(answer);
-    } catch {}
-    return known();
-  }
 
   const initial = (): Values =>
     Object.fromEntries(fields.map(({ spec }) => [spec.name, config.initialValues?.[spec.name] ?? emptyValue(spec)]));
@@ -184,14 +163,14 @@ export function createFormController(config: FormConfig): FormController {
   function check({ spec }: ResolvedField, values: Values): string | undefined {
     const value = values[spec.name];
     const label = spec.label;
+    if (!isEditable(spec)) return undefined;
     if (isEmpty(value)) {
       if (!spec.required) return undefined;
-      if (spec.kind === "checkbox") return messages.checkRequired(label);
-      const choose = ["select", "radio", "checkboxes", "combobox"].includes(spec.kind);
-      return choose ? messages.chooseRequired(label) : messages.required(label);
+      if (spec.type === "checkbox" && !spec.options) return messages.checkRequired(label);
+      return "options" in spec ? messages.chooseRequired(label) : messages.required(label);
     }
     const text = String(value);
-    switch (spec.kind) {
+    switch (spec.type) {
       case "email":
         if (!EMAIL.test(text.trim())) return messages.invalidEmail;
         break;
@@ -200,24 +179,30 @@ export function createFormController(config: FormConfig): FormController {
         break;
       case "number": {
         const n = Number(text);
-        if (Number.isNaN(n)) return messages.invalidNumber(label);
-        if (spec.min !== undefined && n < spec.min) return messages.tooSmall(label, spec.min);
-        if (spec.max !== undefined && n > spec.max) return messages.tooLarge(label, spec.max);
+        if (Number.isNaN(n)) return messages.badInput(label);
+        if (spec.min !== undefined && n < spec.min) return messages.rangeUnderflow(label, spec.min);
+        if (spec.max !== undefined && n > spec.max) return messages.rangeOverflow(label, spec.max);
+        if (typeof spec.step === "number" && !onStep(n, spec.step, spec.min ?? 0)) return messages.stepMismatch(label, spec.step, spec.min);
         break;
       }
       case "date":
-        if (spec.min && text < spec.min) return messages.tooSmall(label, spec.min);
-        if (spec.max && text > spec.max) return messages.tooLarge(label, spec.max);
+      case "time":
+      case "datetime-local":
+        if (spec.min && text < spec.min) return messages.rangeUnderflow(label, spec.min);
+        if (spec.max && text > spec.max) return messages.rangeOverflow(label, spec.max);
         break;
-      case "combobox":
-        if (spec.allowCustom || knownOptions.get(spec.name)?.has(text)) break;
-        // The app's own data: it can't be checked without a search that happens to find it.
-        if (typeof spec.options === "function" && text === startValue(spec.name)) break;
-        return messages.notAnOption(label);
+      case "select":
+      case "radio":
+      case "checkbox": {
+        if (!spec.options) break;
+        const allowed = normalizeOptions(spec.options).filter((o) => !o.disabled || [initial()[spec.name]].flat().includes(o.value));
+        if (![value].flat().every((v) => allowed.some((o) => o.value === String(v)))) return messages.notAnOption(label);
+        break;
+      }
     }
     if ("minLength" in spec && spec.minLength && text.length < spec.minLength) return messages.tooShort(label, spec.minLength);
     if ("maxLength" in spec && spec.maxLength && text.length > spec.maxLength) return messages.tooLong(label, spec.maxLength);
-    if ("pattern" in spec && spec.pattern && !spec.pattern.test(text)) return spec.patternMessage ?? messages.pattern(label);
+    if ("pattern" in spec && spec.pattern && !patternOf(spec)!.test(text)) return spec.patternMessage ?? messages.patternMismatch(label);
     if (!spec.validate) return undefined;
     const typed = withNumbers(specs, values);
     return spec.validate(typed[spec.name], typed);
@@ -226,10 +211,8 @@ export function createFormController(config: FormConfig): FormController {
   function output(values = state.values): Values {
     const out: Values = {};
     for (const field of fields) {
-      if (!isVisible(field, values)) continue;
-      const { spec } = field;
-      const value = values[spec.name];
-      out[spec.name] = value;
+      const { name, disabled } = field.spec;
+      if (!disabled && isVisible(field, values)) out[name] = values[name];
     }
     return withNumbers(specs, out);
   }
@@ -274,9 +257,6 @@ export function createFormController(config: FormConfig): FormController {
       if (!field || !isVisible(field) || external.has(name)) return;
       update({ errors: withError(name, check(field, state.values)) });
     },
-
-    rememberOptions,
-    optionLabel,
 
     async submit() {
       if (state.status === "submitting") return false;

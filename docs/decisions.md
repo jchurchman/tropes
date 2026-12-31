@@ -175,6 +175,8 @@ Not in v1: dropdown submenus, sticky/hiding headers (CSS), theme/dark-mode toggl
 
 ## 18. Modal: thin, awaitable, on native <dialog>
 
+**Replaced by 42:** tropes no longer includes this.
+
 `<dialog>` with `showModal()` already does the hard parts (focus containment, Escape, inert
 background, top layer), so tropes doesn't rebuild them and doesn't ship a `<trope-dialog>`
 element: native `<dialog>` is already declarative. What repeats in every app is the
@@ -218,6 +220,8 @@ Decided after [tropes and Refine](refine.md):
 - Shared labels / i18n: not decided.
 
 ## 21. Form: accessibility is the feature
+
+**Changed by 42:** the combobox is gone, and `kind` is now `type`.
 
 `tropes/form` builds forms from a list of typed fields (text kinds, number, date, select,
 radio, checkboxes, checkbox, combobox), with groups and conditional fields. What it
@@ -272,6 +276,8 @@ doesn't show are moved into the summary instead of dropped.
 
 ## 25. Tabs: progressive, one tab stop
 
+**Replaced by 42:** tropes no longer includes this.
+
 There's no native tabs element, and the keyboard model (roving tabindex, arrows, Home/End,
 automatic vs manual activation) is easy to get wrong, so it earns a trope. `<trope-tabs>` builds
 from children marked `data-tab` (or holding a heading), so without JavaScript the page is plain
@@ -279,6 +285,8 @@ sections. Panels are focusable so the open panel is the next Tab stop. Authored 
 into their panels at once; only function content is lazy. No URL state (no routing).
 
 ## 26. Toasts: announced text, pausable time, no focus theft
+
+**Replaced by 42:** tropes no longer includes this.
 
 `toast(message, options)` returns a promise of how it closed. The visible stack is not a live
 region; only message text goes into pre-existing hidden live regions (polite for info/success,
@@ -454,6 +462,8 @@ continued, so the review and `onSubmit` hold only what the form showed.
 
 ## 40. The app names a stored combobox value
 
+**Replaced by 42:** forms no longer have a combobox. The part about auth still holds.
+
 A combobox that looks its options up can't know the label of a value it starts with, and used to reject
 it. `labelFor(value)` on the field supplies the label. The alternative, `{ value, label }` in
 `initialValues`, would make one kind of field's values a different shape, and doesn't fit editing, where
@@ -480,3 +490,24 @@ catch a typo in `fields`. The runtime checks stay for JavaScript.
 
 `validate` and `showWhen` used to get a number field as text once someone had typed in it, and as a number
 before. They now always get what `onSubmit` would.
+
+## 42. Nothing a component library already offers, and native names for the rest
+
+tropes is the level above components. MUI and Ant Design both have an autocomplete, tabs, a modal and
+toasts, so keeping our own meant recreating parts people already have. The combobox field, `tropes/tabs`,
+`tropes/toast` and `tropes/dialog` are removed. Table, form, wizard and shell overlap with parts of those
+libraries, but stay: each is a whole flow driven by one config, with agent tools. The command palette
+keeps a private combobox, since neither library lists a palette.
+
+The cost is that `<trope-form>` can't search a server for options as someone types. A fixed list is a
+`select`, and free text with suggestions uses a native `<datalist>`.
+
+Where HTML has a name or type for something, configs use it: `type` instead of `kind`, attributes taken
+from TypeScript's own `HTMLInputElement`, `legend` for a group, and `ValidityState` names for messages. It's
+less to learn, and typos in things like `autocomplete` don't compile. There are deliberate exceptions:
+
+- `min`, `max` and `step` are numbers on a number field, where the DOM has text.
+- Without a `step`, any number is accepted. HTML's default of 1 refuses decimals, which surprises people.
+- `list` holds the suggestions themselves, not the id of a `<datalist>`.
+- A checkbox with `options` is a group, which HTML has no element for.
+- Item field types like `longtext` and `tags` stay, because they say how a value is shown, not typed in.

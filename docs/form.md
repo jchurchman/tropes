@@ -3,8 +3,7 @@
 `tropes/form` · `<trope-form>`
 
 Config-driven forms where accessibility is the point: real labels, linked hints and errors, an
-error summary that takes focus, fieldsets for groups, a keyboard-first combobox, and a tab order
-that follows the page. The same config is also a tool an agent can call.
+error summary that takes focus, fieldsets for groups, and a tab order that follows the page. The same config is also a tool an agent can call.
 
 **Use it** for any form you'd otherwise hand-build: contact, settings, sign-up details, "add a
 project".
@@ -21,11 +20,11 @@ document.querySelector("trope-form").config = defineForm({
   name: "contact",
   title: "Contact us",
   fields: [
-    { kind: "text", name: "fullName", label: "Full name", required: true, autocomplete: "name" },
-    { kind: "email", name: "email", label: "Email", required: true, hint: "We'll only use this to reply." },
-    { kind: "radio", name: "topic", label: "Topic", required: true, options: ["Bug", "Idea", "Other"] },
-    { kind: "text", name: "other", label: "Which topic?", required: true, showWhen: (v) => v.topic === "Other" },
-    { kind: "textarea", name: "message", label: "Message", required: true, maxLength: 2000 },
+    { type: "text", name: "fullName", label: "Full name", required: true, autocomplete: "name" },
+    { type: "email", name: "email", label: "Email", required: true, hint: "We'll only use this to reply." },
+    { type: "radio", name: "topic", label: "Topic", required: true, options: ["Bug", "Idea", "Other"] },
+    { type: "text", name: "other", label: "Which topic?", required: true, showWhen: (v) => v.topic === "Other" },
+    { type: "textarea", name: "message", label: "Message", required: true, maxLength: 2000 },
   ],
   onSubmit: async (values) => {
     const res = await fetch("/api/contact", { method: "POST", body: JSON.stringify(values) });
@@ -36,57 +35,54 @@ document.querySelector("trope-form").config = defineForm({
 
 ## Fields
 
-Every field has `kind`, `name`, `label`, and optionally `hint`, `required`, `description` (for
+Every field has `type`, `name`, `label`, and optionally `hint`, `required`, `disabled`, `description` (for
 agents), `showWhen(values)` and `validate(value, values)`. Both callbacks get the values `onSubmit`
 would: a number field is a number, or `undefined` when it's empty.
 
 **In TypeScript,** `defineForm` types `onSubmit`'s values from the fields. Above, `values.topic` is
-`"Bug" | "Idea" | "Other"`, and `values.other` is optional because its `showWhen` can hide it. An
+`"Bug" | "Idea" | "Other"`, and `values.other` is optional because its `showWhen` can hide it (as is any `disabled` field). An
 optional number can be `undefined`, and an optional select or radio can be `""`. Put `fields` before
 `onSubmit`, or the values may stay untyped. Fields built at runtime (a `FieldSpec[]`) give
 `Record<string, unknown>`.
 
-| `kind` | Draws | Extra options | Value |
+| `type` | Draws | Extra options | Value |
 |---|---|---|---|
-| `text`, `password`, `tel` | `<input>` | `autocomplete`, `minLength`, `maxLength`, `pattern` + `patternMessage` | string |
-| `email`, `url` | `<input type=email/url>`, no spellcheck or auto-capitals | as text | string |
-| `textarea` | `<textarea>` | as text, `rows` | string |
+| `text`, `tel`, `email`, `url` | `<input>`; no spellcheck or auto-capitals on `email` and `url` | [`list`](#suggestions), `minLength`, `maxLength`, `pattern` + `patternMessage` | string |
+| `password` | `<input type=password>` | as text, without `list` | string |
+| `textarea` | `<textarea>` | `minLength`, `maxLength`, `rows` | string |
 | `number` | text input with a numeric keyboard (`inputmode`) | `min`, `max`, `step` | number, or `undefined` when empty |
-| `date` | `<input type=date>` | `min`, `max` (YYYY-MM-DD) | string |
+| `date`, `time`, `datetime-local` | the browser's own picker | `min`, `max`, written like the value: `2026-12-31`, `09:30`, `2026-12-31T09:30` | string |
 | `select` | `<select>` with an empty "Choose…" first option | `options` | string |
 | `radio` | a radio group in a `<fieldset>` | `options` | string |
-| `checkboxes` | a checkbox group in a `<fieldset>` | `options` | string[] |
 | `checkbox` | one checkbox, label after the box | | boolean |
-| `combobox` | a searchable text input with a popup list | `options` (list or `async (query) => Option[]`), [`labelFor`](#looked-up-options), `allowCustom` | string |
+| `checkbox` with `options` | a checkbox group in a `<fieldset>` | `options` | string[] |
 
-`options` are `{ value, label }` objects or plain strings (used as both).
+`options` are `{ value, label, disabled? }` objects or plain strings (used as both). A value that isn't
+listed, or is disabled, is refused, except that a form can keep a disabled one it opened with.
 
-### Looked-up options
+**HTML attributes** keep their DOM names, types and meanings:
 
-When a combobox's `options` is a function, the form only knows the options a search has returned.
-If it opens with a stored value, such as an id, use `labelFor` to say what to show for it:
+- Fields people type in also take `autocomplete`, `placeholder`, `readOnly`, `inputMode`, `spellcheck` and
+  `autocapitalize`, where HTML allows them for that type. In TypeScript, a misspelled `autocomplete` token
+  is an error.
+- **`pattern`** is a string that has to match the whole value. One the browser would ignore as invalid
+  throws at setup.
+- **`step`** counts from `min`, or from 0. Unlike HTML, leaving it out means any number is fine. If you
+  expect decimals, set it (`0.1`, or `"any"`) so phones show a keyboard with a decimal point.
+- **`disabled`** fields aren't checked or submitted. **`readOnly`** ones are submitted, but not checked,
+  because nobody could fix them.
 
-```ts
-{
-  kind: "combobox",
-  name: "owner",
-  label: "Owner",
-  options: (query) => searchPeople(query), // → [{ value: "7", label: "Ana" }]
-  labelFor: (id) => getPerson(id).then((person) => person?.name),
-}
-```
+### Suggestions
 
-- Return the label or a promise of it. It's asked once, for the value the form opened with. Until it
-  answers, or if it fails or returns nothing, the field shows the stored value. A late label never
-  replaces what someone has typed.
-- The value the form opened with is accepted without being picked again, even if it's no longer an
-  option. Check it in `onSubmit` if that matters.
-- Agent tools use it to check a value they're given; without it they search for the value as text,
-  which only finds an id if your search matches ids.
+`list: ["US-05", "S-04"]` offers suggestions in a native `<datalist>`. People can still type something
+else. For a value that has to be one of a set, use `select`.
+
+There's no field that searches a server for options as someone types. See
+[What tropes doesn't include](../README.md#what-tropes-doesnt-include).
 
 ### Groups and conditions
 
-**Groups:** put fields in `{ group: "Shipping", hint?, fields: [...], showWhen? }` to draw them
+**Groups:** put fields in `{ legend: "Shipping", hint?, fields: [...], showWhen? }` to draw them
 in a `<fieldset>` with a `<legend>`.
 
 **Conditional fields:** `showWhen(values)` hides a field (or group) until it returns true.
@@ -99,13 +95,15 @@ changes value on scroll and hides bad input.
 
 ## Validation
 
-Built in, per field: required; email and URL shape; number range; date range; length; `pattern`;
-and for a combobox, that the value is one of its options (unless `allowCustom`). Then the
+Built in, per field: required; email and URL shape; number range and `step`; date and time range; length;
+`pattern`; and that a choice is one of the `options`. Then the
 field's own `validate`, then `schema` (any [Standard Schema](https://standardschema.dev)) over
 all values, then your `onSubmit`, which can return `{ error, fieldErrors }`.
 
 Default messages say what to do, not what went wrong ("Enter full name.", "Choose topic.",
-"Rating must be 5 or less."), and are all overridable through `messages`. Labels are fitted into
+"Rating must be 5 or less."), and are all overridable through `messages`. Where the browser has the same check, the message has its
+[`ValidityState`](https://developer.mozilla.org/docs/Web/API/ValidityState) name: `badInput`, `tooShort`, `tooLong`, `rangeUnderflow`,
+`rangeOverflow`, `stepMismatch` and `patternMismatch`. Labels are fitted into
 sentences: lowercased unless they're acronyms, trailing punctuation dropped.
 
 **When errors appear:** a field is checked when you leave it (if you've typed something) and on
@@ -117,7 +115,8 @@ fixed.
 What the markup guarantees:
 
 - **Labels:** every control has a `<label>`; radio and checkbox groups are a `<fieldset>` whose
-  `<legend>` is the question. No placeholder is ever used as a label.
+  `<legend>` is the question. A `placeholder` never replaces the label; put anything people need to
+  remember in `hint`, because a placeholder disappears once they type.
 - **Optional/required in words:** by default optional fields say "(optional)", because most
   fields are required. Set `mark: "required"` to mark required ones instead. The `required`
   attribute is set either way.
@@ -134,26 +133,6 @@ What the markup guarantees:
   "Submitting…"; a second submit is ignored.
 - **Autofill:** pass `autocomplete` tokens (`name`, `street-address`, `new-password`…); email and
   phone fields get `email` and `tel` by default.
-
-### Combobox keyboard
-
-Follows the ARIA [combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) with a
-listbox popup. Focus never leaves the input; the highlighted option is announced through
-`aria-activedescendant`.
-
-| Key | Does |
-|---|---|
-| typing | searches (async sources are debounced) and opens the list |
-| ↓ / ↑ | open the list, then move through it (wrapping) |
-| Alt + ↓ | open the list without moving |
-| Enter | pick the highlighted option (doesn't submit the form); with the list closed, submits as usual |
-| Escape | close the list; if it's already closed, clear the text |
-| Tab | close the list and move on; options are never tab stops |
-
-The number of matches is announced in a status region ("2 results available"). Typing an
-option's label exactly counts as picking it. `attachCombobox` is exported for use outside forms,
-with a `mode: "inline"` (list always shown, best match highlighted, Escape left to the
-container) that the [command palette](command.md) uses.
 
 ## Unsaved changes
 
@@ -174,13 +153,12 @@ container) that the [command palette](command.md) uses.
 |---|---|
 | `.trope-form` | the `<form>`; `data-form` is the config's `name` |
 | `.trope-form__summary`, `__summary-title`, `__summary-list` | the error summary |
-| `.trope-form__field`, `--{kind}`, `--error` | each field; `--error` while it shows an error |
+| `.trope-form__field`, `--{type}`, `--error` | each field (`--checkboxes` for a checkbox group); `--error` while it shows an error |
 | `.trope-form__label`, `__legend`, `__marker` | labels, group questions, "(optional)" |
 | `.trope-form__hint`, `.trope-form__error` | hint and error text |
 | `.trope-form__options`, `.trope-form__option` | radio/checkbox lists and each choice |
 | `.trope-form__group`, `__group-legend` | field groups |
 | `.trope-form__actions`, `__submit`, `__cancel` | buttons |
-| `.trope-combobox`, `__listbox`, `__option`, `__empty` | the combobox; the highlighted option has `aria-selected="true"` |
 | `[aria-invalid="true"]` | a control with an error |
 
 Add `[hidden] { display: none !important; }` to your CSS if any rule sets `display` on these
@@ -198,7 +176,7 @@ await call({ fullName: "Wedge", email: "wedge@example.com", topic: "Bug", messag
 ```
 
 The input schema comes from the fields: types, `enum`s for choices, `format`s for email, URL
-and date, ranges and lengths, and `required` for required fields that are always shown. A call
+and date, ranges, steps and lengths, and `required` for required fields that are always shown. Disabled and read-only fields are left out: an agent can't change them either. A call
 goes through the same checks, the same schema and the same `onSubmit` as a person's submit, and
 returns messages an agent can act on instead of throwing.
 

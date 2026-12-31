@@ -1,13 +1,23 @@
 import { el } from "../shared/dom";
-import { attachCombobox, filterOptions, type Combobox } from "./combobox";
-import { isGroup, normalizeOptions, type FieldGroup, type FieldSpec, type Option } from "./config";
-import type { FormController, ResolvedField } from "./core";
+import { isCheckboxGroup, isGroup, normalizeOptions, type FieldGroup, type FieldSpec } from "./config";
+import { isEditable, type FormController, type ResolvedField } from "./core";
 
 export interface FormRenderer {
   mount(host: HTMLElement, controller: FormController): () => void;
 }
 
 let instanceCount = 0;
+
+/** Attributes passed from the config to the control as they are. */
+const ATTRIBUTES = ["autocomplete", "placeholder", "minlength", "maxlength", "inputmode", "spellcheck", "autocapitalize"] as const;
+const PROPERTIES: Partial<Record<(typeof ATTRIBUTES)[number], string>> = { minlength: "minLength", maxlength: "maxLength", inputmode: "inputMode" };
+
+function setAttributes(input: HTMLElement, spec: FieldSpec) {
+  for (const attribute of ATTRIBUTES) {
+    const value = (spec as unknown as Record<string, unknown>)[PROPERTIES[attribute] ?? attribute];
+    if (value !== undefined) input.setAttribute(attribute, String(value));
+  }
+}
 
 const visuallyHidden =
   "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
@@ -21,11 +31,6 @@ interface Parts {
   hintId?: string;
   error: HTMLElement;
   errorText: HTMLElement;
-  combobox?: Combobox;
-  /** A combobox's lowercase label → value for every option known so far, so typing a label counts as picking it. */
-  byLabel?: Map<string, string>;
-  /** Someone has typed in the combobox. */
-  typed?: boolean;
 }
 
 /**
@@ -60,7 +65,7 @@ export const htmlRenderer: FormRenderer = {
 
     const marker = (spec: FieldSpec) => {
       const wanted = (config.mark ?? "optional") === "optional" ? !spec.required : spec.required;
-      if (!wanted || spec.kind === "checkbox") return [];
+      if (!wanted || !isEditable(spec) || (spec.type === "checkbox" && !spec.options)) return [];
       const text = spec.required ? labels.required : labels.optional;
       return [" ", el("span", { className: "trope-form__marker" }, text)];
     };
@@ -84,10 +89,11 @@ export const htmlRenderer: FormRenderer = {
       const { error, errorText } = errorBox(fieldId);
       const base = { field, error, errorText, hintId: hint?.id };
 
-      if (spec.kind === "radio" || spec.kind === "checkboxes") {
-        const type = spec.kind === "radio" ? "radio" : "checkbox";
-        const inputs = normalizeOptions(spec.options).map((option, i) => {
-          const input = el("input", { type, id: `${fieldId}-${i}`, name: spec.name, value: option.value });
+      if (spec.type === "radio" || isCheckboxGroup(spec)) {
+        const { type } = spec;
+        const choices = normalizeOptions(spec.options);
+        const inputs = choices.map((option, i) => {
+          const input = el("input", { type, id: `${fieldId}-${i}`, name: spec.name, value: option.value, disabled: !!option.disabled });
           input.addEventListener("change", () => {
             if (type === "radio") controller.setValue(spec.name, input.value);
             else controller.setValue(spec.name, inputs.filter((x) => x.checked).map((x) => x.value));
@@ -100,20 +106,21 @@ export const htmlRenderer: FormRenderer = {
           "div",
           { className: "trope-form__options" },
           ...inputs.map((input, i) =>
-            el("div", { className: "trope-form__option" }, input, el("label", { htmlFor: input.id }, normalizeOptions(spec.options)[i]!.label)),
+            el("div", { className: "trope-form__option" }, input, el("label", { htmlFor: input.id }, choices[i]!.label)),
           ),
         );
-        const fieldset = el("fieldset", { className: `trope-form__field trope-form__field--${spec.kind}` }, legend);
+        const modifier = type === "radio" ? "radio" : "checkboxes";
+        const fieldset = el("fieldset", { className: `trope-form__field trope-form__field--${modifier}`, disabled: !!spec.disabled }, legend);
         if (hint) fieldset.append(hint);
         fieldset.append(error, options);
         parts.set(spec.name, { ...base, wrapper: fieldset, describes: fieldset, inputs });
         return fieldset;
       }
 
-      const wrapper = el("div", { className: `trope-form__field trope-form__field--${spec.kind}` });
+      const wrapper = el("div", { className: `trope-form__field trope-form__field--${spec.type}` });
       let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
-      if (spec.kind === "checkbox") {
+      if (spec.type === "checkbox") {
         const box = el("input", { type: "checkbox", id: fieldId, name: spec.name, required: !!spec.required });
         box.addEventListener("change", () => {
           controller.setValue(spec.name, box.checked);
@@ -123,25 +130,22 @@ export const htmlRenderer: FormRenderer = {
         wrapper.append(error, el("div", { className: "trope-form__option" }, box, el("label", { htmlFor: fieldId }, spec.label, ...marker(spec))));
         if (hint) wrapper.append(hint);
       } else {
-        if (spec.kind === "textarea") {
+        if (spec.type === "textarea") {
           input = el("textarea", { id: fieldId, name: spec.name, rows: spec.rows ?? 5 });
-        } else if (spec.kind === "select") {
+        } else if (spec.type === "select") {
           const select = el("select", { id: fieldId, name: spec.name });
           select.append(
             el("option", { value: "" }, labels.choose),
-            ...normalizeOptions(spec.options).map((o) => el("option", { value: o.value }, o.label)),
+            ...normalizeOptions(spec.options).map((o) => el("option", { value: o.value, disabled: !!o.disabled }, o.label)),
           );
           input = select;
         } else {
           const text = el("input", { id: fieldId, name: spec.name });
-          switch (spec.kind) {
+          switch (spec.type) {
             case "number":
               // Text with a numeric keyboard: type="number" spins on scroll and hides bad input.
               text.type = "text";
-              text.inputMode = spec.step !== undefined && !Number.isInteger(spec.step) ? "decimal" : "numeric";
-              break;
-            case "combobox":
-              text.type = "text";
+              text.inputMode = Number.isInteger(spec.step ?? 1) ? "numeric" : "decimal";
               break;
             case "email":
               text.type = "email";
@@ -152,25 +156,30 @@ export const htmlRenderer: FormRenderer = {
               text.autocomplete ||= "tel";
               break;
             default:
-              text.type = spec.kind;
+              text.type = spec.type;
           }
-          if (spec.kind === "email" || spec.kind === "url") {
+          if (spec.type === "email" || spec.type === "url") {
             text.spellcheck = false;
             text.autocapitalize = "none";
           }
-          if (spec.kind === "date") {
+          if (spec.type === "date" || spec.type === "time" || spec.type === "datetime-local") {
             if (spec.min) text.min = spec.min;
             if (spec.max) text.max = spec.max;
           }
+          if ("list" in spec && spec.list) {
+            const datalist = el("datalist", { id: `${fieldId}-list` }, ...spec.list.map((value) => el("option", { value })));
+            text.setAttribute("list", datalist.id);
+            wrapper.append(datalist);
+          }
           input = text;
         }
-        if ("autocomplete" in spec && spec.autocomplete) input.setAttribute("autocomplete", spec.autocomplete);
-        if ("maxLength" in spec && spec.maxLength) input.setAttribute("maxlength", String(spec.maxLength));
+        setAttributes(input, spec);
+        if ("readOnly" in spec && spec.readOnly) input.toggleAttribute("readonly", true);
         input.required = !!spec.required;
 
         const isText = !(input instanceof HTMLSelectElement);
         input.addEventListener(isText ? "input" : "change", () => {
-          if (spec.kind !== "combobox") controller.setValue(spec.name, input.value);
+          controller.setValue(spec.name, input.value);
           if (!isText) controller.touch(spec.name);
         });
         input.addEventListener("blur", () => {
@@ -182,43 +191,14 @@ export const htmlRenderer: FormRenderer = {
         wrapper.append(error, input);
       }
 
-      const entry: Parts = { ...base, wrapper, describes: input, inputs: [input] };
-      parts.set(spec.name, entry);
-
-      if (spec.kind === "combobox" && input instanceof HTMLInputElement) {
-        const source = Array.isArray(spec.options) ? filterOptions(normalizeOptions(spec.options)) : spec.options;
-        const byLabel = (entry.byLabel = new Map<string, string>());
-        const remember = (found: Option[]) => {
-          controller.rememberOptions(spec.name, found);
-          for (const o of found) byLabel.set(o.label.trim().toLowerCase(), o.value);
-        };
-        if (Array.isArray(spec.options)) remember(normalizeOptions(spec.options));
-        entry.combobox = attachCombobox({
-          input,
-          labels,
-          source: async (query: string) => {
-            const found = await source(query);
-            remember(found);
-            return found;
-          },
-          onSelect: (option) => {
-            controller.setValue(spec.name, option.value);
-            controller.touch(spec.name);
-          },
-          // Anything that isn't an option's label is kept as typed; validation decides whether
-          // that's allowed (allowCustom).
-          onText: (text) => {
-            entry.typed = true;
-            controller.setValue(spec.name, byLabel.get(text.trim().toLowerCase()) ?? text);
-          },
-        });
-      }
+      input.disabled = !!spec.disabled;
+      parts.set(spec.name, { ...base, wrapper, describes: input, inputs: [input] });
       return wrapper;
     }
 
     for (const item of config.fields) {
       if (isGroup(item)) {
-        const legend = el("legend", { className: "trope-form__group-legend" }, item.group);
+        const legend = el("legend", { className: "trope-form__group-legend" }, item.legend);
         const fieldset = el("fieldset", { className: "trope-form__group" }, legend);
         if (item.hint) fieldset.append(el("p", { className: "trope-form__hint" }, item.hint));
         for (const field of controller.fields.filter((f) => f.group === item)) fieldset.append(renderField(field));
@@ -272,19 +252,12 @@ export const htmlRenderer: FormRenderer = {
       for (const [name, p] of parts) {
         conceal(p.wrapper, !controller.isVisible(p.field));
         const value = state.values[name];
-        const kind = p.field.spec.kind;
+        const { spec } = p.field;
         for (const input of p.inputs) {
-          if (kind === "checkbox") (input as HTMLInputElement).checked = !!value;
-          else if (kind === "radio") (input as HTMLInputElement).checked = input.value === value;
-          else if (kind === "checkboxes") (input as HTMLInputElement).checked = Array.isArray(value) && value.includes(input.value);
-          else if (kind === "combobox") {
-            // Show the option's label, but never rewrite the text while someone is typing.
-            const text = String(value ?? "");
-            const label = controller.optionLabel(name, text);
-            if (label !== undefined) p.byLabel?.set(label.trim().toLowerCase(), text);
-            const shown = label ?? text;
-            if ((document.activeElement !== input || !p.typed) && input.value !== shown) input.value = shown;
-          } else if (input.value !== String(value ?? "")) {
+          if (spec.type === "radio") (input as HTMLInputElement).checked = input.value === value;
+          else if (isCheckboxGroup(spec)) (input as HTMLInputElement).checked = Array.isArray(value) && value.includes(input.value);
+          else if (spec.type === "checkbox") (input as HTMLInputElement).checked = !!value;
+          else if (input.value !== String(value ?? "")) {
             input.value = String(value ?? "");
           }
         }
@@ -331,7 +304,6 @@ export const htmlRenderer: FormRenderer = {
 
     return () => {
       unsubscribe();
-      for (const p of parts.values()) p.combobox?.destroy();
       form.remove();
     };
   },

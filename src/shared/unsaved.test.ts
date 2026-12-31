@@ -40,11 +40,11 @@ describe("a form's unsaved changes", () => {
     el.config = defineForm({
       name: "beer",
       fields: [
-        { kind: "text", name: "name", label: "Name", required: true },
-        { kind: "number", name: "abv", label: "ABV" },
-        { kind: "checkboxes", name: "hops", label: "Hops", options: ["citra", "saaz"] },
-        { kind: "checkbox", name: "gift", label: "Gift" },
-        { kind: "text", name: "note", label: "Note", showWhen: (v) => v.gift === true },
+        { type: "text", name: "name", label: "Name", required: true },
+        { type: "number", name: "abv", label: "ABV" },
+        { type: "checkbox", name: "hops", label: "Hops", options: ["citra", "saaz"] },
+        { type: "checkbox", name: "gift", label: "Gift" },
+        { type: "text", name: "note", label: "Note", showWhen: (v) => v.gift === true },
       ],
       initialValues: { name: "Stout", abv: 5, hops: ["saaz", "citra"] },
       onSubmit: () => {},
@@ -163,8 +163,8 @@ describe("a wizard's unsaved changes", () => {
       name: "brew",
       title: "Brew",
       steps: [
-        { id: "beer", title: "Beer", fields: [{ kind: "text", name: "name", label: "Name" }] },
-        { id: "size", title: "Size", fields: [{ kind: "number", name: "litres", label: "Litres" }] },
+        { id: "beer", title: "Beer", fields: [{ type: "text", name: "name", label: "Name" }] },
+        { id: "size", title: "Size", fields: [{ type: "number", name: "litres", label: "Litres" }] },
       ],
       initialValues: { name: "Stout" },
       onSubmit: () => {},

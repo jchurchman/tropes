@@ -317,11 +317,31 @@ Between the provider buttons and the form.
 
 ### AuthMessages
 
+Named after the browser's `ValidityState` where it has the same check.
+
 #### Extends
 
 - [`FormMessages`](../form.md#formmessages)
 
 #### Properties
+
+##### badInput
+
+> **badInput**: (`label`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`badInput`](../form.md#badinput)
 
 ##### checkRequired
 
@@ -369,24 +389,6 @@ A required single checkbox, such as agreeing to terms.
 
 [`FormMessages`](../form.md#formmessages).[`invalidEmail`](../form.md#invalidemail)
 
-##### invalidNumber
-
-> **invalidNumber**: (`label`) => `string`
-
-###### Parameters
-
-###### label
-
-`string`
-
-###### Returns
-
-`string`
-
-###### Inherited from
-
-[`FormMessages`](../form.md#formmessages).[`invalidNumber`](../form.md#invalidnumber)
-
 ##### invalidUrl
 
 > **invalidUrl**: `string`
@@ -417,9 +419,9 @@ A required single checkbox, such as agreeing to terms.
 
 [`FormMessages`](../form.md#formmessages).[`notAnOption`](../form.md#notanoption)
 
-##### pattern
+##### patternMismatch
 
-> **pattern**: (`label`) => `string`
+> **patternMismatch**: (`label`) => `string`
 
 ###### Parameters
 
@@ -433,7 +435,53 @@ A required single checkbox, such as agreeing to terms.
 
 ###### Inherited from
 
-[`FormMessages`](../form.md#formmessages).[`pattern`](../form.md#pattern)
+[`FormMessages`](../form.md#formmessages).[`patternMismatch`](../form.md#patternmismatch)
+
+##### rangeOverflow
+
+> **rangeOverflow**: (`label`, `max`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### max
+
+`string` \| `number`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`rangeOverflow`](../form.md#rangeoverflow)
+
+##### rangeUnderflow
+
+> **rangeUnderflow**: (`label`, `min`) => `string`
+
+`min` is text for a date or time.
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### min
+
+`string` \| `number`
+
+###### Returns
+
+`string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`rangeUnderflow`](../form.md#rangeunderflow)
 
 ##### required
 
@@ -453,17 +501,9 @@ A required single checkbox, such as agreeing to terms.
 
 [`FormMessages`](../form.md#formmessages).[`required`](../form.md#required-5)
 
-##### submitFailed
+##### stepMismatch
 
-> **submitFailed**: `string`
-
-###### Inherited from
-
-[`FormMessages`](../form.md#formmessages).[`submitFailed`](../form.md#submitfailed)
-
-##### tooLarge
-
-> **tooLarge**: (`label`, `max`) => `string`
+> **stepMismatch**: (`label`, `step`, `min?`) => `string`
 
 ###### Parameters
 
@@ -471,9 +511,13 @@ A required single checkbox, such as agreeing to terms.
 
 `string`
 
-###### max
+###### step
 
-`string` \| `number`
+`number`
+
+###### min?
+
+`number`
 
 ###### Returns
 
@@ -481,7 +525,15 @@ A required single checkbox, such as agreeing to terms.
 
 ###### Inherited from
 
-[`FormMessages`](../form.md#formmessages).[`tooLarge`](../form.md#toolarge)
+[`FormMessages`](../form.md#formmessages).[`stepMismatch`](../form.md#stepmismatch)
+
+##### submitFailed
+
+> **submitFailed**: `string`
+
+###### Inherited from
+
+[`FormMessages`](../form.md#formmessages).[`submitFailed`](../form.md#submitfailed)
 
 ##### tooLong
 
@@ -526,28 +578,6 @@ A required single checkbox, such as agreeing to terms.
 ###### Inherited from
 
 [`FormMessages`](../form.md#formmessages).[`tooShort`](../form.md#tooshort)
-
-##### tooSmall
-
-> **tooSmall**: (`label`, `min`) => `string`
-
-###### Parameters
-
-###### label
-
-`string`
-
-###### min
-
-`string` \| `number`
-
-###### Returns
-
-`string`
-
-###### Inherited from
-
-[`FormMessages`](../form.md#formmessages).[`tooSmall`](../form.md#toosmall)
 
 ***
 
@@ -627,56 +657,15 @@ The Cancel button: calls the config's onCancel.
 
 `boolean`
 
-##### optionLabel()
-
-> **optionLabel**(`name`, `value`): `string` \| `undefined`
-
-The label for a combobox value, if it's known. For the value the form opened with, this asks the
-field's `labelFor`, and tells subscribers if the answer comes later.
-
-###### Parameters
-
-###### name
-
-`string`
-
-###### value
-
-`string`
-
-###### Returns
-
-`string` \| `undefined`
-
 ##### output()
 
 > **output**(): [`Values`](../form.md#values-1)
 
-The values onSubmit would receive: visible fields only, numbers as numbers.
+The values onSubmit would receive: visible fields that aren't disabled, numbers as numbers.
 
 ###### Returns
 
 [`Values`](../form.md#values-1)
-
-##### rememberOptions()
-
-> **rememberOptions**(`name`, `options`): `void`
-
-Tell the core about options a combobox has shown, so it can check the value is one of them.
-
-###### Parameters
-
-###### name
-
-`string`
-
-###### options
-
-[`Option`](../list-detail.md#option)[]
-
-###### Returns
-
-`void`
 
 ##### reset()
 

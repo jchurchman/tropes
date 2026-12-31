@@ -41,7 +41,7 @@ document.querySelector("trope-shell").config = defineShell({
 |---|---|
 | `brand` | `{ label, href, logo? }`, top left. The logo is decorative (`alt=""`); the label names the link. |
 | `description` | A sentence or two, used in `llms.txt`. |
-| `nav` | `{ label, href, description?, active? }[]`, the primary navigation. See [Current links](#current-links) for `active`. |
+| `nav` | `{ label, href, description?, active? }[]`, the primary navigation. See [Current links](#current-links) for `active`. Links also take HTML's `target`, `rel`, `download` and `hreflang`; `onNavigate` isn't called for downloads or other tabs. |
 | `sidebar` | `{ label, links }[]`. Omit for no sidebar. |
 | `footer.groups` | `{ label, links }[]`. Default: one group, headed by the brand, holding `nav`. |
 | `footer.note` | A line under the footer links. |

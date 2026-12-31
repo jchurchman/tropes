@@ -6,20 +6,10 @@ export { normalizeOptions, type Option } from "../shared/options";
 
 export type Values = Record<string, unknown>;
 
-export type FieldKind =
-  | "text"
-  | "email"
-  | "url"
-  | "tel"
-  | "password"
-  | "number"
-  | "date"
-  | "textarea"
-  | "select"
-  | "combobox"
-  | "radio"
-  | "checkbox"
-  | "checkboxes";
+/** The browser's own attributes, by their DOM names and types. */
+type Attributes<Element, Name extends keyof Element> = Partial<Pick<Element, Name>>;
+
+type TextAttributes = "autocomplete" | "placeholder" | "readOnly" | "minLength" | "maxLength" | "inputMode" | "spellcheck" | "autocapitalize";
 
 interface FieldBase {
   /** Key in the submitted values. Must be unique, and safe in an HTML id. */
@@ -28,6 +18,8 @@ interface FieldBase {
   /** Help text under the label, read out with the field. */
   hint?: string;
   required?: boolean;
+  /** As in HTML, a disabled field can't be focused, and isn't checked or submitted. */
+  disabled?: boolean;
   /** Explains the field to agents. Defaults to the hint. */
   description?: string;
   /** Show the field only when this returns true. Hidden fields aren't validated or submitted. */
@@ -36,66 +28,73 @@ interface FieldBase {
   validate?: (value: unknown, values: Values) => string | undefined;
 }
 
-export interface TextField extends FieldBase {
-  kind: "text" | "email" | "url" | "tel" | "password" | "textarea";
-  /** An HTML autocomplete token, e.g. "given-name", "street-address", "new-password". */
-  autocomplete?: string;
-  minLength?: number;
-  maxLength?: number;
-  pattern?: RegExp;
+interface InputField extends FieldBase, Attributes<HTMLInputElement, TextAttributes | "pattern"> {
   /** Shown when `pattern` doesn't match. */
   patternMessage?: string;
-  /** Visible rows, for textarea. */
-  rows?: number;
 }
 
-export interface NumberField extends FieldBase {
-  kind: "number";
+export interface TextField extends InputField {
+  type: "text" | "email" | "url" | "tel";
+  /** Suggestions, offered in a native `<datalist>`. Other values are still accepted. */
+  list?: readonly string[];
+}
+
+export interface PasswordField extends InputField {
+  type: "password";
+}
+
+export interface TextareaField extends FieldBase, Attributes<HTMLTextAreaElement, TextAttributes | "rows"> {
+  type: "textarea";
+}
+
+/** `min`, `max` and `step` are numbers here, where the DOM has them as text. */
+export interface NumberField extends FieldBase, Attributes<HTMLInputElement, "autocomplete" | "placeholder" | "readOnly" | "inputMode"> {
+  type: "number";
   min?: number;
   max?: number;
-  step?: number;
-  autocomplete?: string;
+  /** Values must be this far apart, counted from `min` or 0. Default "any": no check. */
+  step?: number | "any";
 }
 
-export interface DateField extends FieldBase {
-  kind: "date";
-  /** ISO dates, YYYY-MM-DD. */
-  min?: string;
-  max?: string;
-  autocomplete?: string;
+/** `min` and `max` are written as the value is: "2026-12-31", "09:30" or "2026-12-31T09:30". */
+export interface DateField extends FieldBase, Attributes<HTMLInputElement, "autocomplete" | "readOnly" | "min" | "max"> {
+  type: "date" | "time" | "datetime-local";
 }
 
-export interface ChoiceField extends FieldBase {
-  kind: "select" | "radio" | "checkboxes";
-  options: (Option | string)[];
+export interface ChoiceField extends FieldBase, Attributes<HTMLSelectElement, "autocomplete"> {
+  type: "select" | "radio";
+  options: readonly (Option | string)[];
 }
 
-export interface ComboboxField extends FieldBase {
-  kind: "combobox";
-  /** A fixed list, or a function that finds options for what's been typed. */
-  options: (Option | string)[] | ((query: string) => Option[] | Promise<Option[]>);
-  /**
-   * The label for a stored value, when `options` looks them up: the form can't know that "7" means
-   * "Ana" until a search has returned it. Asked for the value the form opened with, and by agent
-   * tools to check a value. Undefined means there's no such option.
-   */
-  labelFor?: (value: string) => string | undefined | Promise<string | undefined>;
-  /** Accept text that isn't one of the options. Default false: the value must be an option. */
-  allowCustom?: boolean;
-  autocomplete?: string;
-}
-
+/** One checkbox: its value is a boolean. */
 export interface CheckboxField extends FieldBase {
-  kind: "checkbox";
+  type: "checkbox";
+  options?: undefined;
 }
 
-export type FieldSpec = TextField | NumberField | DateField | ChoiceField | ComboboxField | CheckboxField;
+/** A checkbox with `options` is a group: its value is an array of those checked. */
+export interface CheckboxGroupField extends FieldBase {
+  type: "checkbox";
+  options: readonly (Option | string)[];
+}
+
+export type FieldSpec =
+  | TextField
+  | PasswordField
+  | TextareaField
+  | NumberField
+  | DateField
+  | ChoiceField
+  | CheckboxField
+  | CheckboxGroupField;
+
+export type FieldType = FieldSpec["type"];
 
 /** Fields grouped under a heading, drawn as a <fieldset> with a <legend>. */
 export interface FieldGroup {
-  group: string;
+  legend: string;
   hint?: string;
-  fields: FieldSpec[];
+  fields: readonly FieldSpec[];
   showWhen?: (values: Values) => boolean;
 }
 
@@ -116,10 +115,9 @@ export interface FormLabels {
   required: string;
   optional: string;
   summaryTitle: string;
-  noResults: string;
-  results: (n: number) => string;
 }
 
+/** Named after the browser's `ValidityState` where it has the same check. */
 export interface FormMessages {
   required: (label: string) => string;
   chooseRequired: (label: string) => string;
@@ -127,12 +125,14 @@ export interface FormMessages {
   checkRequired: (label: string) => string;
   invalidEmail: string;
   invalidUrl: string;
-  invalidNumber: (label: string) => string;
+  badInput: (label: string) => string;
   tooShort: (label: string, min: number) => string;
   tooLong: (label: string, max: number) => string;
-  tooSmall: (label: string, min: number | string) => string;
-  tooLarge: (label: string, max: number | string) => string;
-  pattern: (label: string) => string;
+  /** `min` is text for a date or time. */
+  rangeUnderflow: (label: string, min: number | string) => string;
+  rangeOverflow: (label: string, max: number | string) => string;
+  stepMismatch: (label: string, step: number, min?: number) => string;
+  patternMismatch: (label: string) => string;
   notAnOption: (label: string) => string;
   submitFailed: string;
 }
@@ -169,8 +169,13 @@ export function defineForm<const F extends Fields>(
   return config as unknown as FormConfig;
 }
 
+/** Whether a field takes several values: a checkbox with options. */
+export function isCheckboxGroup(spec: FieldSpec): spec is CheckboxGroupField {
+  return spec.type === "checkbox" && spec.options !== undefined;
+}
+
 export function isGroup(item: FieldSpec | FieldGroup): item is FieldGroup {
-  return "group" in item;
+  return "legend" in item;
 }
 
 export function resolveLabels(config: FormConfig): FormLabels {
@@ -183,8 +188,6 @@ export function resolveLabels(config: FormConfig): FormLabels {
     required: "(required)",
     optional: "(optional)",
     summaryTitle: "There is a problem",
-    noResults: "No matches",
-    results: (n) => `${n} ${n === 1 ? "result" : "results"} available`,
     ...config.labels,
   };
 }
@@ -206,12 +209,13 @@ export function resolveMessages(config: FormConfig): FormMessages {
     checkRequired: (label) => `Select “${plain(label)}” to continue.`,
     invalidEmail: "Enter an email address like name@example.com.",
     invalidUrl: "Enter a web address starting with https://.",
-    invalidNumber: (label) => `${plain(label)} must be a number.`,
+    badInput: (label) => `${plain(label)} must be a number.`,
     tooShort: (label, min) => `${plain(label)} must be at least ${min} characters.`,
     tooLong: (label, max) => `${plain(label)} must be ${max} characters or fewer.`,
-    tooSmall: (label, min) => `${plain(label)} must be ${min} or more.`,
-    tooLarge: (label, max) => `${plain(label)} must be ${max} or less.`,
-    pattern: (label) => `Enter ${inSentence(label)} in the right format.`,
+    rangeUnderflow: (label, min) => `${plain(label)} must be ${min} or ${typeof min === "string" ? "later" : "more"}.`,
+    rangeOverflow: (label, max) => `${plain(label)} must be ${max} or ${typeof max === "string" ? "earlier" : "less"}.`,
+    stepMismatch: (label, step, min) => `${plain(label)} must go up in steps of ${step}${min ? `, starting from ${min}` : ""}.`,
+    patternMismatch: (label) => `Enter ${inSentence(label)} in the right format.`,
     notAnOption: (label) => `Choose ${inSentence(label)} from the list.`,
     submitFailed: "Something went wrong. Please try again.",
     ...config.messages,

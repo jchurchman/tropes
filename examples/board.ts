@@ -13,7 +13,7 @@ const api = pretendApi<Card>([
   { id: "1", title: "Kanban board", status: "doing", trope: "board", owner: "Ana" },
   { id: "2", title: "Cookie consent", status: "done", trope: "consent", owner: "Ben" },
   { id: "3", title: "Command palette", status: "done", trope: "command", owner: "Ana" },
-  { id: "4", title: "Ship tabs", status: "todo", trope: "tabs", owner: "Ben" },
+  { id: "4", title: "Ship server rendering", status: "todo", trope: "shell", owner: "Ben" },
   { id: "5", title: "Write board docs", status: "todo", trope: "docs", owner: "Ana" },
   { id: "6", title: "Publish to npm", status: "todo", trope: "release", owner: "Ben" },
 ], "id");
@@ -51,7 +51,7 @@ board.config = defineBoard<Card>({
   search: ["title", "trope"],
   filters: ["owner"],
   onMove: async (card, to) => {
-    if (card.id === "4") return { error: "Couldn't move “Ship tabs”: the server said no." };
+    if (card.id === "4") return { error: "Couldn't move “Ship server rendering”: the server said no." };
     const next = withMove(card, to);
     await api.replace(next);
     show(next);

@@ -1,4 +1,4 @@
-export interface NavLink {
+export interface NavLink extends Partial<Pick<HTMLAnchorElement, "target" | "rel" | "download" | "hreflang">> {
   label: string;
   href: string;
   /** Explains the page to agents (used in llms.txt). */

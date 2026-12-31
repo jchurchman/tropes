@@ -1168,11 +1168,11 @@ Focus the heading, now or as soon as the item (or "doesn't exist") is shown.
 
 #### Properties
 
-##### hint?
+##### disabled?
 
-> `optional` **hint?**: `string`
+> `optional` **disabled?**: `boolean`
 
-Extra text shown after the label in a combobox list, e.g. a group or a shortcut.
+Shown in a form, but can't be chosen. A form that opens with it keeps it.
 
 ##### label
 

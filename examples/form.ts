@@ -1,63 +1,39 @@
 import { createFormTool, defineForm, defineFormElement, type TropeFormElement } from "../src/form";
 
-const languages = ["TypeScript", "JavaScript", "Rust", "Go", "Python", "Swift", "Kotlin", "Ruby", "Elixir", "Zig"];
-
-const people = [
-  { value: "7", label: "Ana Ortiz" },
-  { value: "8", label: "Ben Okafor" },
-  { value: "9", label: "Cleo Park" },
-];
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 const project = defineForm({
   name: "add_project",
   title: "Add a project",
   description: "Add a project to the portfolio.",
   fields: [
-    { kind: "text", name: "name", label: "Project name", required: true, maxLength: 60 },
-    { kind: "url", name: "repo", label: "Repository URL", hint: "A link to the code, if it's public." },
-    { kind: "textarea", name: "summary", label: "Summary", required: true, hint: "One or two sentences.", maxLength: 280, rows: 3 },
+    { type: "text", name: "name", label: "Project name", required: true, maxLength: 60 },
+    { type: "url", name: "repo", label: "Repository URL", hint: "A link to the code, if it's public." },
+    { type: "textarea", name: "summary", label: "Summary", required: true, hint: "One or two sentences.", maxLength: 280, rows: 3 },
+    { type: "text", name: "id", label: "Project number", disabled: true, hint: "Given out when you save." },
+    { type: "select", name: "lead", label: "Project lead", options: [{ value: "7", label: "Ana Ortiz" }, { value: "8", label: "Ben Okafor" }, { value: "9", label: "Cleo Park", disabled: true }] },
+    { type: "radio", name: "status", label: "Status", required: true, options: ["Active", "Planning", "Paused"] },
+    { type: "text", name: "pausedWhy", label: "Why is it paused?", required: true, showWhen: (v) => v.status === "Paused" },
     {
-      kind: "combobox",
-      name: "lead",
-      label: "Project lead",
-      hint: "Starts as a stored id, “7”, until the pretend server says who that is.",
-      options: async (query) => {
-        await pause(120);
-        return people.filter((p) => p.label.toLowerCase().includes(query.trim().toLowerCase()));
-      },
-      labelFor: async (id) => {
-        await pause(1000);
-        return people.find((p) => p.value === id)?.label;
-      },
-    },
-    { kind: "radio", name: "status", label: "Status", required: true, options: ["Active", "Planning", "Paused"] },
-    { kind: "text", name: "pausedWhy", label: "Why is it paused?", required: true, showWhen: (v) => v.status === "Paused" },
-    {
-      group: "Details",
+      legend: "Details",
       fields: [
         {
-          kind: "combobox",
+          type: "text",
           name: "language",
           label: "Main language",
           required: true,
-          hint: "Start typing, then use the arrow keys.",
-          // Pretend this asks a server.
-          options: async (query) => {
-            await new Promise((r) => setTimeout(r, 120));
-            const q = query.trim().toLowerCase();
-            return languages.filter((l) => l.toLowerCase().includes(q)).map((l) => ({ value: l.toLowerCase(), label: l }));
-          },
+          hint: "Pick a suggestion or type your own.",
+          placeholder: "TypeScript",
+          list: ["TypeScript", "JavaScript", "Rust", "Go", "Python", "Swift", "Kotlin", "Ruby", "Elixir", "Zig"],
         },
-        { kind: "checkboxes", name: "platforms", label: "Platforms", options: ["Web", "iOS", "Android", "Desktop", "CLI"] },
-        { kind: "date", name: "started", label: "Date started", max: "2026-12-31" },
-        { kind: "number", name: "hours", label: "Hours spent", min: 0, max: 10000, hint: "A rough guess is fine." },
-        { kind: "select", name: "visibility", label: "Visibility", required: true, options: ["Public", "Unlisted", "Private"] },
+        { type: "checkbox", name: "platforms", label: "Platforms", options: ["Web", "iOS", "Android", "Desktop", "CLI"] },
+        { type: "date", name: "started", label: "Date started", max: "2026-12-31" },
+        { type: "number", name: "hours", label: "Hours spent", min: 0, max: 10000, step: 5, hint: "To the nearest 5." },
+        { type: "time", name: "standup", label: "Daily check-in", min: "08:00", max: "18:00" },
+        { type: "select", name: "visibility", label: "Visibility", required: true, options: ["Public", "Unlisted", "Private"] },
       ],
     },
-    { kind: "checkbox", name: "confirm", label: "This is my own work", required: true },
+    { type: "checkbox", name: "confirm", label: "This is my own work", required: true },
   ],
-  initialValues: { lead: "7" },
+  initialValues: { id: "Not set yet", lead: "7" },
   onSubmit: async (values) => {
     await new Promise((r) => setTimeout(r, 400));
     if (values.name.toLowerCase() === "tropes") return { fieldErrors: { name: "That project is already listed." } };

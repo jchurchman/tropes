@@ -125,6 +125,8 @@ Whether leaving now would lose changes. False while a submit is being saved, and
 
 ### CheckboxField
 
+One checkbox: its value is a boolean.
+
 #### Extends
 
 - `FieldBase`
@@ -141,6 +143,16 @@ Explains the field to agents. Defaults to the hint.
 
 `FieldBase.description`
 
+##### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+As in HTML, a disabled field can't be focused, and isn't checked or submitted.
+
+###### Inherited from
+
+`FieldBase.disabled`
+
 ##### hint?
 
 > `optional` **hint?**: `string`
@@ -150,10 +162,6 @@ Help text under the label, read out with the field.
 ###### Inherited from
 
 `FieldBase.hint`
-
-##### kind
-
-> **kind**: `"checkbox"`
 
 ##### label
 
@@ -172,6 +180,10 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 ###### Inherited from
 
 `FieldBase.name`
+
+##### options?
+
+> `optional` **options?**: `undefined`
 
 ##### required?
 
@@ -200,6 +212,130 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 ###### Inherited from
 
 `FieldBase.showWhen`
+
+##### type
+
+> **type**: `"checkbox"`
+
+##### validate?
+
+> `optional` **validate?**: (`value`, `values`) => `string` \| `undefined`
+
+Extra check after the built-in ones. Return an error message, or nothing.
+
+###### Parameters
+
+###### value
+
+`unknown`
+
+###### values
+
+[`Values`](#values-1)
+
+###### Returns
+
+`string` \| `undefined`
+
+###### Inherited from
+
+`FieldBase.validate`
+
+***
+
+### CheckboxGroupField
+
+A checkbox with `options` is a group: its value is an array of those checked.
+
+#### Extends
+
+- `FieldBase`
+
+#### Properties
+
+##### description?
+
+> `optional` **description?**: `string`
+
+Explains the field to agents. Defaults to the hint.
+
+###### Inherited from
+
+`FieldBase.description`
+
+##### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+As in HTML, a disabled field can't be focused, and isn't checked or submitted.
+
+###### Inherited from
+
+`FieldBase.disabled`
+
+##### hint?
+
+> `optional` **hint?**: `string`
+
+Help text under the label, read out with the field.
+
+###### Inherited from
+
+`FieldBase.hint`
+
+##### label
+
+> **label**: `string`
+
+###### Inherited from
+
+`FieldBase.label`
+
+##### name
+
+> **name**: `string`
+
+Key in the submitted values. Must be unique, and safe in an HTML id.
+
+###### Inherited from
+
+`FieldBase.name`
+
+##### options
+
+> **options**: readonly (`string` \| [`Option`](list-detail.md#option))[]
+
+##### required?
+
+> `optional` **required?**: `boolean`
+
+###### Inherited from
+
+`FieldBase.required`
+
+##### showWhen?
+
+> `optional` **showWhen?**: (`values`) => `boolean`
+
+Show the field only when this returns true. Hidden fields aren't validated or submitted.
+
+###### Parameters
+
+###### values
+
+[`Values`](#values-1)
+
+###### Returns
+
+`boolean`
+
+###### Inherited from
+
+`FieldBase.showWhen`
+
+##### type
+
+> **type**: `"checkbox"`
 
 ##### validate?
 
@@ -232,6 +368,7 @@ Extra check after the built-in ones. Return an error message, or nothing.
 #### Extends
 
 - `FieldBase`
+- `Attributes`\<`HTMLSelectElement`, `"autocomplete"`\>
 
 #### Properties
 
@@ -245,6 +382,16 @@ Explains the field to agents. Defaults to the hint.
 
 `FieldBase.description`
 
+##### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+As in HTML, a disabled field can't be focused, and isn't checked or submitted.
+
+###### Inherited from
+
+`FieldBase.disabled`
+
 ##### hint?
 
 > `optional` **hint?**: `string`
@@ -254,10 +401,6 @@ Help text under the label, read out with the field.
 ###### Inherited from
 
 `FieldBase.hint`
-
-##### kind
-
-> **kind**: `"checkboxes"` \| `"select"` \| `"radio"`
 
 ##### label
 
@@ -279,7 +422,7 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 ##### options
 
-> **options**: (`string` \| [`Option`](list-detail.md#option))[]
+> **options**: readonly (`string` \| [`Option`](list-detail.md#option))[]
 
 ##### required?
 
@@ -309,183 +452,9 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 
 `FieldBase.showWhen`
 
-##### validate?
+##### type
 
-> `optional` **validate?**: (`value`, `values`) => `string` \| `undefined`
-
-Extra check after the built-in ones. Return an error message, or nothing.
-
-###### Parameters
-
-###### value
-
-`unknown`
-
-###### values
-
-[`Values`](#values-1)
-
-###### Returns
-
-`string` \| `undefined`
-
-###### Inherited from
-
-`FieldBase.validate`
-
-***
-
-### Combobox
-
-#### Properties
-
-##### element
-
-> **element**: `HTMLElement`
-
-The wrapper to insert where the input was; it holds the input, the listbox and a status region.
-
-#### Methods
-
-##### close()
-
-> **close**(): `void`
-
-###### Returns
-
-`void`
-
-##### destroy()
-
-> **destroy**(): `void`
-
-###### Returns
-
-`void`
-
-##### refresh()
-
-> **refresh**(): `Promise`\<`void`\>
-
-Search again for the input's current text now (e.g. after the options changed).
-
-###### Returns
-
-`Promise`\<`void`\>
-
-***
-
-### ComboboxField
-
-#### Extends
-
-- `FieldBase`
-
-#### Properties
-
-##### allowCustom?
-
-> `optional` **allowCustom?**: `boolean`
-
-Accept text that isn't one of the options. Default false: the value must be an option.
-
-##### autocomplete?
-
-> `optional` **autocomplete?**: `string`
-
-##### description?
-
-> `optional` **description?**: `string`
-
-Explains the field to agents. Defaults to the hint.
-
-###### Inherited from
-
-`FieldBase.description`
-
-##### hint?
-
-> `optional` **hint?**: `string`
-
-Help text under the label, read out with the field.
-
-###### Inherited from
-
-`FieldBase.hint`
-
-##### kind
-
-> **kind**: `"combobox"`
-
-##### label
-
-> **label**: `string`
-
-###### Inherited from
-
-`FieldBase.label`
-
-##### labelFor?
-
-> `optional` **labelFor?**: (`value`) => `string` \| `Promise`\<`string` \| `undefined`\> \| `undefined`
-
-The label for a stored value, when `options` looks them up: the form can't know that "7" means
-"Ana" until a search has returned it. Asked for the value the form opened with, and by agent
-tools to check a value. Undefined means there's no such option.
-
-###### Parameters
-
-###### value
-
-`string`
-
-###### Returns
-
-`string` \| `Promise`\<`string` \| `undefined`\> \| `undefined`
-
-##### name
-
-> **name**: `string`
-
-Key in the submitted values. Must be unique, and safe in an HTML id.
-
-###### Inherited from
-
-`FieldBase.name`
-
-##### options
-
-> **options**: (`string` \| [`Option`](list-detail.md#option))[] \| ((`query`) => [`Option`](list-detail.md#option)[] \| `Promise`\<[`Option`](list-detail.md#option)[]\>)
-
-A fixed list, or a function that finds options for what's been typed.
-
-##### required?
-
-> `optional` **required?**: `boolean`
-
-###### Inherited from
-
-`FieldBase.required`
-
-##### showWhen?
-
-> `optional` **showWhen?**: (`values`) => `boolean`
-
-Show the field only when this returns true. Hidden fields aren't validated or submitted.
-
-###### Parameters
-
-###### values
-
-[`Values`](#values-1)
-
-###### Returns
-
-`boolean`
-
-###### Inherited from
-
-`FieldBase.showWhen`
+> **type**: `"select"` \| `"radio"`
 
 ##### validate?
 
@@ -510,116 +479,19 @@ Extra check after the built-in ones. Return an error message, or nothing.
 ###### Inherited from
 
 `FieldBase.validate`
-
-***
-
-### ComboboxSetup
-
-#### Properties
-
-##### debounce?
-
-> `optional` **debounce?**: `number`
-
-Wait this long after typing before asking an async source. Default 150ms.
-
-##### input
-
-> **input**: `HTMLInputElement`
-
-A labelled text input. The combobox takes it over; focus never leaves it.
-
-##### labels
-
-> **labels**: `object`
-
-###### noResults
-
-> **noResults**: `string`
-
-###### results
-
-> **results**: (`n`) => `string`
-
-###### Parameters
-
-###### n
-
-`number`
-
-###### Returns
-
-`string`
-
-##### mode?
-
-> `optional` **mode?**: `"popup"` \| `"inline"`
-
-"popup" (default): the list opens while you search and closes when you pick or leave.
-"inline": the list is always shown and the best match is highlighted, so Enter picks it at
-once; Escape is left to whatever holds the input (a command palette's dialog).
-
-##### onSelect
-
-> **onSelect**: (`option`) => `void`
-
-An option was picked (Enter, click).
-
-###### Parameters
-
-###### option
-
-[`Option`](list-detail.md#option)
-
-###### Returns
-
-`void`
-
-##### onText
-
-> **onText**: (`text`) => `void`
-
-The text changed by typing.
-
-###### Parameters
-
-###### text
-
-`string`
-
-###### Returns
-
-`void`
-
-##### source
-
-> **source**: (`query`) => [`Option`](list-detail.md#option)[] \| `Promise`\<[`Option`](list-detail.md#option)[]\>
-
-Finds options for what's been typed. Called with "" to list everything.
-
-###### Parameters
-
-###### query
-
-`string`
-
-###### Returns
-
-[`Option`](list-detail.md#option)[] \| `Promise`\<[`Option`](list-detail.md#option)[]\>
 
 ***
 
 ### DateField
 
+`min` and `max` are written as the value is: "2026-12-31", "09:30" or "2026-12-31T09:30".
+
 #### Extends
 
 - `FieldBase`
+- `Attributes`\<`HTMLInputElement`, `"autocomplete"` \| `"readOnly"` \| `"min"` \| `"max"`\>
 
 #### Properties
-
-##### autocomplete?
-
-> `optional` **autocomplete?**: `string`
 
 ##### description?
 
@@ -631,6 +503,16 @@ Explains the field to agents. Defaults to the hint.
 
 `FieldBase.description`
 
+##### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+As in HTML, a disabled field can't be focused, and isn't checked or submitted.
+
+###### Inherited from
+
+`FieldBase.disabled`
+
 ##### hint?
 
 > `optional` **hint?**: `string`
@@ -641,10 +523,6 @@ Help text under the label, read out with the field.
 
 `FieldBase.hint`
 
-##### kind
-
-> **kind**: `"date"`
-
 ##### label
 
 > **label**: `string`
@@ -652,16 +530,6 @@ Help text under the label, read out with the field.
 ###### Inherited from
 
 `FieldBase.label`
-
-##### max?
-
-> `optional` **max?**: `string`
-
-##### min?
-
-> `optional` **min?**: `string`
-
-ISO dates, YYYY-MM-DD.
 
 ##### name
 
@@ -700,6 +568,10 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 ###### Inherited from
 
 `FieldBase.showWhen`
+
+##### type
+
+> **type**: `"date"` \| `"time"` \| `"datetime-local"`
 
 ##### validate?
 
@@ -735,15 +607,15 @@ Fields grouped under a heading, drawn as a <fieldset> with a <legend>.
 
 ##### fields
 
-> **fields**: [`FieldSpec`](#fieldspec)[]
-
-##### group
-
-> **group**: `string`
+> **fields**: readonly [`FieldSpec`](#fieldspec)[]
 
 ##### hint?
 
 > `optional` **hint?**: `string`
+
+##### legend
+
+> **legend**: `string`
 
 ##### showWhen?
 
@@ -895,10 +767,6 @@ The empty first choice in a select.
 
 Read before each error message, for screen readers.
 
-##### noResults
-
-> **noResults**: `string`
-
 ##### optional
 
 > **optional**: `string`
@@ -906,20 +774,6 @@ Read before each error message, for screen readers.
 ##### required
 
 > **required**: `string`
-
-##### results
-
-> **results**: (`n`) => `string`
-
-###### Parameters
-
-###### n
-
-`number`
-
-###### Returns
-
-`string`
 
 ##### submit
 
@@ -937,11 +791,27 @@ Read before each error message, for screen readers.
 
 ### FormMessages
 
+Named after the browser's `ValidityState` where it has the same check.
+
 #### Extended by
 
 - [`AuthMessages`](auth/index.md#authmessages)
 
 #### Properties
+
+##### badInput
+
+> **badInput**: (`label`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### Returns
+
+`string`
 
 ##### checkRequired
 
@@ -977,20 +847,6 @@ A required single checkbox, such as agreeing to terms.
 
 > **invalidEmail**: `string`
 
-##### invalidNumber
-
-> **invalidNumber**: (`label`) => `string`
-
-###### Parameters
-
-###### label
-
-`string`
-
-###### Returns
-
-`string`
-
 ##### invalidUrl
 
 > **invalidUrl**: `string`
@@ -1009,15 +865,53 @@ A required single checkbox, such as agreeing to terms.
 
 `string`
 
-##### pattern
+##### patternMismatch
 
-> **pattern**: (`label`) => `string`
+> **patternMismatch**: (`label`) => `string`
 
 ###### Parameters
 
 ###### label
 
 `string`
+
+###### Returns
+
+`string`
+
+##### rangeOverflow
+
+> **rangeOverflow**: (`label`, `max`) => `string`
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### max
+
+`string` \| `number`
+
+###### Returns
+
+`string`
+
+##### rangeUnderflow
+
+> **rangeUnderflow**: (`label`, `min`) => `string`
+
+`min` is text for a date or time.
+
+###### Parameters
+
+###### label
+
+`string`
+
+###### min
+
+`string` \| `number`
 
 ###### Returns
 
@@ -1037,13 +931,9 @@ A required single checkbox, such as agreeing to terms.
 
 `string`
 
-##### submitFailed
+##### stepMismatch
 
-> **submitFailed**: `string`
-
-##### tooLarge
-
-> **tooLarge**: (`label`, `max`) => `string`
+> **stepMismatch**: (`label`, `step`, `min?`) => `string`
 
 ###### Parameters
 
@@ -1051,13 +941,21 @@ A required single checkbox, such as agreeing to terms.
 
 `string`
 
-###### max
+###### step
 
-`string` \| `number`
+`number`
+
+###### min?
+
+`number`
 
 ###### Returns
 
 `string`
+
+##### submitFailed
+
+> **submitFailed**: `string`
 
 ##### tooLong
 
@@ -1090,24 +988,6 @@ A required single checkbox, such as agreeing to terms.
 ###### min
 
 `number`
-
-###### Returns
-
-`string`
-
-##### tooSmall
-
-> **tooSmall**: (`label`, `min`) => `string`
-
-###### Parameters
-
-###### label
-
-`string`
-
-###### min
-
-`string` \| `number`
 
 ###### Returns
 
@@ -1146,15 +1026,14 @@ submit goes through. Never throws for bad input; returns what went wrong instead
 
 ### NumberField
 
+`min`, `max` and `step` are numbers here, where the DOM has them as text.
+
 #### Extends
 
 - `FieldBase`
+- `Attributes`\<`HTMLInputElement`, `"autocomplete"` \| `"placeholder"` \| `"readOnly"` \| `"inputMode"`\>
 
 #### Properties
-
-##### autocomplete?
-
-> `optional` **autocomplete?**: `string`
 
 ##### description?
 
@@ -1166,6 +1045,16 @@ Explains the field to agents. Defaults to the hint.
 
 `FieldBase.description`
 
+##### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+As in HTML, a disabled field can't be focused, and isn't checked or submitted.
+
+###### Inherited from
+
+`FieldBase.disabled`
+
 ##### hint?
 
 > `optional` **hint?**: `string`
@@ -1175,10 +1064,6 @@ Help text under the label, read out with the field.
 ###### Inherited from
 
 `FieldBase.hint`
-
-##### kind
-
-> **kind**: `"number"`
 
 ##### label
 
@@ -1236,7 +1121,13 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 
 ##### step?
 
-> `optional` **step?**: `number`
+> `optional` **step?**: `number` \| `"any"`
+
+Values must be this far apart, counted from `min` or 0. Default "any": no check.
+
+##### type
+
+> **type**: `"number"`
 
 ##### validate?
 
@@ -1261,6 +1152,130 @@ Extra check after the built-in ones. Return an error message, or nothing.
 ###### Inherited from
 
 `FieldBase.validate`
+
+***
+
+### PasswordField
+
+#### Extends
+
+- `InputField`
+
+#### Properties
+
+##### description?
+
+> `optional` **description?**: `string`
+
+Explains the field to agents. Defaults to the hint.
+
+###### Inherited from
+
+`InputField.description`
+
+##### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+As in HTML, a disabled field can't be focused, and isn't checked or submitted.
+
+###### Inherited from
+
+`InputField.disabled`
+
+##### hint?
+
+> `optional` **hint?**: `string`
+
+Help text under the label, read out with the field.
+
+###### Inherited from
+
+`InputField.hint`
+
+##### label
+
+> **label**: `string`
+
+###### Inherited from
+
+`InputField.label`
+
+##### name
+
+> **name**: `string`
+
+Key in the submitted values. Must be unique, and safe in an HTML id.
+
+###### Inherited from
+
+`InputField.name`
+
+##### patternMessage?
+
+> `optional` **patternMessage?**: `string`
+
+Shown when `pattern` doesn't match.
+
+###### Inherited from
+
+`InputField.patternMessage`
+
+##### required?
+
+> `optional` **required?**: `boolean`
+
+###### Inherited from
+
+`InputField.required`
+
+##### showWhen?
+
+> `optional` **showWhen?**: (`values`) => `boolean`
+
+Show the field only when this returns true. Hidden fields aren't validated or submitted.
+
+###### Parameters
+
+###### values
+
+[`Values`](#values-1)
+
+###### Returns
+
+`boolean`
+
+###### Inherited from
+
+`InputField.showWhen`
+
+##### type
+
+> **type**: `"password"`
+
+##### validate?
+
+> `optional` **validate?**: (`value`, `values`) => `string` \| `undefined`
+
+Extra check after the built-in ones. Return an error message, or nothing.
+
+###### Parameters
+
+###### value
+
+`unknown`
+
+###### values
+
+[`Values`](#values-1)
+
+###### Returns
+
+`string` \| `undefined`
+
+###### Inherited from
+
+`InputField.validate`
 
 ***
 
@@ -1296,19 +1311,14 @@ Shown in the error summary at the top.
 
 ***
 
-### TextField
+### TextareaField
 
 #### Extends
 
 - `FieldBase`
+- `Attributes`\<`HTMLTextAreaElement`, `TextAttributes` \| `"rows"`\>
 
 #### Properties
-
-##### autocomplete?
-
-> `optional` **autocomplete?**: `string`
-
-An HTML autocomplete token, e.g. "given-name", "street-address", "new-password".
 
 ##### description?
 
@@ -1320,6 +1330,16 @@ Explains the field to agents. Defaults to the hint.
 
 `FieldBase.description`
 
+##### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+As in HTML, a disabled field can't be focused, and isn't checked or submitted.
+
+###### Inherited from
+
+`FieldBase.disabled`
+
 ##### hint?
 
 > `optional` **hint?**: `string`
@@ -1330,10 +1350,6 @@ Help text under the label, read out with the field.
 
 `FieldBase.hint`
 
-##### kind
-
-> **kind**: `"text"` \| `"email"` \| `"url"` \| `"tel"` \| `"password"` \| `"textarea"`
-
 ##### label
 
 > **label**: `string`
@@ -1341,14 +1357,6 @@ Help text under the label, read out with the field.
 ###### Inherited from
 
 `FieldBase.label`
-
-##### maxLength?
-
-> `optional` **maxLength?**: `number`
-
-##### minLength?
-
-> `optional` **minLength?**: `number`
 
 ##### name
 
@@ -1360,16 +1368,6 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 `FieldBase.name`
 
-##### pattern?
-
-> `optional` **pattern?**: `RegExp`
-
-##### patternMessage?
-
-> `optional` **patternMessage?**: `string`
-
-Shown when `pattern` doesn't match.
-
 ##### required?
 
 > `optional` **required?**: `boolean`
@@ -1377,12 +1375,6 @@ Shown when `pattern` doesn't match.
 ###### Inherited from
 
 `FieldBase.required`
-
-##### rows?
-
-> `optional` **rows?**: `number`
-
-Visible rows, for textarea.
 
 ##### showWhen?
 
@@ -1403,6 +1395,10 @@ Show the field only when this returns true. Hidden fields aren't validated or su
 ###### Inherited from
 
 `FieldBase.showWhen`
+
+##### type
+
+> **type**: `"textarea"`
 
 ##### validate?
 
@@ -1428,13 +1424,137 @@ Extra check after the built-in ones. Return an error message, or nothing.
 
 `FieldBase.validate`
 
-## Type Aliases
-
-### FieldKind
-
-> **FieldKind** = `"text"` \| `"email"` \| `"url"` \| `"tel"` \| `"password"` \| `"number"` \| `"date"` \| `"textarea"` \| `"select"` \| `"combobox"` \| `"radio"` \| `"checkbox"` \| `"checkboxes"`
-
 ***
+
+### TextField
+
+#### Extends
+
+- `InputField`
+
+#### Properties
+
+##### description?
+
+> `optional` **description?**: `string`
+
+Explains the field to agents. Defaults to the hint.
+
+###### Inherited from
+
+`InputField.description`
+
+##### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+As in HTML, a disabled field can't be focused, and isn't checked or submitted.
+
+###### Inherited from
+
+`InputField.disabled`
+
+##### hint?
+
+> `optional` **hint?**: `string`
+
+Help text under the label, read out with the field.
+
+###### Inherited from
+
+`InputField.hint`
+
+##### label
+
+> **label**: `string`
+
+###### Inherited from
+
+`InputField.label`
+
+##### list?
+
+> `optional` **list?**: readonly `string`[]
+
+Suggestions, offered in a native `<datalist>`. Other values are still accepted.
+
+##### name
+
+> **name**: `string`
+
+Key in the submitted values. Must be unique, and safe in an HTML id.
+
+###### Inherited from
+
+`InputField.name`
+
+##### patternMessage?
+
+> `optional` **patternMessage?**: `string`
+
+Shown when `pattern` doesn't match.
+
+###### Inherited from
+
+`InputField.patternMessage`
+
+##### required?
+
+> `optional` **required?**: `boolean`
+
+###### Inherited from
+
+`InputField.required`
+
+##### showWhen?
+
+> `optional` **showWhen?**: (`values`) => `boolean`
+
+Show the field only when this returns true. Hidden fields aren't validated or submitted.
+
+###### Parameters
+
+###### values
+
+[`Values`](#values-1)
+
+###### Returns
+
+`boolean`
+
+###### Inherited from
+
+`InputField.showWhen`
+
+##### type
+
+> **type**: `"text"` \| `"email"` \| `"url"` \| `"tel"`
+
+##### validate?
+
+> `optional` **validate?**: (`value`, `values`) => `string` \| `undefined`
+
+Extra check after the built-in ones. Return an error message, or nothing.
+
+###### Parameters
+
+###### value
+
+`unknown`
+
+###### values
+
+[`Values`](#values-1)
+
+###### Returns
+
+`string` \| `undefined`
+
+###### Inherited from
+
+`InputField.validate`
+
+## Type Aliases
 
 ### Fields
 
@@ -1446,7 +1566,13 @@ Fields as written in a config: the constraint `defineForm` and friends infer fro
 
 ### FieldSpec
 
-> **FieldSpec** = [`TextField`](#textfield) \| [`NumberField`](#numberfield) \| [`DateField`](#datefield) \| [`ChoiceField`](#choicefield) \| [`ComboboxField`](#comboboxfield) \| [`CheckboxField`](#checkboxfield)
+> **FieldSpec** = [`TextField`](#textfield) \| [`PasswordField`](#passwordfield) \| [`TextareaField`](#textareafield) \| [`NumberField`](#numberfield) \| [`DateField`](#datefield) \| [`ChoiceField`](#choicefield) \| [`CheckboxField`](#checkboxfield) \| [`CheckboxGroupField`](#checkboxgroupfield)
+
+***
+
+### FieldType
+
+> **FieldType** = [`FieldSpec`](#fieldspec)\[`"type"`\]
 
 ***
 
@@ -1480,7 +1606,7 @@ The same across a wizard's steps.
 
 > **ValuesOf**\<`F`\> = `FromEntries`\<`EntryOf`\<`F`\[`number`\], `false`\>\>
 
-What `onSubmit` gets for these fields: each value typed by its field's kind and options, and
+What `onSubmit` gets for these fields: each value typed by its field's type and options, and
 optional when its `showWhen` (or its group's) can hide it. Fields made at runtime give `Values`.
 
 #### Type Parameters
@@ -1507,29 +1633,6 @@ Semantic HTML built for accessibility first:
 Unstyled except for trope-form* class names.
 
 ## Functions
-
-### attachCombobox()
-
-> **attachCombobox**(`setup`): [`Combobox`](#combobox)
-
-The ARIA combobox pattern with a listbox popup and list autocomplete
-(https://www.w3.org/WAI/ARIA/apg/patterns/combobox/). Focus stays in the input; the highlighted
-option is announced through aria-activedescendant. ↓/↑ open the list and move through it
-(wrapping), Alt+↓ opens it without moving, Enter picks the highlighted option, Escape closes
-the list or, when it's closed, clears the text. Tab leaves normally; options are never tab
-stops. The number of matches is announced in a status region.
-
-#### Parameters
-
-##### setup
-
-[`ComboboxSetup`](#comboboxsetup)
-
-#### Returns
-
-[`Combobox`](#combobox)
-
-***
 
 ### createFormController()
 
@@ -1602,24 +1705,6 @@ A form config whose `onSubmit` knows its values from `fields`. Put `fields` befo
 #### Returns
 
 `void`
-
-***
-
-### filterOptions()
-
-> **filterOptions**(`options`): (`query`) => [`Option`](list-detail.md#option)[]
-
-A source over a fixed list: options whose label contains the text, case-insensitively.
-
-#### Parameters
-
-##### options
-
-[`Option`](list-detail.md#option)[]
-
-#### Returns
-
-(`query`) => [`Option`](list-detail.md#option)[]
 
 ## References
 

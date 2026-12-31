@@ -22,17 +22,17 @@ export function authForm(config: AuthConfig): FormConfig {
     fields.push(
       identifier === "email"
         ? // The email is the account name, so "username": password managers pair it with the password.
-          { kind: "email", name: "email", label: labels.email, required: true, autocomplete: "username" }
-        : { kind: "text", name: "username", label: labels.username, required: true, autocomplete: "username" },
+          { type: "email", name: "email", label: labels.email, required: true, autocomplete: "username" }
+        : { type: "text", name: "username", label: labels.username, required: true, autocomplete: "username" },
     );
   }
   if (mode === "sign-in") {
-    fields.push({ kind: "password", name: "password", label: labels.password, required: true, autocomplete: "current-password" });
-    if (config.rememberMe) fields.push({ kind: "checkbox", name: "rememberMe", label: labels.rememberMe });
+    fields.push({ type: "password", name: "password", label: labels.password, required: true, autocomplete: "current-password" });
+    if (config.rememberMe) fields.push({ type: "checkbox", name: "rememberMe", label: labels.rememberMe });
   }
   if (creating) {
     fields.push({
-      kind: "password",
+      type: "password",
       name: "password",
       label: mode === "new-password" ? labels.newPassword : labels.password,
       required: true,
@@ -42,7 +42,7 @@ export function authForm(config: AuthConfig): FormConfig {
     });
     if (config.confirmPassword ?? true) {
       fields.push({
-        kind: "password",
+        type: "password",
         name: "confirmPassword",
         label: labels.confirmPassword,
         required: true,

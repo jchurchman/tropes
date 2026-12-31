@@ -1,8 +1,8 @@
 # tropes
 
 Config-driven UI flows as Web Components. A trope is a pattern every app rebuilds: the sign-in
-form, the list you click into, the sortable table, the header and footer, the "are you sure?"
-dialog. Configure one instead of hand-building it again.
+form, the list you click into, the sortable table, the header and footer.
+Configure one instead of hand-building it again.
 
 Built for people on the web first, with AI agents as a second first-class consumer: the same
 config that draws the UI also produces tools and an `llms.txt` that agents can use.
@@ -10,7 +10,7 @@ config that draws the UI also produces tools and an `llms.txt` that agents can u
 | Trope | Import | What it is |
 |---|---|---|
 | [Auth](docs/auth.md) | `tropes/auth` | `<trope-auth>`: sign-in, sign-up, reset and new-password screens, with optional provider buttons. You supply `onSubmit`. |
-| [Form](docs/form.md) | `tropes/form` | `<trope-form>`: accessible config-driven forms with an error summary and combobox, plus an agent tool. |
+| [Form](docs/form.md) | `tropes/form` | `<trope-form>`: accessible config-driven forms with an error summary, plus an agent tool. |
 | [Wizard](docs/wizard.md) | `tropes/wizard` | `<trope-wizard>`: a form in steps with "Check your answers", plus one agent tool. |
 | [List → detail](docs/list-detail.md) | `tropes/list-detail` | `<trope-list-detail>`: a searchable, filterable list whose rows open a detail view, plus agent tools. |
 | [Detail](docs/detail.md) | `tropes/detail` | `<trope-detail>`: one item on its own page, with editing, for table and board rows to link to. |
@@ -20,9 +20,6 @@ config that draws the UI also produces tools and an `llms.txt` that agents can u
 | [Shell](docs/shell.md) | `tropes/shell` | `<trope-shell>`: skip link, header, menu, sidebar and footer from one nav config, plus `llms.txt`. |
 | [Command palette](docs/command.md) | `tropes/command` | ⌘K search over your app's commands in a modal, plus a `run_command` agent tool. |
 | [Cookie consent](docs/consent.md) | `tropes/consent` | A banner where rejecting is as easy as accepting, a settings dialog, and Global Privacy Control honored. |
-| [Toast](docs/toast.md) | `tropes/toast` | `await toast("Saved.")`: announced, pausable, never steals focus. |
-| [Tabs](docs/tabs.md) | `tropes/tabs` | `<trope-tabs>`: ARIA tabs built from plain sections, one tab stop, arrow keys. |
-| [Dialog](docs/dialog.md) | `tropes/dialog` | `await confirm()`, `alert()`, `prompt()` on native `<dialog>`. |
 
 ```ts
 import { defineAuth, defineAuthElement } from "tropes/auth";
@@ -42,6 +39,24 @@ checked against your item type.
 Every trope renders plain, unstyled semantic HTML into light DOM, so your CSS styles it and
 password managers, screen readers and browser agents can read it. To draw a trope with another
 UI kit, see [Writing a renderer](docs/renderers.md).
+
+## What tropes doesn't include
+
+tropes works a level above a component library: it has whole flows, not the parts they're made of. If
+libraries like MUI or Ant Design already offer something as a component, tropes doesn't, and its own
+web components don't support it. For example:
+
+| Not included | Use instead |
+|---|---|
+| Combobox, autocomplete | A `select` field, or a text field with [`list`](docs/form.md#suggestions) suggestions |
+| Dialog, "are you sure?" | Native `<dialog>` and `confirm()`, or your library's |
+| Tabs, toast | Your library's |
+
+If you use a component library, a [renderer](docs/renderers.md) can draw a trope with its parts: a
+`select` field as its autocomplete, say.
+
+Where HTML has a name or type for something, tropes uses it: a field's `type`, `autocomplete`, `pattern`
+and `step` mean what they do in HTML.
 
 ## Docs
 
@@ -66,7 +81,7 @@ Status: early. Not published to npm yet, so the API can still change.
 
 ```sh
 npm install
-npm run dev        # examples: auth.html, form.html, list-detail.html, table.html, shell.html, dialog.html, tabs.html, toast.html, wizard.html, palette.html, consent.html, board.html
+npm run dev        # examples: auth.html, form.html, list-detail.html, table.html, shell.html, wizard.html, palette.html, consent.html, board.html
 npm test
 npm run typecheck
 npm run docs       # regenerate docs/reference

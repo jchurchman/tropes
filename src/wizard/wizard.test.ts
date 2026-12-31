@@ -6,17 +6,17 @@ const onboarding = (onSubmit: WizardConfig["onSubmit"] = () => {}) =>
     name: "onboarding",
     title: "Set up your profile",
     steps: [
-      { id: "you", title: "About you", fields: [{ kind: "text", name: "name", label: "Name", required: true }] },
+      { id: "you", title: "About you", fields: [{ type: "text", name: "name", label: "Name", required: true }] },
       {
         id: "work",
         title: "Your work",
-        fields: [{ kind: "radio", name: "role", label: "Role", required: true, options: [{ value: "dev", label: "Developer" }, { value: "design", label: "Designer" }] }],
+        fields: [{ type: "radio", name: "role", label: "Role", required: true, options: [{ value: "dev", label: "Developer" }, { value: "design", label: "Designer" }] }],
       },
       {
         id: "stack",
         title: "Your stack",
         showWhen: (v) => v.role === "dev",
-        fields: [{ kind: "checkboxes", name: "langs", label: "Languages", options: ["TypeScript", "Rust"] }],
+        fields: [{ type: "checkbox", name: "langs", label: "Languages", options: ["TypeScript", "Rust"] }],
       },
     ],
     onSubmit,
@@ -156,10 +156,10 @@ describe("the review's answers", () => {
           id: "beer",
           title: "The beer",
           fields: [
-            { kind: "date", name: "brewed", label: "Brewed" },
-            { kind: "number", name: "gravity", label: "Gravity", step: 0.001 },
-            { kind: "number", name: "liters", label: "Liters" },
-            { kind: "number", name: "year", label: "Year" },
+            { type: "date", name: "brewed", label: "Brewed" },
+            { type: "number", name: "gravity", label: "Gravity", step: 0.001 },
+            { type: "number", name: "liters", label: "Liters" },
+            { type: "number", name: "year", label: "Year" },
           ],
         },
       ],
@@ -188,7 +188,7 @@ describe("the review's answers", () => {
   });
 
   it("never shows a password", async () => {
-    const el = mount({ name: "x", title: "X", steps: [{ id: "a", title: "A", fields: [{ kind: "password", name: "pw", label: "Password" }] }], onSubmit: () => {} });
+    const el = mount({ name: "x", title: "X", steps: [{ id: "a", title: "A", fields: [{ type: "password", name: "pw", label: "Password" }] }], onSubmit: () => {} });
     type(el, "pw", "hunter2");
     press(el, ".trope-form__submit");
     await vi.waitFor(() => expect(heading(el).textContent).toBe("Check your answers"));
@@ -204,8 +204,8 @@ describe("the review's answers", () => {
       name: "contact",
       title: "Contact",
       steps: [{ id: "how", title: "How", fields: [
-        { kind: "radio", name: "how", label: "How", options: ["Email", "Phone"] },
-        { kind: "tel", name: "phone", label: "Phone number", showWhen: (v) => v.how === "Phone" },
+        { type: "radio", name: "how", label: "How", options: ["Email", "Phone"] },
+        { type: "tel", name: "phone", label: "Phone number", showWhen: (v) => v.how === "Phone" },
       ] }],
       onSubmit,
     });
@@ -220,46 +220,6 @@ describe("the review's answers", () => {
     await vi.waitFor(() => expect(labels()).toEqual(["How"]));
     press(el, ".trope-wizard__submit");
     await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ how: "Email" }));
-  });
-});
-
-describe("a combobox that looks its options up, in a wizard", () => {
-  const people = [{ value: "7", label: "Ana" }, { value: "8", label: "Ben" }];
-  const config = (extra: object = {}, more: Partial<WizardConfig> = {}): WizardConfig => ({
-    name: "task",
-    title: "Task",
-    steps: [{ id: "who", title: "Who", fields: [{ group: "People", fields: [
-      { kind: "combobox", name: "owner", label: "Owner", options: async (q: string) => people.filter((p) => p.label.includes(q)), ...extra },
-    ] }] }],
-    onSubmit: () => {},
-    ...more,
-  });
-  const box = (el: HTMLElement) => el.querySelector<HTMLInputElement>("input[role=combobox]")!;
-  const shown = (el: HTMLElement) => el.querySelector(".trope-wizard__answer dd")?.textContent;
-
-  it("shows a picked option's label on the review and when the step is reopened", async () => {
-    const el = mount(config());
-    type(el, "owner", "Ana");
-    await vi.waitFor(() => expect(el.querySelector(".trope-combobox__option")).not.toBeNull());
-    press(el, ".trope-combobox__option");
-    press(el, ".trope-form__submit");
-    await vi.waitFor(() => expect(shown(el)).toBe("Ana"));
-    expect(el.controller!.getState().values.owner).toBe("7");
-    press(el, ".trope-wizard__change");
-    expect(box(el).value).toBe("Ana");
-    press(el, ".trope-form__submit");
-    await vi.waitFor(() => expect(shown(el)).toBe("Ana"));
-  });
-
-  it("uses labelFor for a restored draft", async () => {
-    const labelFor = vi.fn(async () => "Ana");
-    const el = mount(config({ labelFor }, { initialValues: { owner: "7" } }));
-    await vi.waitFor(() => expect(box(el).value).toBe("Ana"));
-    press(el, ".trope-form__submit");
-    await vi.waitFor(() => expect(shown(el)).toBe("Ana"));
-    press(el, ".trope-wizard__change");
-    expect(box(el).value).toBe("Ana");
-    expect(labelFor).toHaveBeenCalledOnce();
   });
 });
 
@@ -316,8 +276,8 @@ describe("a step's defaults", () => {
       name: "brew",
       title: "Brew",
       steps: [
-        { id: "beer", title: "Beer", fields: [{ kind: "select", name: "style", label: "Style", options: ["stout", "ipa", "other"] }] },
-        { id: "recipe", title: "Recipe", defaults, fields: [{ kind: "number", name: "og", label: "Gravity" }, { kind: "text", name: "notes", label: "Notes" }] },
+        { id: "beer", title: "Beer", fields: [{ type: "select", name: "style", label: "Style", options: ["stout", "ipa", "other"] }] },
+        { id: "recipe", title: "Recipe", defaults, fields: [{ type: "number", name: "og", label: "Gravity" }, { type: "text", name: "notes", label: "Notes" }] },
       ],
       onSubmit: () => {},
       ...extra,
@@ -383,10 +343,10 @@ describe("createWizardTool", () => {
       name: "contact",
       title: "Contact",
       steps: [{ id: "how", title: "How", fields: [
-        { kind: "radio", name: "how", label: "How", options: ["Email", "Phone"] },
-        { group: "Phone", showWhen: (v) => v.how === "Phone", fields: [
-          { kind: "tel", name: "phone", label: "Phone number", required: true },
-          { kind: "text", name: "ext", label: "Extension", required: true, showWhen: (v) => v.phone === "555" },
+        { type: "radio", name: "how", label: "How", options: ["Email", "Phone"] },
+        { legend: "Phone", showWhen: (v) => v.how === "Phone", fields: [
+          { type: "tel", name: "phone", label: "Phone number", required: true },
+          { type: "text", name: "ext", label: "Extension", required: true, showWhen: (v) => v.phone === "555" },
         ] },
       ] }],
       onSubmit,

@@ -116,7 +116,8 @@ When a field holds one of a known set of values, list them once:
 - **Sorted** in the order you list them. Unlisted values come after, then empty ones.
 - **Filters** offer every option in that order, even one no item has right now.
 - **Search** finds labels as well as stored values.
-- **The default edit form** uses a select, or checkboxes for `tags`.
+- **The default edit form** uses a select, or checkboxes for `tags`. Mark an option `disabled: true` to
+  show it there without letting anyone choose it.
 - **Agents** get the stored values as an `enum`, with the labels in the description.
 - **A [board](board.md)** grouped by the field gets a column for each option.
 
