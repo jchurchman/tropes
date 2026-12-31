@@ -1,5 +1,6 @@
 import { createBoardController, type BoardConfig, type BoardController } from "./core";
 import { htmlRenderer, type BoardRenderer } from "./html-renderer";
+import type { Query } from "../shared/query";
 import { BaseElement, registerElement } from "../shared/element";
 
 /** <trope-board>: give it a config (and optionally a renderer) as properties. Light DOM. */
@@ -9,6 +10,7 @@ export class TropeBoardElement extends BaseElement {
   #controller?: BoardController<any>;
   #items?: readonly any[];
   #error?: string;
+  #query?: Query;
   #unmount?: () => void;
 
   get config(): BoardConfig<any, string> | undefined {
@@ -31,6 +33,19 @@ export class TropeBoardElement extends BaseElement {
     if (items === this.#items) return;
     this.#controller?.setItems(items);
     this.#items = items;
+  }
+
+  /**
+   * The search and filters to show. With `onQuery` in the config your app holds them: set this each time
+   * onQuery reports a change. Without it, this is only where the element starts. Setting an equal query does
+   * nothing, and keys the config doesn't have are ignored, so it can come straight from a URL.
+   */
+  get query(): Query | undefined {
+    return this.#query;
+  }
+  set query(query: Query | undefined) {
+    this.#query = query;
+    this.#controller?.setQuery(query);
   }
 
   /** A message to show when loading failed. Any items already on screen stay. Undefined clears it. */
@@ -70,6 +85,7 @@ export class TropeBoardElement extends BaseElement {
     this.#controller = undefined;
     if (!this.isConnected || !this.#config) return;
     const board = createBoardController(this.#config);
+    board.setQuery(this.#query);
     if (this.#error !== undefined) board.setError(this.#error);
     if (this.#items) board.setItems(this.#items);
     else void board.load();

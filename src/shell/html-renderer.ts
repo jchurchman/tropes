@@ -6,8 +6,10 @@ export interface ShellRenderer {
   /**
    * Draw the page chrome around `content` (the nodes the page put inside the element), which
    * ends up in <main>, marking the links to `current`. `actions` are the page's own elements for the
-   * header (slot="actions"), to place as they are. Returns { setCurrent, unmount }: setCurrent
-   * re-marks the links, unmount removes the chrome and hands `content` and `actions` back to the host.
+   * header (slot="actions"), to place as they are. Returns the elements that hold them, `main` and
+   * `actions`, where the shell puts children that come later (it hides `actions` while empty);
+   * setCurrent, which re-marks the links; and unmount, which removes the chrome and hands the content
+   * and actions back to the host.
    */
   mount(
     host: HTMLElement,
@@ -15,7 +17,14 @@ export interface ShellRenderer {
     content: Node[],
     current: string,
     actions: Node[],
-  ): { setCurrent(current: string): void; unmount(): void };
+  ): MountedShell;
+}
+
+export interface MountedShell {
+  main: HTMLElement;
+  actions: HTMLElement;
+  setCurrent(current: string): void;
+  unmount(): void;
 }
 
 let instanceCount = 0;
@@ -59,7 +68,7 @@ export const htmlRenderer: ShellRenderer = {
     const header = el("header", { className: "trope-shell__header" }, brand, primary);
     // Outside the nav, so they stay in view while the small-screen menu is closed.
     const actionBar = el("div", { className: "trope-shell__actions" }, ...actions);
-    if (actions.length) header.append(actionBar);
+    header.append(actionBar);
 
     const setMenu = (open: boolean) => {
       menu.setAttribute("aria-expanded", String(open));
@@ -115,6 +124,8 @@ export const htmlRenderer: ShellRenderer = {
     host.append(root);
 
     return {
+      main,
+      actions: actionBar,
       setCurrent,
       unmount() {
         host.append(...actionBar.childNodes, ...main.childNodes);

@@ -38,7 +38,7 @@ export const htmlRenderer: TableRenderer = {
       config,
       resolved,
       labels,
-      currentFilters: () => controller.getState().filters,
+      current: controller.asked,
       options: controller.options,
       onText: controller.setText,
       onFilter: controller.setFilter,
@@ -94,7 +94,7 @@ export const htmlRenderer: TableRenderer = {
         const value = renderValue(column, item, name);
         if (column === rowHeader) {
           const th = nameCell(el("th", { scope: "row" }), column);
-          th.append(config.rowHref ? routedLink({ href: config.rowHref(itemId) }, config.onNavigate, value ?? name) : (value ?? name));
+          th.append(config.rowHref ? routedLink({ href: config.rowHref(itemId, item) }, config.onNavigate, value ?? name) : (value ?? name));
           tr.append(th);
         } else {
           tr.append(nameCell(el("td", {}, ...(value ? [value] : [])), column));
@@ -103,14 +103,9 @@ export const htmlRenderer: TableRenderer = {
       return tr;
     }
 
-    let lastItems: readonly Item[] | undefined;
-
     function sync() {
       const state = controller.getState();
-      if (state.status === "ready" && state.items !== lastItems) {
-        controls.syncOptions();
-        lastItems = state.items;
-      }
+      controls.sync();
       setMessage(error, state.error);
 
       for (const [key, { th, indicator }] of headers) {

@@ -643,6 +643,20 @@ The Cancel button: calls the config's onCancel.
 
 [`FormState`](#formstate)
 
+##### isGroupVisible()
+
+> **isGroupVisible**(`group`): `boolean`
+
+###### Parameters
+
+###### group
+
+[`FieldGroup`](../form.md#fieldgroup)
+
+###### Returns
+
+`boolean`
+
 ##### isVisible()
 
 > **isVisible**(`field`): `boolean`
@@ -877,6 +891,32 @@ The provider's name, e.g. "GitHub". The button reads "Continue with GitHub".
 
 ***
 
+### AuthValuesOf
+
+> **AuthValuesOf**\<`Mode`, `Id`, `Confirm`, `Remember`\> = [`AuthMode`](#authmode) *extends* `Mode` ? [`AuthValues`](#authvalues) : `Mode` *extends* [`AuthMode`](#authmode) ? `Resolve`\<(`Mode` *extends* `"new-password"` ? `object` : [`Identifier`](#identifier-1) *extends* `Id` ? `Pick`\<[`AuthValues`](#authvalues), [`Identifier`](#identifier-1)\> : `Record`\<`Id`, `string`\>) & (`Mode` *extends* `"reset"` ? `object` : `object`) & (`Mode` *extends* `"sign-up"` \| `"new-password"` ? `When`\<`Confirm`, \{ `confirmPassword`: `string`; \}\> : `object`) & (`Mode` *extends* `"sign-in"` ? `When`\<`Remember`, \{ `rememberMe`: `boolean`; \}\> : `object`)\> : `never`
+
+What `onSubmit` gets in a mode. A mode or option only known at runtime makes its values optional.
+
+#### Type Parameters
+
+##### Mode
+
+`Mode` *extends* [`AuthMode`](#authmode)
+
+##### Id
+
+`Id` *extends* [`Identifier`](#identifier-1)
+
+##### Confirm
+
+`Confirm` *extends* `boolean`
+
+##### Remember
+
+`Remember` *extends* `boolean`
+
+***
+
 ### FieldName
 
 > **FieldName** = [`Identifier`](#identifier-1) \| `"password"` \| `"confirmPassword"` \| `"rememberMe"`
@@ -911,13 +951,33 @@ the form trope, so it shares its validation, error summary and accessibility.
 
 ### defineAuth()
 
-> **defineAuth**(`config`): [`AuthConfig`](#authconfig)
+> **defineAuth**\<`Mode`, `Id`, `Confirm`, `Remember`\>(`config`): [`AuthConfig`](#authconfig)
+
+An auth config whose `onSubmit` gets exactly the values its mode and options ask for.
+
+#### Type Parameters
+
+##### Mode
+
+`Mode` *extends* [`AuthMode`](#authmode)
+
+##### Id
+
+`Id` *extends* [`Identifier`](#identifier-1) = `"email"`
+
+##### Confirm
+
+`Confirm` *extends* `boolean` = `true`
+
+##### Remember
+
+`Remember` *extends* `boolean` = `false`
 
 #### Parameters
 
 ##### config
 
-[`AuthConfig`](#authconfig)
+`Omit`\<[`AuthConfig`](#authconfig), `"onSubmit"` \| `"confirmPassword"` \| `"rememberMe"` \| `"mode"` \| `"identifier"`\> & `object`
 
 #### Returns
 

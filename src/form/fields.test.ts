@@ -181,3 +181,41 @@ describe("the agent's schema", () => {
     expect(p.ok!.type).toBe("boolean");
   });
 });
+
+describe("focusing a field", () => {
+  const choices: FieldSpec = { type: "radio", name: "kind", label: "Kind", required: true, options: [{ value: "a", label: "A", disabled: true }, "b", "c"] };
+
+  it("goes to the chosen radio from the error summary, or the first that can be chosen", async () => {
+    const { el } = mount(form([choices], { onSubmit: () => ({ fieldErrors: { kind: "Sold out." } }) }));
+    await el.controller!.submit();
+    el.querySelector<HTMLElement>(".trope-form__summary a")!.click();
+    expect((document.activeElement as HTMLInputElement).value).toBe("b");
+    el.controller!.setValue("kind", "c");
+    await el.controller!.submit();
+    el.querySelector<HTMLElement>(".trope-form__summary a")!.click();
+    expect((document.activeElement as HTMLInputElement).value).toBe("c");
+  });
+});
+
+describe("messages for an empty required field", () => {
+  it("quote a question instead of running it into a sentence", async () => {
+    expect(await errorsFor({ type: "radio", name: "a", label: "How do you claim?", required: true, options: ["x"] }, [""])).toEqual(["Answer “How do you claim?”."]);
+    expect(await errorsFor({ type: "text", name: "a", label: "Name", required: true }, [""])).toEqual(["Enter name."]);
+  });
+
+  it("can be set on the field", async () => {
+    const requiredMessage = "Enter the date the warranty ends.";
+    expect(await errorsFor({ type: "date", name: "a", label: "Covered until", required: true, requiredMessage }, [""])).toEqual([requiredMessage]);
+  });
+});
+
+describe("a group's showWhen", () => {
+  it("gets numbers as numbers when it's drawn, as everywhere else", () => {
+    const { el } = mount({
+      ...form([]),
+      fields: [{ type: "number", name: "n", label: "N" }, { legend: "G", showWhen: (v) => v.n === 5, fields: [{ type: "text", name: "t", label: "T" }] }],
+    });
+    el.controller!.setValue("n", "5");
+    expect(el.querySelector<HTMLElement>(".trope-form__group")!.hidden).toBe(false);
+  });
+});

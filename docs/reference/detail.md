@@ -259,7 +259,7 @@ Fields shown in the detail view, in order. Default: every field except the id, t
 
 ##### edit?
 
-> `optional` **edit?**: [`EditConfig`](list-detail.md#editconfig)\<`Item`\>
+> `optional` **edit?**: [`EditConfig`](list-detail.md#editconfig)\<`Item`, `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>\>
 
 Adds an Edit button that swaps the fields for a form.
 
@@ -402,7 +402,7 @@ Fields shown in the detail view, in order. Default: every field except the id, t
 
 ##### edit?
 
-> `optional` **edit?**: [`EditConfig`](list-detail.md#editconfig)\<`Item`\>
+> `optional` **edit?**: [`EditConfig`](list-detail.md#editconfig)\<`Item`, `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>\>
 
 Adds an Edit button that swaps the fields for a form.
 
@@ -590,6 +590,12 @@ End editing now, dropping any changes.
 
 > **saved**: `string`
 
+##### saving
+
+> **saving**: `string`
+
+The Save button while onSave runs.
+
 ***
 
 ### DetailRenderer
@@ -695,7 +701,7 @@ The edit form has changes. False while onSave runs, so the app can navigate ther
 
 ##### edit?
 
-> `optional` **edit?**: [`EditConfig`](list-detail.md#editconfig)\<`Item`\>
+> `optional` **edit?**: [`EditConfig`](list-detail.md#editconfig)\<`Item`, `string`\>
 
 ##### fields
 
@@ -795,7 +801,7 @@ moves it into the form and back to the Edit button. Unstyled except trope-detail
 
 ### defineDetail()
 
-> **defineDetail**\<`Item`, `Computed`\>(`config`): [`DetailConfig`](#detailconfig)\<`Item`, `Computed`\>
+> **defineDetail**\<`Item`, `Computed`, `F`\>(`config`): [`DetailConfig`](#detailconfig)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
@@ -807,11 +813,15 @@ moves it into the form and back to the Edit button. Unstyled except trope-detail
 
 `Computed` *extends* `string` = `AnyComputed`\<`Item`\>
 
+##### F
+
+`F` *extends* [`EditFields`](list-detail.md#editfields) = [`EditFields`](list-detail.md#editfields)
+
 #### Parameters
 
 ##### config
 
-[`DetailConfig`](#detailconfig)\<`Item`, `Computed`\>
+`Omit`\<[`DetailConfig`](#detailconfig)\<`Item`, `Computed`\>, `"edit"`\> & `object`
 
 #### Returns
 
@@ -872,6 +882,30 @@ Re-exports [defineEdit](list-detail.md#defineedit)
 ### EditConfig
 
 Re-exports [EditConfig](list-detail.md#editconfig)
+
+***
+
+### EditField
+
+Re-exports [EditField](list-detail.md#editfield)
+
+***
+
+### EditFieldGroup
+
+Re-exports [EditFieldGroup](list-detail.md#editfieldgroup)
+
+***
+
+### EditFields
+
+Re-exports [EditFields](list-detail.md#editfields)
+
+***
+
+### EditFor
+
+Re-exports [EditFor](list-detail.md#editfor)
 
 ***
 

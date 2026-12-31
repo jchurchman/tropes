@@ -1,5 +1,5 @@
 import { createWizardController, type WizardConfig, type WizardController, type WizardState } from "./core";
-import { watchUnsaved } from "../shared/unsaved";
+import { warnBeforeReset, watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer, type WizardRenderer } from "./html-renderer";
 import { BaseElement, registerElement } from "../shared/element";
 
@@ -22,6 +22,7 @@ export class TropeWizardElement extends BaseElement {
     return this.#config;
   }
   set config(config: WizardConfig | undefined) {
+    if (config !== this.#config) warnBeforeReset(this, this.unsaved, config);
     this.#config = config;
     this.#remount();
   }

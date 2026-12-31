@@ -59,3 +59,29 @@ export type ValuesOf<F extends Fields> = FromEntries<EntryOf<F[number], false>>;
 
 /** The same across a wizard's steps. */
 export type StepValues<S extends readonly { fields: Fields }[]> = FromEntries<StepEntry<S[number]>>;
+
+type AllowedKeys<Type, Spec = FieldSpec> = Spec extends { type: infer T } ? (Type extends T ? keyof Spec : never) : never;
+
+type KnownIn<S, Extra extends string> = S extends { legend: string; fields: infer G }
+  ? { [K in keyof S]: K extends "fields" ? { [I in keyof G]: KnownIn<G[I], Extra> } : K extends keyof FieldGroup ? S[K] : never }
+  : S extends { type: infer T }
+    ? { [K in keyof S]: K extends AllowedKeys<T> | Extra ? S[K] : never }
+    : S;
+
+/**
+ * The same fields, with `never` for any option its type of field doesn't have. TypeScript doesn't look
+ * for extra properties in a type it's inferring, so a misspelled option would otherwise compile.
+ */
+export type KnownOptions<F, Extra extends string = never> = { [I in keyof F]: KnownIn<F[I], Extra> };
+
+type NamesIn<S> = S extends { legend: string; fields: infer G extends readonly unknown[] }
+  ? NamesIn<G[number]>
+  : S extends { name: infer N extends string }
+    ? N
+    : never;
+
+/** The names of the fields, groups included. */
+export type FieldNames<F extends Fields> = NamesIn<F[number]>;
+
+/** The names of the fields in every step of a wizard. */
+export type StepFieldNames<S extends readonly { fields: Fields }[]> = NamesIn<S[number]["fields"][number]>;

@@ -28,3 +28,18 @@ export function watchUnsaved(controller: Watched, onUnsaved: ((unsaved: boolean)
     if (last) onUnsaved?.(false);
   };
 }
+
+const warned = new WeakSet<HTMLElement>();
+
+/**
+ * Say so, once per element, when a new config is about to drop what someone typed. In React this is
+ * usually a config written inside the component, so it's new on every render.
+ */
+export function warnBeforeReset(element: HTMLElement, unsaved: boolean, next: unknown): void {
+  if (!unsaved || !next || warned.has(element)) return;
+  warned.add(element);
+  console.warn(
+    `tropes: <${element.localName}> was given a new config while it had unsaved changes, so it started over and they were lost. ` +
+      "Pass the same config object each time. In React, define it outside the component or in useMemo.",
+  );
+}

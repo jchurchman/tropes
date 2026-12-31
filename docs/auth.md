@@ -49,7 +49,8 @@ send it with the new password in `onSubmit`.
 
 The identifier is an email field by default; `identifier: "username"` makes it a text field.
 `onSubmit` receives only the fields the mode shows: `email` or `username`, `password`,
-`confirmPassword`, `rememberMe`.
+`confirmPassword`, `rememberMe`. In TypeScript, `defineAuth` types them from `mode` and the other options, so
+`password` is a `string` on sign-in. If `mode` is only known at runtime, they're all optional.
 
 **Providers:** `providers: [{ id, label }]` adds "Continue with {label}" buttons above the form
 on sign-in and sign-up, then an "or". Pressing one calls `onProvider(id)`; start your OAuth flow

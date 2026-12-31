@@ -67,8 +67,7 @@ direct child of the shell with `slot="actions"`:
 ```
 
 - **They're your elements.** The shell only moves them, so listeners keep working and you can change what's
-  inside at any time. Put the wrapper there before you set `config`, even if it's empty: children added to
-  the shell later aren't picked up until the next `config`.
+  inside at any time. You can [add and remove them later](#your-content) too.
 - **They come after the nav,** in the page and in tab order. They're outside the menu, so they stay in view
   while it's closed on small screens.
 - **Links there are your own too:** they don't go through `onNavigate`, aren't marked as current and aren't
@@ -102,8 +101,24 @@ underline, not color alone, and sits in a cascade layer so your own styles win:
 import "tropes/shell/current.css";
 ```
 
-**Your content:** whatever is inside `<trope-shell>` moves into `<main>`, apart from [header
-actions](#header-actions). If the element is removed, or given a new config, it's all handed back first.
+## Your content
+
+Whatever is inside `<trope-shell>` moves into `<main>`, apart from [header actions](#header-actions). If the
+element is removed, or given a new config, it's all handed back first.
+
+Children can come and go. `appendChild`, `insertBefore`, `removeChild` and `replaceChild` on the shell act on
+`<main>` or the header, wherever the child belongs, and keep the order you gave them. Those are the methods
+frameworks use, so this works, page changes included:
+
+```tsx
+<trope-shell config={config} current={pathname}>
+  {canAdd && <a slot="actions" href="/new">New</a>}
+  {offline && <OfflineBanner />}
+  <Outlet />
+</trope-shell>
+```
+
+Other methods, such as `append` and `innerHTML`, are the browser's own and don't know about `<main>`.
 
 ## Styling hooks
 
@@ -116,7 +131,7 @@ Layout and the small-screen breakpoint are yours: tropes only reports state.
 | `.trope-shell__header`, `[data-menu="open"]` | the header, and its state while the menu is open |
 | `.trope-shell__brand` | the brand link |
 | `.trope-shell__nav`, `.trope-shell__nav-list` | the primary `<nav>` and its `<ul>` |
-| `.trope-shell__actions` | holds your `slot="actions"` elements; only there if you have some |
+| `.trope-shell__actions` | holds your `slot="actions"` elements; `hidden` while there are none |
 | `.trope-shell__menu` | the menu button; show it at your breakpoint |
 | `.trope-shell__body` | wraps the sidebar and main |
 | `.trope-shell__sidebar`, `.trope-shell__sections` | the `<aside>` and its `<nav>` |

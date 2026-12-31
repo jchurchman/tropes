@@ -1,7 +1,8 @@
 # tropes and Refine
 
 How tropes compares with Refine, the closest existing project, and what to borrow from it.
-Compared on 2026-12-20 against Refine's v5 core docs (sources at the bottom).
+Compared on 2026-12-20 against Refine's v5 core docs (sources at the bottom). The tropes side was updated on
+2026-12-31.
 
 ## In one paragraph
 
@@ -21,11 +22,11 @@ recurring flows into any site without adopting a framework or a data layer.**
 |---|---|---|
 | What it is | A framework: it owns data, auth, routing and screens | A toolbox of UI flows; your app owns everything else |
 | Runs in | React (with Next.js, Remix and React Router integrations) | Any page: Web Components, no framework |
-| Data | Data provider with `getList`, `getOne`, `create`, `update`, `deleteOne` and more; caching and invalidation | `items` array or loader function; you fetch |
-| Lists | `useTable`: server or client pagination, sorters, filters with operators (`eq`, `contains`, `gte`…) | list-detail and table: search, exact-match filters, sort, client-side paging |
-| Detail | `show` route per resource | Item in the URL (`?project=slug`), detail view, focus handling |
-| Create/edit/delete | `useForm`, `create`/`edit` routes, mutations | Not yet |
-| Auth | Auth provider (`login`, `check`, `logout`, `onError`, plus optional `register`, `forgotPassword`, `updatePassword`, `getIdentity`, `getPermissions`) and an `AuthPage` with login, register, forgotPassword and updatePassword | `<trope-auth>`: sign-in, sign-up, reset request; you supply `onSubmit` |
+| Data | Data provider with `getList`, `getOne`, `create`, `update`, `deleteOne` and more; caching and invalidation | You fetch and set `items`, or give a query function |
+| Lists | `useTable`: server or client pagination, sorters, filters with operators (`eq`, `contains`, `gte`…) | list-detail and table: search, exact-match filters and sort, in the browser or at your source; client-side paging |
+| Detail | `show` route per resource | `<trope-detail>`, or list-detail's own; your app owns the URL; focus handling |
+| Create/edit/delete | `useForm`, `create`/`edit` routes, mutations | Edit forms in detail and list-detail, `<trope-form>` and `<trope-wizard>` to create; you save. Delete is yours |
+| Auth | Auth provider (`login`, `check`, `logout`, `onError`, plus optional `register`, `forgotPassword`, `updatePassword`, `getIdentity`, `getPermissions`) and an `AuthPage` with login, register, forgotPassword and updatePassword | `<trope-auth>`: sign-in, sign-up, reset request, new password, provider buttons; you supply `onSubmit` |
 | Session lifecycle | `check` on route changes, `onError` logs out on 401/403, redirects | None: UI only |
 | Layout | Layout and menu built from resources; breadcrumbs | `<trope-shell>`: header, sidebar, footer from one nav config |
 | Dialogs | From the UI kit | None: use your UI kit's, or native `<dialog>` |
@@ -35,14 +36,12 @@ recurring flows into any site without adopting a framework or a data layer.**
 
 ## Where Refine is ahead
 
-- **Server-side data.** Paging, sorting and filtering can happen on the server, with filter
-  operators. tropes loads everything and works in memory, which only goes so far.
-- **Editing.** Create, edit and delete, with forms, mutations, and cache updates afterwards.
-  tropes only reads.
+- **Server-side data.** Paging can happen on the server, and filters have operators. tropes can search,
+  filter and sort at the source (`filtering: "source"`), but pages in the browser and only matches exact values.
+- **Mutations.** Create, edit and delete, with cache updates afterwards. tropes has the forms, but saving,
+  deleting and refreshing are your app's.
 - **The whole auth flow.** Refine's auth provider covers the session itself: route-change
-  checks, logout on 401, redirects, the current user's identity, permissions. Its `AuthPage`
-  also has an `updatePassword` screen (setting a new password from a reset link) and
-  third-party sign-in buttons. tropes has neither.
+  checks, logout on 401, redirects, the current user's identity, permissions. tropes has the screens only.
 - **Breadth and maturity.** i18n, access control, realtime, audit logs, five UI kits, and code
   generation from an API (Inferencer).
 
@@ -61,7 +60,8 @@ recurring flows into any site without adopting a framework or a data layer.**
 
 ## What to borrow
 
-Proposals for discussion, not decisions yet. Each answers one of the open questions in
+The proposals as they were made. 1 (apart from paging), 2 and 3 have been built since, with editing as a mode
+of the detail view. 4 hasn't. Each answers one of the open questions in
 [decisions](decisions.md#open-questions-for-the-refine-comparison).
 
 1. **Server-side queries, Refine's way.** Let `items` also be a query function:

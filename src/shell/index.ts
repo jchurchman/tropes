@@ -6,6 +6,6 @@ export {
   type ShellConfig,
   type ShellLabels,
 } from "./config";
-export { htmlRenderer, type ShellRenderer } from "./html-renderer";
+export { htmlRenderer, type MountedShell, type ShellRenderer } from "./html-renderer";
 export { TropeShellElement, defineShellElement } from "./element";
 export { llmsTxt } from "./agent";

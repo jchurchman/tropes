@@ -520,3 +520,57 @@ two versions. Registering an element does nothing without a browser, for the sam
 
 The build adds `.js` to the relative imports in the type files. Without it, a TypeScript project using
 Node's module rules (`NodeNext`) silently gets `any` for everything tropes exports.
+
+## 44. The shell carries out its children's changes
+
+From the React stress test. The shell moves its children into `<main>`, but frameworks go on calling
+`removeChild` and `insertBefore` on the shell. So React crashed on the first page change with an `<Outlet />`
+directly inside it. The shell now overrides those two, `appendChild` and `replaceChild`, and applies them where
+the children went, in the order the page has them.
+
+The alternatives were to document a permanent wrapper, which every React app would have to know about, or to
+stop moving children and have each app write its own `<main>`. A shadow root with slots would do this natively,
+but decision 5's light DOM matters more: page CSS, crawlers and agents all see one document.
+
+Shell renderers now return their `main` and `actions` elements.
+
+## 45. The parent holds the query
+
+A table lost its search, sort and page whenever a router took it off the page. Holding that state isn't the
+table's job, so with `onQuery` in the config, it doesn't: a change is only reported, and shows once the app sets
+`query`. It's how `openId` works (decision 33). Boards and list-detail do the same with their search and filters.
+
+Without `onQuery` the element looks after itself, like an uncontrolled input. Otherwise the simplest table
+would need wiring before its headers did anything.
+
+An app may answer late, with someone still typing. The element remembers what it has reported and not had an
+answer to, so an old answer is shown but doesn't overwrite the search box, and a real Back does. Writing to
+the URL stays with the app: tropes has no opinion on parameter names.
+
+## 46. A typo is an error, not a quiet default
+
+`requird: true` made a field optional, and `v.categry === "x"` hid one for good. Unknown options are now type
+errors and throw at setup, as a bad column key always has. The types need a helper (`KnownOptions`) because
+TypeScript doesn't look for extra properties in a type it's inferring.
+
+`showWhen` can't be typed: its argument depends on the array it's written in. So callbacks get their values
+through a proxy that notices unknown names. It throws at setup, and only logs afterwards, when someone is
+already filling in the form. Extra `initialValues` in a variable stay allowed, so an app can pass a whole record.
+
+## 47. Edit fields are the item's, or say they aren't
+
+A misspelled name in `edit.fields` opened empty and saved under the wrong key. Names now have to be one of the
+collection's fields. Fields that aren't on the item are legitimate (a reason for the change, say), so they're
+marked `formOnly: true` where they're written.
+
+`defineDetail` and `defineListDetail` infer the edit form's values themselves, which also works with a shared
+collection spread in. `defineEdit` stays for configs with written type arguments, where nothing is inferred.
+
+## 48. React gets types, not a package
+
+`tropes/react` declares the elements for JSX and holds no code. React 19 sets properties and custom events by
+itself, so wrapper components would add nothing. `@types/react` is a dev dependency so our typecheck covers the
+file. Apps that don't import it never need React's types.
+
+A new config with unsaved changes still starts the element over, but warns in the console: comparing configs to
+guess whether one really changed can't work, because they're full of functions.

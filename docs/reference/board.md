@@ -120,6 +120,34 @@ readonly `any`[] \| `undefined`
 
 `void`
 
+##### query
+
+###### Get Signature
+
+> **get** **query**(): [`Query`](list-detail.md#query-2) \| `undefined`
+
+The search and filters to show. With `onQuery` in the config your app holds them: set this each time
+onQuery reports a change. Without it, this is only where the element starts. Setting an equal query does
+nothing, and keys the config doesn't have are ignored, so it can come straight from a URL.
+
+###### Returns
+
+[`Query`](list-detail.md#query-2) \| `undefined`
+
+###### Set Signature
+
+> **set** **query**(`query`): `void`
+
+###### Parameters
+
+###### query
+
+[`Query`](list-detail.md#query-2) \| `undefined`
+
+###### Returns
+
+`void`
+
 ##### renderer
 
 ###### Get Signature
@@ -229,7 +257,7 @@ Field shown as each card's title.
 
 ##### cardHref?
 
-> `optional` **cardHref?**: (`id`) => `string`
+> `optional` **cardHref?**: (`id`, `item`) => `string`
 
 Makes each card's title a link, e.g. to its list-detail page.
 
@@ -238,6 +266,10 @@ Makes each card's title a link, e.g. to its list-detail page.
 ###### id
 
 `string`
+
+###### item
+
+`Item`
 
 ###### Returns
 
@@ -371,6 +403,24 @@ browser follows the link. New-tab clicks are always the browser's.
 
 `void`
 
+##### onQuery?
+
+> `optional` **onQuery?**: (`query`) => `void`
+
+Hands the search and filters to your app. Called with the whole query when someone changes part of it;
+nothing changes on screen until you set the element's `query`. Without it, the board keeps them itself,
+and forgets them when it leaves the page.
+
+###### Parameters
+
+###### query
+
+[`FullQuery`](list-detail.md#fullquery)
+
+###### Returns
+
+`void`
+
 ##### search?
 
 > `optional` **search?**: `NoInfer`\<[`FieldKey`](list-detail.md#fieldkey)\<`Item`, `Computed`\>\>[]
@@ -404,6 +454,16 @@ Names the board, e.g. "Project board".
 > `readonly` **resolved**: [`ResolvedBoard`](#resolvedboard)\<`Item`\>
 
 #### Methods
+
+##### asked()
+
+> **asked**(): [`FullQuery`](list-detail.md#fullquery)
+
+The newest search and filters asked for, for the controls to show. The app may not have answered `onQuery` yet.
+
+###### Returns
+
+[`FullQuery`](list-detail.md#fullquery)
 
 ##### columnOf()
 
@@ -546,6 +606,22 @@ where it was put; everything else follows the items.
 ###### items
 
 readonly `Item`[] \| `undefined`
+
+###### Returns
+
+`void`
+
+##### setQuery()
+
+> **setQuery**(`query`): `void`
+
+The app says what to show: see `onQuery`. Undefined is every card.
+
+###### Parameters
+
+###### query
+
+[`Query`](list-detail.md#query-2) \| `undefined`
 
 ###### Returns
 
@@ -1143,9 +1219,21 @@ Re-exports [FieldType](list-detail.md#fieldtype)
 
 ***
 
+### FullQuery
+
+Re-exports [FullQuery](list-detail.md#fullquery)
+
+***
+
 ### Option
 
 Re-exports [Option](list-detail.md#option)
+
+***
+
+### Query
+
+Re-exports [Query](list-detail.md#query-2)
 
 ***
 

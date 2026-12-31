@@ -149,6 +149,34 @@ An id that isn't in `items` shows "doesn't exist" once they've loaded.
 
 `void`
 
+##### query
+
+###### Get Signature
+
+> **get** **query**(): [`Query`](#query-2) \| `undefined`
+
+The search and filters to show. With `onQuery` in the config your app holds them: set this each time
+onQuery reports a change. Without it, this is only where the element starts. Setting an equal query does
+nothing, and keys the config doesn't have are ignored, so it can come straight from a URL.
+
+###### Returns
+
+[`Query`](#query-2) \| `undefined`
+
+###### Set Signature
+
+> **set** **query**(`query`): `void`
+
+###### Parameters
+
+###### query
+
+[`Query`](#query-2) \| `undefined`
+
+###### Returns
+
+`void`
+
 ##### renderer
 
 ###### Get Signature
@@ -350,6 +378,10 @@ Fields the search box looks in. Omit for no search box.
 
 `Item`
 
+##### Name
+
+`Name` *extends* `string` = `string`
+
 #### Properties
 
 ##### confirmDiscard?
@@ -371,9 +403,10 @@ editing. Without it, Cancel always drops them.
 
 ##### fields?
 
-> `optional` **fields?**: ([`FieldSpec`](form.md#fieldspec) \| [`FieldGroup`](form.md#fieldgroup))[]
+> `optional` **fields?**: ([`EditField`](#editfield)\<`Name`\> \| [`EditFieldGroup`](#editfieldgroup)\<`Name`\>)[]
 
-The edit form's fields (the form trope's field specs; names match item fields). Default: the
+The edit form's fields (the form trope's field specs). Each is named after one of the item's fields,
+which prefills it, or marked `formOnly: true`. Default: the
 title, the body, then each detail field (never the id), by type: text, textarea for longtext, number, date, url for
 url and image, checkbox for boolean, and comma-separated text for tags.
 
@@ -545,7 +578,7 @@ Fields shown in the detail view, in order. Default: every field except the id, t
 
 ##### edit?
 
-> `optional` **edit?**: [`EditConfig`](#editconfig)\<`Item`\>
+> `optional` **edit?**: [`EditConfig`](#editconfig)\<`Item`, `NoInfer`\<[`FieldKey`](#fieldkey)\<`Item`, `Computed`\>\>\>
 
 Adds an Edit button that swaps the fields for a form.
 
@@ -699,6 +732,24 @@ always the browser's.
 
 `void`
 
+##### onQuery?
+
+> `optional` **onQuery?**: (`query`) => `void`
+
+Hands the search and filters to your app. Called with the whole query when someone changes part of it;
+nothing changes on screen until you set the element's `query`. Without it, the element keeps them
+itself, and forgets them when it leaves the page.
+
+###### Parameters
+
+###### query
+
+[`FullQuery`](#fullquery)
+
+###### Returns
+
+`void`
+
 ##### onUnsaved?
 
 > `optional` **onUnsaved?**: (`unsaved`) => `void`
@@ -746,6 +797,16 @@ Fields the search box looks in. Omit for no search box.
 > `readonly` **resolved**: [`ResolvedConfig`](#resolvedconfig)\<`Item`\>
 
 #### Methods
+
+##### asked()
+
+> **asked**(): [`FullQuery`](#fullquery)
+
+The newest search and filters asked for, for the controls to show. The app may not have answered `onQuery` yet.
+
+###### Returns
+
+[`FullQuery`](#fullquery)
 
 ##### cancelEditing()
 
@@ -906,6 +967,22 @@ Show an item, or the list for null. The app calls this (through `openId`) when i
 
 `void`
 
+##### setQuery()
+
+> **setQuery**(`query`): `void`
+
+The app says which search and filters to show: see `onQuery`. Undefined is the whole list.
+
+###### Parameters
+
+###### query
+
+[`Query`](#query-2) \| `undefined`
+
+###### Returns
+
+`void`
+
 ##### setText()
 
 > **setText**(`text`): `void`
@@ -1033,6 +1110,12 @@ Items after search, filters and sort.
 ##### saved
 
 > **saved**: `string`
+
+##### saving
+
+> **saving**: `string`
+
+The Save button while onSave runs.
 
 ##### search
 
@@ -1185,6 +1268,10 @@ Shown in a form, but can't be chosen. A form that opens with it keeps it.
 ***
 
 ### Query
+
+#### Extended by
+
+- [`TableQuery`](table.md#tablequery)
 
 #### Properties
 
@@ -1438,6 +1525,78 @@ take the same three things under slightly different keys.
 
 ## Type Aliases
 
+### EditField
+
+> **EditField**\<`Name`\> = [`FieldSpec`](form.md#fieldspec) & `object` \| [`FieldSpec`](form.md#fieldspec) & `FormOnly`
+
+A form field named after one of the item's fields, or marked `formOnly`.
+
+#### Type Parameters
+
+##### Name
+
+`Name` *extends* `string` = `string`
+
+***
+
+### EditFieldGroup
+
+> **EditFieldGroup**\<`Name`\> = `Omit`\<[`FieldGroup`](form.md#fieldgroup), `"fields"`\> & `object`
+
+#### Type Parameters
+
+##### Name
+
+`Name` *extends* `string` = `string`
+
+#### Type Declaration
+
+##### fields
+
+> **fields**: readonly [`EditField`](#editfield)\<`Name`\>[]
+
+***
+
+### EditFields
+
+> **EditFields** = readonly (`LooseField` \| `Omit`\<[`FieldGroup`](form.md#fieldgroup), `"fields"`\> & `object`)[]
+
+An edit form's fields as written in a config: the constraint `defineDetail` and friends infer from.
+
+***
+
+### EditFor
+
+> **EditFor**\<`Item`, `Name`, `F`\> = `Omit`\<[`EditConfig`](#editconfig)\<`NoInfer`\<`Item`\>\>, `"fields"` \| `"onSave"`\> & `object`
+
+`edit` as written inside `defineDetail` and `defineListDetail`, which type `onSave`'s values from `fields`.
+
+#### Type Parameters
+
+##### Item
+
+`Item`
+
+##### Name
+
+`Name` *extends* `string`
+
+##### F
+
+`F` *extends* [`EditFields`](#editfields)
+
+#### Type Declaration
+
+##### fields?
+
+> `optional` **fields?**: `F` & `KnownOptions`\<`F`, `"formOnly"`\> & ([`EditFields`](#editfields) *extends* `F` ? readonly ([`EditField`](#editfield)\<`NoInfer`\<...\>\> \| [`EditFieldGroup`](#editfieldgroup)\<`NoInfer`\<...\>\>)[] : `NamedAfter`\<`F`, `NoInfer`\<`Name`\>\>)
+
+##### onSave
+
+> **onSave**: `OnSave`\<`Item`, `F`\>
+
+***
+
 ### FieldKey
 
 > **FieldKey**\<`Item`, `Computed`\> = keyof `Item` & `string` \| `Computed`
@@ -1459,6 +1618,14 @@ A property of the item, or one of the computed fields listed in `Computed`.
 ### FieldType
 
 > **FieldType** = `"text"` \| `"longtext"` \| `"number"` \| `"date"` \| `"url"` \| `"image"` \| `"tags"` \| `"boolean"`
+
+***
+
+### FullQuery
+
+> **FullQuery** = `Required`\<`Pick`\<[`Query`](#query-2), `"text"` \| `"filters"`\>\>
+
+A query with every part filled in, as `onQuery` gets it. Filters that aren't in use are left out.
 
 ***
 
@@ -1541,10 +1708,11 @@ Agent tools for a list-detail config; list results carry the fields its rows sho
 
 ### defineEdit()
 
-> **defineEdit**\<`Item`, `F`\>(`edit`): [`EditConfig`](#editconfig)\<`Item`\>
+> **defineEdit**\<`Item`, `F`\>(`edit`): [`EditConfig`](#editconfig)\<`Item`, `OwnNames`\<`F`\[`number`\]\>\>
 
-An edit config whose `onSave` knows its values from `fields`. Inside a config with an item type,
-`onSave` gets that item too.
+An edit config whose `onSave` knows its values from `fields`. You only need it when you write the item
+type out, as in `defineDetail<Batch>({ ... })`, or keep `edit` apart from the config around it; then write
+the item type here too, on `onSave`'s first parameter.
 
 #### Type Parameters
 
@@ -1554,23 +1722,23 @@ An edit config whose `onSave` knows its values from `fields`. Inside a config wi
 
 ##### F
 
-`F` *extends* [`Fields`](form.md#fields-2)
+`F` *extends* [`EditFields`](#editfields)
 
 #### Parameters
 
 ##### edit
 
-`Omit`\<[`EditConfig`](#editconfig)\<`Item`\>, `"fields"` \| `"onSave"`\> & `object`
+`Omit`\<[`EditConfig`](#editconfig)\<`Item`, `string`\>, `"fields"` \| `"onSave"`\> & `object`
 
 #### Returns
 
-[`EditConfig`](#editconfig)\<`Item`\>
+[`EditConfig`](#editconfig)\<`Item`, `OwnNames`\<`F`\[`number`\]\>\>
 
 ***
 
 ### defineListDetail()
 
-> **defineListDetail**\<`Item`, `Computed`\>(`config`): [`ListDetailConfig`](#listdetailconfig)\<`Item`, `Computed`\>
+> **defineListDetail**\<`Item`, `Computed`, `F`\>(`config`): [`ListDetailConfig`](#listdetailconfig)\<`Item`, `Computed`\>
 
 #### Type Parameters
 
@@ -1582,11 +1750,15 @@ An edit config whose `onSave` knows its values from `fields`. Inside a config wi
 
 `Computed` *extends* `string` = `AnyComputed`\<`Item`\>
 
+##### F
+
+`F` *extends* [`EditFields`](#editfields) = [`EditFields`](#editfields)
+
 #### Parameters
 
 ##### config
 
-[`ListDetailConfig`](#listdetailconfig)\<`Item`, `Computed`\>
+`Omit`\<[`ListDetailConfig`](#listdetailconfig)\<`Item`, `Computed`\>, `"edit"`\> & `object`
 
 #### Returns
 
@@ -1667,7 +1839,7 @@ readonly `Item`[]
 
 ##### query
 
-[`Query`](#query-1)
+[`Query`](#query-2)
 
 #### Returns
 

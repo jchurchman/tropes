@@ -1,5 +1,6 @@
 import { el } from "../shared/dom";
 import { isCheckboxGroup, isGroup, normalizeOptions, type FieldGroup, type FieldSpec } from "./config";
+import { controlToFocus } from "./focus";
 import { isEditable, type FormController, type ResolvedField } from "./core";
 
 export interface FormRenderer {
@@ -226,8 +227,7 @@ export const htmlRenderer: FormRenderer = {
       const name = link.dataset.field!;
       const p = parts.get(name);
       if (!p) return;
-      const target = p.inputs.find((i) => "checked" in i && (i as HTMLInputElement).checked) ?? p.inputs[0];
-      target?.focus();
+      controlToFocus(p.inputs)?.focus();
       (p.wrapper.querySelector("legend, label") ?? p.wrapper).scrollIntoView?.({ block: "center" });
     });
 
@@ -247,7 +247,7 @@ export const htmlRenderer: FormRenderer = {
         node.hidden = hide;
         node.inert = hide;
       };
-      for (const [group, fieldset] of groups) conceal(fieldset, !(group.showWhen?.(state.values) ?? true));
+      for (const [group, fieldset] of groups) conceal(fieldset, !controller.isGroupVisible(group));
 
       for (const [name, p] of parts) {
         conceal(p.wrapper, !controller.isVisible(p.field));

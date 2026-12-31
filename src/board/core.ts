@@ -1,5 +1,6 @@
 import { type AnyComputed, type FieldKey, resolveCollection, type CollectionConfig, type ResolvedCollection } from "../shared/collection";
-import { createItemSource, distinctValues, queryItems } from "../shared/query";
+import { createHeldQuery, readQuery, type FullQuery } from "../shared/held-query";
+import { createItemSource, distinctValues, queryItems, type Query } from "../shared/query";
 
 export interface BoardColumn {
   id: string;
@@ -54,7 +55,7 @@ export interface BoardConfig<Item = Record<string, unknown>, Computed extends st
     meta?: NoInfer<FieldKey<Item, Computed>>[];
   };
   /** Makes each card's title a link, e.g. to its list-detail page. */
-  cardHref?: (id: string) => string;
+  cardHref?: (id: string, item: Item) => string;
   /**
    * Called with the href when someone clicks a card's link; pass it to your router. Without it the
    * browser follows the link. New-tab clicks are always the browser's.
@@ -65,6 +66,12 @@ export interface BoardConfig<Item = Record<string, unknown>, Computed extends st
    * put it back and announce the problem.
    */
   onMove: (item: Item, to: MoveTarget) => void | { error?: string } | Promise<void | { error?: string }>;
+  /**
+   * Hands the search and filters to your app. Called with the whole query when someone changes part of it;
+   * nothing changes on screen until you set the element's `query`. Without it, the board keeps them itself,
+   * and forgets them when it leaves the page.
+   */
+  onQuery?: (query: FullQuery) => void;
   labels?: Partial<BoardLabels>;
 }
 
@@ -139,6 +146,10 @@ export interface BoardController<Item> {
   visible(column: string): string[];
   /** The values to offer for a filter. */
   options(key: string): string[];
+  /** The app says what to show: see `onQuery`. Undefined is every card. */
+  setQuery(query: Query | undefined): void;
+  /** The newest search and filters asked for, for the controls to show. The app may not have answered `onQuery` yet. */
+  asked(): FullQuery;
   setText(text: string): void;
   setFilter(key: string, value: string): void;
   /** Ask the config's `items`. The element does this when the app hasn't set its `items` property. */
@@ -214,6 +225,18 @@ export function createBoardController<Item>(config: BoardConfig<Item, string>): 
     state = { ...state, ...patch };
     for (const listener of listeners) listener(state);
   }
+  const held = createHeldQuery<FullQuery>({
+    start: { text: "", filters: {} },
+    read: (query) => {
+      const { text, filters } = readQuery(query, resolved, config.filters);
+      return { text, filters };
+    },
+    onQuery: config.onQuery,
+    apply(query) {
+      matching = undefined;
+      update(query);
+    },
+  });
   const announce = (text: string) => ({ text, n: ++announced });
   const columnOf = (id: string) => Object.keys(state.columns).find((c) => state.columns[c]!.includes(id));
   const filtering = () => state.text.trim() !== "" || Object.values(state.filters).some(Boolean);
@@ -267,14 +290,12 @@ export function createBoardController<Item>(config: BoardConfig<Item, string>): 
       return filtering() ? ids.filter((id) => matches().has(id)) : [...ids];
     },
     options: (key) => distinctValues(resolved.field(key), [...byId.values()]),
-    setText(text) {
-      matching = undefined;
-      update({ text });
-    },
+    setQuery: held.set,
+    asked: held.asked,
+    setText: (text) => held.change({ text }),
     setFilter(key, value) {
       resolved.field(key);
-      matching = undefined;
-      update({ filters: { ...state.filters, [key]: value } });
+      held.change({ filters: { ...held.asked().filters, [key]: value } });
     },
 
     load,

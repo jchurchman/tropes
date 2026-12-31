@@ -3,6 +3,10 @@ export {
   defineListDetail,
   resolveConfig,
   type EditConfig,
+  type EditField,
+  type EditFieldGroup,
+  type EditFields,
+  type EditFor,
   type HeadingLevel,
   type FieldDef,
   type FieldKey,
@@ -28,3 +32,4 @@ export { TropeListDetailElement, defineListDetailElement } from "./element";
 export { createAgentTools } from "./agent";
 export type { AgentTools, JsonSchema, ToolDefinition } from "../shared/agent";
 export type { Option } from "../shared/options";
+export type { FullQuery } from "../shared/held-query";

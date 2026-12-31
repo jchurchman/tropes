@@ -34,7 +34,7 @@ document.querySelector("trope-auth").config = defineAuth({
 ```
 
 In TypeScript (5.4 or later), form values are typed from the fields you configure, and field keys are
-checked against your item type.
+checked against your item type. For JSX, add `import type {} from "tropes/react"` ([In React](docs/navigation.md#in-react)).
 
 Every trope renders plain, unstyled semantic HTML into light DOM, so your CSS styles it and
 password managers, screen readers and browser agents can read it. To draw a trope with another

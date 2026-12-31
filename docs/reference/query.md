@@ -67,7 +67,7 @@ readonly `Item`[]
 
 ##### query
 
-[`Query`](list-detail.md#query-1)
+[`Query`](list-detail.md#query-2)
 
 #### Returns
 
@@ -107,7 +107,7 @@ Re-exports [Option](list-detail.md#option)
 
 ### Query
 
-Re-exports [Query](list-detail.md#query-1)
+Re-exports [Query](list-detail.md#query-2)
 
 ***
 

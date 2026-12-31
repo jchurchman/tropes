@@ -20,7 +20,7 @@
   "excludePrivate": true,
   "excludeExternals": true,
   "hideGenerator": true,
-  "intentionallyNotExported": ["FromEntries", "StepEntry", "EntryOf", "AnyComputed", "Steps"],
+  "intentionallyNotExported": ["FromEntries", "StepEntry", "EntryOf", "AnyComputed", "Steps", "KnownSteps", "KnownOptions", "FieldNames", "StepFieldNames", "SubmitResultFor", "FormOnly", "LooseField", "OwnNames", "NamedAfter", "OnSave", "Resolve", "When"],
   "disableSources": true,
   "outputFileStrategy": "modules",
   "entryFileName": "index"

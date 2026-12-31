@@ -165,6 +165,7 @@ defineListDetail({
 | `heading` | The detail heading's level, 1 to 6. Default 2. |
 | `itemHref` | `(id) => url`, with `null` for the list (required). |
 | `onNavigate` | `(href) => void`. Called on a plain click on a row or the back link; pass it to your router. Without it the browser follows the link. |
+| `onQuery` | `(query) => void`. Hands the search and filters to your app. See [Search, sort and page](navigation.md#search-sort-and-page). |
 | `edit` | Adds editing to the detail view. See [Editing](#editing). |
 | `onUnsaved` | `(unsaved) => void`. Called when the element's `unsaved` changes. See [Unsaved changes](navigation.md#unsaved-changes). |
 | `labels` | Override any text, including the count ("5 projects"). |
@@ -185,6 +186,9 @@ edit: {
 },
 ```
 
+- **Hidden fields aren't in `values`.** So a `PATCH` like this one, or `{ ...project, ...values }`, keeps their
+  old value: untick "It has a warranty", and the hidden end date survives. Clear conditional fields yourself:
+  `{ warrantyUntil: "", ...values }`.
 - **What `onSave` returns:** errors (`{ error, fieldErrors }`) keep the form open and show them
   in its error summary; `{ item }` replaces the item on screen; nothing just closes the form, for
   when you set the new `items` before returning. If the config's `items` is a function, it's asked
@@ -195,9 +199,12 @@ edit: {
   with [`options`](#fields-with-options) gets a select, or checkboxes for `tags`. For anything more
   (required fields, hints), pass `edit.fields` as form field specs,
   and `edit.schema` for extra validation.
-- **Typed values:** `defineEdit({ fields, onSave })` returns an `edit` whose `onSave` knows its values
-  from `fields`, as [`defineForm`](form.md#fields) does, and gets your item type from the config around
-  it. Without it, `values` is `Record<string, unknown>`.
+- **Field names** are the collection's, and one that isn't throws at setup. For a field that's only the
+  form's, such as a reason for the change, add `formOnly: true`: it starts empty, and `onSave` gets its value.
+- **Typed values:** `onSave` knows the item, and its values from `edit.fields`, as
+  [`defineForm`](form.md#fields) does. If you write the type arguments out (`defineDetail<Batch>({ … })`),
+  TypeScript stops inferring the fields, so wrap them: `edit: defineEdit({ fields, onSave })`. Without written
+  type arguments, don't use `defineEdit`: it can't see the item type.
 - **Keyboard and focus:** opening the form moves focus to its first field; Cancel or a
   successful save moves it back to the Edit button, and "Saved." is announced from a status
   region. Choosing another item leaves edit mode.

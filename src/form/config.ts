@@ -1,6 +1,6 @@
 import type { StandardSchemaV1 } from "../schema/standard-schema";
 import type { Option } from "../shared/options";
-import type { Fields, ValuesOf } from "./values";
+import type { FieldNames, Fields, KnownOptions, ValuesOf } from "./values";
 
 export { normalizeOptions, type Option } from "../shared/options";
 
@@ -18,6 +18,8 @@ interface FieldBase {
   /** Help text under the label, read out with the field. */
   hint?: string;
   required?: boolean;
+  /** Shown when a required field is empty. Default: `messages`, worded from the label. */
+  requiredMessage?: string;
   /** As in HTML, a disabled field can't be focused, and isn't checked or submitted. */
   disabled?: boolean;
   /** Explains the field to agents. Defaults to the hint. */
@@ -104,6 +106,9 @@ export interface SubmitResult {
   fieldErrors?: Record<string, string>;
 }
 
+/** A result whose `fieldErrors` can only name these fields. */
+export type SubmitResultFor<Name extends string> = Omit<SubmitResult, "fieldErrors"> & { fieldErrors?: { [K in Name]?: string } };
+
 export interface FormLabels {
   submit: string;
   submitting: string;
@@ -159,11 +164,15 @@ export interface FormConfig {
   messages?: Partial<FormMessages>;
 }
 
-/** A form config whose `onSubmit` knows its values from `fields`. Put `fields` before `onSubmit`. */
+/**
+ * A form config whose `onSubmit` knows its values from `fields`, and where a misspelled option or field
+ * name is a type error. Put `fields` before `onSubmit`.
+ */
 export function defineForm<const F extends Fields>(
-  config: Omit<FormConfig, "fields" | "onSubmit"> & {
-    fields: F;
-    onSubmit: (values: ValuesOf<F>) => ReturnType<FormConfig["onSubmit"]>;
+  config: Omit<FormConfig, "fields" | "initialValues" | "onSubmit"> & {
+    fields: F & KnownOptions<F>;
+    initialValues?: { [K in NoInfer<FieldNames<F>>]?: unknown };
+    onSubmit: (values: ValuesOf<F>) => void | SubmitResultFor<FieldNames<F>> | Promise<void | SubmitResultFor<FieldNames<F>>>;
   },
 ): FormConfig {
   return config as unknown as FormConfig;
@@ -203,9 +212,11 @@ export function inSentence(label: string): string {
 
 export function resolveMessages(config: FormConfig): FormMessages {
   const plain = (label: string) => label.trim().replace(/[?:.!]+$/, "");
+  // A question doesn't fit into a sentence: "Choose how do you claim."
+  const answer = (label: string) => (label.trim().endsWith("?") ? `Answer “${label.trim()}”.` : undefined);
   return {
-    required: (label) => `Enter ${inSentence(label)}.`,
-    chooseRequired: (label) => `Choose ${inSentence(label)}.`,
+    required: (label) => answer(label) ?? `Enter ${inSentence(label)}.`,
+    chooseRequired: (label) => answer(label) ?? `Choose ${inSentence(label)}.`,
     checkRequired: (label) => `Select “${plain(label)}” to continue.`,
     invalidEmail: "Enter an email address like name@example.com.",
     invalidUrl: "Enter a web address starting with https://.",

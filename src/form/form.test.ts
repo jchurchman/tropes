@@ -69,7 +69,7 @@ describe("form core", () => {
     const c = createFormController(contact());
     c.setValue("topic", "Other");
     await c.submit();
-    expect(c.getState().errors.other).toBe("Enter which topic.");
+    expect(c.getState().errors.other).toBe("Answer “Which topic?”.");
     c.setValue("topic", "Bug");
     expect(c.getState().errors.other).toBeUndefined();
   });

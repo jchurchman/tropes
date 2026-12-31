@@ -1,4 +1,5 @@
 import { createFormController, type FormController } from "../form/core";
+import { focusField } from "../form/focus";
 import { htmlRenderer as formRenderer } from "../form/html-renderer";
 import { el, hiddenText } from "../shared/dom";
 import type { WizardController, WizardState } from "./core";
@@ -76,10 +77,7 @@ export const htmlRenderer: WizardRenderer = {
       if (state.pending) {
         form.showErrors(state.pending.errors, state.pending.formError); // focuses the error summary
       } else if (!first) {
-        const field = state.focusField
-          ? formHost.querySelector<HTMLElement>(`[name="${CSS.escape(state.focusField)}"]`)
-          : null;
-        (field ?? h).focus();
+        if (!state.focusField || !focusField(formHost, state.focusField)) h.focus();
       }
     }
 

@@ -3,6 +3,7 @@ import { htmlRenderer, type FormRenderer } from "../form/html-renderer";
 import { el } from "../shared/dom";
 import { resolveLabels, type AuthConfig } from "./config";
 import { authForm } from "./form";
+import { warnBeforeReset } from "../shared/unsaved";
 import { BaseElement, registerElement } from "../shared/element";
 
 export interface AuthEventDetail {
@@ -26,6 +27,7 @@ export class TropeAuthElement extends BaseElement {
     return this.#config;
   }
   set config(config: AuthConfig | undefined) {
+    if (config !== this.#config) warnBeforeReset(this, this.#controller?.getState().unsaved ?? false, config);
     this.#config = config;
     this.#remount();
   }

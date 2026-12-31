@@ -8,11 +8,11 @@ import {
   resolveMessages,
   type FieldGroup,
   type FieldSpec,
-  type FieldType,
   type FormConfig,
   type FormLabels,
   type Values,
 } from "./config";
+import { checkOptions, createReader } from "./options";
 
 export interface ResolvedField {
   spec: FieldSpec;
@@ -44,6 +44,7 @@ export interface FormController {
   readonly labels: FormLabels;
   getState(): FormState;
   isVisible(field: ResolvedField): boolean;
+  isGroupVisible(group: FieldGroup): boolean;
   setValue(name: string, value: unknown): void;
   /** Validate one field, e.g. when the person leaves it. */
   touch(name: string): void;
@@ -64,7 +65,8 @@ export interface FormController {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function emptyValue(spec: FieldSpec): unknown {
+/** What a field holds before anyone fills it in. */
+export function emptyValue(spec: FieldSpec): unknown {
   if (isCheckboxGroup(spec)) return [];
   if (spec.type === "checkbox") return false;
   return "";
@@ -75,10 +77,6 @@ function isEmpty(value: unknown): boolean {
   if (typeof value === "boolean") return !value;
   return value === undefined || value === null || String(value).trim() === "";
 }
-
-const TYPES = new Set<FieldType>([
-  "text", "email", "url", "tel", "password", "textarea", "number", "date", "time", "datetime-local", "select", "radio", "checkbox",
-]);
 
 /** Whether a person can change the field. If not, it isn't checked: they couldn't fix it. */
 export function isEditable(spec: FieldSpec): boolean {
@@ -105,13 +103,14 @@ export function flattenFields(config: FormConfig): ResolvedField[] {
   const names = new Set<string>();
   const out: ResolvedField[] = [];
   for (const item of config.fields) {
+    if (isGroup(item)) checkOptions(item);
     const entries = isGroup(item) ? item.fields.map((spec) => ({ spec, group: item })) : [{ spec: item }];
     for (const entry of entries) {
       if (names.has(entry.spec.name)) throw new Error(`tropes/form: duplicate field "${entry.spec.name}"`);
       if (!/^[A-Za-z][\w-]*$/.test(entry.spec.name)) {
         throw new Error(`tropes/form: field name "${entry.spec.name}" must start with a letter and use only letters, digits, - and _`);
       }
-      if (!TYPES.has(entry.spec.type)) throw new Error(`tropes/form: field "${entry.spec.name}" has no known type`);
+      checkOptions(entry.spec);
       patternOf(entry.spec);
       names.add(entry.spec.name);
       out.push(entry);
@@ -154,10 +153,11 @@ export function createFormController(config: FormConfig): FormController {
   }
 
   const specs = fields.map((f) => f.spec);
+  const reader = createReader("form", new Set(specs.map((spec) => spec.name)));
+  const forCallbacks = (values: Values) => reader.values(withNumbers(specs, values));
+  const shows = (part: FieldSpec | FieldGroup, values: Values) => part.showWhen?.(forCallbacks(values)) ?? true;
   function isVisible({ spec, group }: ResolvedField, current = state.values): boolean {
-    if (!group?.showWhen && !spec.showWhen) return true;
-    const values = withNumbers(specs, current);
-    return (group?.showWhen?.(values) ?? true) && (spec.showWhen?.(values) ?? true);
+    return (!group || shows(group, current)) && shows(spec, current);
   }
 
   function check({ spec }: ResolvedField, values: Values): string | undefined {
@@ -166,6 +166,7 @@ export function createFormController(config: FormConfig): FormController {
     if (!isEditable(spec)) return undefined;
     if (isEmpty(value)) {
       if (!spec.required) return undefined;
+      if (spec.requiredMessage !== undefined) return spec.requiredMessage;
       if (spec.type === "checkbox" && !spec.options) return messages.checkRequired(label);
       return "options" in spec ? messages.chooseRequired(label) : messages.required(label);
     }
@@ -204,7 +205,7 @@ export function createFormController(config: FormConfig): FormController {
     if ("maxLength" in spec && spec.maxLength && text.length > spec.maxLength) return messages.tooLong(label, spec.maxLength);
     if ("pattern" in spec && spec.pattern && !patternOf(spec)!.test(text)) return spec.patternMessage ?? messages.patternMismatch(label);
     if (!spec.validate) return undefined;
-    const typed = withNumbers(specs, values);
+    const typed = forCallbacks(values);
     return spec.validate(typed[spec.name], typed);
   }
 
@@ -224,12 +225,16 @@ export function createFormController(config: FormConfig): FormController {
     return errors;
   };
 
+  for (const item of [...config.fields, ...specs]) shows(item, state.values);
+  reader.ready();
+
   return {
     config,
     fields,
     labels,
     getState: () => state,
     isVisible: (field) => isVisible(field),
+    isGroupVisible: (group) => shows(group, state.values),
     output: () => output(),
 
     setValue(name, value) {

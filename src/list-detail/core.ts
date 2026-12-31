@@ -1,7 +1,8 @@
 import { resolveConfig, type ListDetailConfig, type ResolvedConfig } from "./config";
 import { createDiscard } from "../detail/discard";
 import type { SubmitResult } from "../form/config";
-import { createItemSource, distinctValues, ITEMS_WITH_SOURCE } from "../shared/query";
+import { createHeldQuery, readQuery, type FullQuery } from "../shared/held-query";
+import { createItemSource, distinctValues, ITEMS_WITH_SOURCE, type Query } from "../shared/query";
 
 export type { Query } from "../shared/query";
 
@@ -39,6 +40,10 @@ export interface ListDetailController<Item> {
   /** Show the app's items, keeping search, filters, the open item and an edit form. Undefined means loading. */
   setItems(items: readonly Item[] | undefined): void;
   setError(message: string | undefined): void;
+  /** The app says which search and filters to show: see `onQuery`. Undefined is the whole list. */
+  setQuery(query: Query | undefined): void;
+  /** The newest search and filters asked for, for the controls to show. The app may not have answered `onQuery` yet. */
+  asked(): FullQuery;
   setText(text: string): void;
   setFilter(key: string, value: string): void;
   /** Show an item, or the list for null. The app calls this (through `openId`) when its URL changes. */
@@ -129,11 +134,22 @@ export function createListDetailController<Item>(
   }
 
   function queryChanged(query: ListDetailState<Item>["query"], wait: number) {
+    const idle = state.status === "idle";
     update({ query });
-    if (!source.source) return;
+    if (!source.source || idle) return;
     clearTimeout(timer);
     timer = setTimeout(() => void fetchNow().catch(() => update({ status: "error" })), wait);
   }
+
+  const held = createHeldQuery<FullQuery>({
+    start: state.query,
+    read: (query) => {
+      const { text, filters } = readQuery(query, resolved, config.filters);
+      return { text, filters };
+    },
+    onQuery: config.onQuery,
+    apply: (query) => queryChanged(query, query.text === state.query.text ? 0 : SEARCH_DELAY),
+  });
 
   return {
     resolved,
@@ -165,13 +181,13 @@ export function createListDetailController<Item>(
     },
     setError: (error) => update({ error }),
 
-    setText(text) {
-      queryChanged({ ...state.query, text }, SEARCH_DELAY);
-    },
+    setQuery: held.set,
+    asked: held.asked,
+    setText: (text) => held.change({ text }),
 
     setFilter(key, value) {
       resolved.field(key);
-      queryChanged({ ...state.query, filters: { ...state.query.filters, [key]: value } }, 0);
+      held.change({ filters: { ...held.asked().filters, [key]: value } });
     },
 
     setOpenId(openId) {

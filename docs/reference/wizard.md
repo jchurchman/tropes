@@ -713,7 +713,8 @@ onSubmit as finishing the wizard; an agent doesn't need the steps.
 
 > **defineWizard**\<`S`\>(`config`): [`WizardConfig`](#wizardconfig)
 
-A wizard config whose `onSubmit` knows its values from the steps' fields. Put `steps` before `onSubmit`.
+A wizard config whose `onSubmit` knows its values from the steps' fields, and where a misspelled option
+or field name is a type error. Put `steps` before `format` and `onSubmit`.
 
 #### Type Parameters
 
@@ -725,7 +726,7 @@ A wizard config whose `onSubmit` knows its values from the steps' fields. Put `s
 
 ##### config
 
-`Omit`\<[`WizardConfig`](#wizardconfig), `"onSubmit"` \| `"steps"`\> & `object`
+`Omit`\<[`WizardConfig`](#wizardconfig), `"initialValues"` \| `"onSubmit"` \| `"format"` \| `"steps"`\> & `object`
 
 #### Returns
 

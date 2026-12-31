@@ -69,7 +69,7 @@ Everything from the [collection](list-detail.md#the-collection) that describes a
 | `onNavigate` | `(href) => void`. Called on a plain click on the back link; pass it to your router ([Navigation](navigation.md)). |
 | `edit` | `{ onSave, confirmDiscard?, fields?, schema? }`. Adds an Edit button; see [Editing](list-detail.md#editing). |
 | `onUnsaved` | `(unsaved) => void`. Called when the element's `unsaved` changes. See [Unsaved changes](navigation.md#unsaved-changes). |
-| `labels` | `loading`, `notFound`, `edit`, `save`, `saved`. |
+| `labels` | `loading`, `notFound`, `edit`, `save`, `saving`, `saved`. |
 
 Editing works as it does in list-detail. `onSave(item, values)` saves; return errors to keep the form
 open, or `{ item }` to show the saved item at once. Otherwise set `item` yourself. If saving changes the

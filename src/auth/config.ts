@@ -81,8 +81,37 @@ export interface AuthConfig {
   onSubmit: (values: AuthValues) => void | SubmitResult | Promise<void | SubmitResult>;
 }
 
-export function defineAuth(config: AuthConfig): AuthConfig {
-  return config;
+/** What `onSubmit` gets in a mode. A mode or option only known at runtime makes its values optional. */
+export type AuthValuesOf<Mode extends AuthMode, Id extends Identifier, Confirm extends boolean, Remember extends boolean> = AuthMode extends Mode
+  ? AuthValues
+  : Mode extends AuthMode
+    ? Resolve<
+        (Mode extends "new-password" ? {} : Identifier extends Id ? Pick<AuthValues, Identifier> : Record<Id, string>) &
+          (Mode extends "reset" ? {} : { password: string }) &
+          (Mode extends "sign-up" | "new-password" ? When<Confirm, { confirmPassword: string }> : {}) &
+          (Mode extends "sign-in" ? When<Remember, { rememberMe: boolean }> : {})
+      >
+    : never;
+
+type When<Shown extends boolean, Values> = boolean extends Shown ? Partial<Values> : Shown extends true ? Values : {};
+type Resolve<T> = { [K in keyof T]: T[K] };
+
+/** An auth config whose `onSubmit` gets exactly the values its mode and options ask for. */
+export function defineAuth<
+  const Mode extends AuthMode,
+  const Id extends Identifier = "email",
+  const Confirm extends boolean = true,
+  const Remember extends boolean = false,
+>(
+  config: Omit<AuthConfig, "mode" | "identifier" | "confirmPassword" | "rememberMe" | "onSubmit"> & {
+    mode: Mode;
+    identifier?: Id;
+    confirmPassword?: Confirm;
+    rememberMe?: Remember;
+    onSubmit: (values: AuthValuesOf<Mode, Id, Confirm, Remember>) => ReturnType<AuthConfig["onSubmit"]>;
+  },
+): AuthConfig {
+  return config as unknown as AuthConfig;
 }
 
 const submitLabels: Record<AuthMode, string> = {

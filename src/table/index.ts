@@ -14,3 +14,5 @@ export function createAgentTools<Item>(config: TableConfig<Item, string>): Agent
   return collectionAgentTools(config, resolveTable(config).columns.map((c) => c.key));
 }
 export type { Option } from "../shared/options";
+export type { FullQuery, FullTableQuery, TableQuery } from "../shared/held-query";
+export type { Query } from "../shared/query";

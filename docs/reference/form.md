@@ -193,6 +193,16 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 `FieldBase.required`
 
+##### requiredMessage?
+
+> `optional` **requiredMessage?**: `string`
+
+Shown when a required field is empty. Default: `messages`, worded from the label.
+
+###### Inherited from
+
+`FieldBase.requiredMessage`
+
 ##### showWhen?
 
 > `optional` **showWhen?**: (`values`) => `boolean`
@@ -313,6 +323,16 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 `FieldBase.required`
 
+##### requiredMessage?
+
+> `optional` **requiredMessage?**: `string`
+
+Shown when a required field is empty. Default: `messages`, worded from the label.
+
+###### Inherited from
+
+`FieldBase.requiredMessage`
+
 ##### showWhen?
 
 > `optional` **showWhen?**: (`values`) => `boolean`
@@ -432,6 +452,16 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 `FieldBase.required`
 
+##### requiredMessage?
+
+> `optional` **requiredMessage?**: `string`
+
+Shown when a required field is empty. Default: `messages`, worded from the label.
+
+###### Inherited from
+
+`FieldBase.requiredMessage`
+
 ##### showWhen?
 
 > `optional` **showWhen?**: (`values`) => `boolean`
@@ -548,6 +578,16 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 ###### Inherited from
 
 `FieldBase.required`
+
+##### requiredMessage?
+
+> `optional` **requiredMessage?**: `string`
+
+Shown when a required field is empty. Default: `messages`, worded from the label.
+
+###### Inherited from
+
+`FieldBase.requiredMessage`
 
 ##### showWhen?
 
@@ -1099,6 +1139,16 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 `FieldBase.required`
 
+##### requiredMessage?
+
+> `optional` **requiredMessage?**: `string`
+
+Shown when a required field is empty. Default: `messages`, worded from the label.
+
+###### Inherited from
+
+`FieldBase.requiredMessage`
+
 ##### showWhen?
 
 > `optional` **showWhen?**: (`values`) => `boolean`
@@ -1228,6 +1278,16 @@ Shown when `pattern` doesn't match.
 ###### Inherited from
 
 `InputField.required`
+
+##### requiredMessage?
+
+> `optional` **requiredMessage?**: `string`
+
+Shown when a required field is empty. Default: `messages`, worded from the label.
+
+###### Inherited from
+
+`InputField.requiredMessage`
 
 ##### showWhen?
 
@@ -1376,6 +1436,16 @@ Key in the submitted values. Must be unique, and safe in an HTML id.
 
 `FieldBase.required`
 
+##### requiredMessage?
+
+> `optional` **requiredMessage?**: `string`
+
+Shown when a required field is empty. Default: `messages`, worded from the label.
+
+###### Inherited from
+
+`FieldBase.requiredMessage`
+
 ##### showWhen?
 
 > `optional` **showWhen?**: (`values`) => `boolean`
@@ -1505,6 +1575,16 @@ Shown when `pattern` doesn't match.
 ###### Inherited from
 
 `InputField.required`
+
+##### requiredMessage?
+
+> `optional` **requiredMessage?**: `string`
+
+Shown when a required field is empty. Default: `messages`, worded from the label.
+
+###### Inherited from
+
+`InputField.requiredMessage`
 
 ##### showWhen?
 
@@ -1672,7 +1752,8 @@ The form as a tool an agent can call: `submit_<name>`, with a JSON Schema built 
 
 > **defineForm**\<`F`\>(`config`): [`FormConfig`](#formconfig)
 
-A form config whose `onSubmit` knows its values from `fields`. Put `fields` before `onSubmit`.
+A form config whose `onSubmit` knows its values from `fields`, and where a misspelled option or field
+name is a type error. Put `fields` before `onSubmit`.
 
 #### Type Parameters
 
@@ -1684,7 +1765,7 @@ A form config whose `onSubmit` knows its values from `fields`. Put `fields` befo
 
 ##### config
 
-`Omit`\<[`FormConfig`](#formconfig), `"fields"` \| `"onSubmit"`\> & `object`
+`Omit`\<[`FormConfig`](#formconfig), `"fields"` \| `"initialValues"` \| `"onSubmit"`\> & `object`
 
 #### Returns
 

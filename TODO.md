@@ -1,16 +1,6 @@
 # To do
 
-From the first stress test (2026-12-20): a homebrew batch tracker built in `../tropes-lab` using
-only the packed package and its docs. Numbers like F7 are entries in `../tropes-lab/FRICTION.md`.
-
-"Confirmed" means the cause was found in `src/`. The rest is as the log reports it, so reproduce it
-first. Each bug fix starts with a failing test. Record decisions in `docs/decisions.md`, and delete
-items here as they land.
-
-## Order
-
-1. Stress test, round two: repack, and build a different app in React in a new folder.
-2. Section 6. It comes after the stress test, which may change the renderers.
+Record decisions in `docs/decisions.md`, and delete items here as they land.
 
 ## 6. Server-side rendering and static site generation
 
@@ -32,5 +22,5 @@ Today every trope draws itself in the browser, so a page has no content until Ja
 ## Not doing
 
 - Router, session check and page headers (F11): the app's job.
-- Missing reference docs (F24): the files are in the lab folder, so the cause is unknown. The other
+- Missing reference docs (F24 in `../tropes-lab/FRICTION.md`): the files are in the lab folder, so the cause is unknown. The other
   missing pages were left out on purpose.

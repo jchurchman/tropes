@@ -24,12 +24,14 @@ try {
 }
 ```
 
-In React 19, pass them as props. Keep `config` outside the component or in `useMemo`: a new config
-object starts the element over.
+In React 19, pass them as props:
 
 ```tsx
 <trope-table config={config} items={batches} error={error} />
 ```
+
+Keep `config` outside the component or in `useMemo`. A new config object starts the element over, and drops
+what someone was typing. If that happens, tropes warns in the console. See [In React](navigation.md#in-react).
 
 ## The two properties
 
