@@ -1,7 +1,8 @@
 import { createWizardController, type WizardConfig, type WizardController, type WizardState } from "./core";
 import { warnBeforeReset, watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer, type WizardRenderer } from "./html-renderer";
-import { BaseElement, registerElement } from "../shared/element";
+import { BaseElement, isMoving, registerElement } from "../shared/element";
+import { takeOver } from "../shared/server-markup";
 
 export interface WizardEventDetail {
   state: WizardState;
@@ -45,10 +46,11 @@ export class TropeWizardElement extends BaseElement {
   }
 
   connectedCallback() {
-    this.#remount();
+    if (!isMoving()) this.#remount();
   }
 
   disconnectedCallback() {
+    if (isMoving()) return;
     this.#teardown();
   }
 
@@ -71,6 +73,7 @@ export class TropeWizardElement extends BaseElement {
       if (state.status !== status && (state.status === "success" || state.status === "error")) fire(state.status, state);
       ({ at, status } = state);
     });
+    const finish = takeOver(this);
     const unmount = this.#renderer.mount(this, wizard);
     const unwatch = watchUnsaved(wizard, this.#config.onUnsaved);
     this.#controller = wizard;
@@ -79,6 +82,7 @@ export class TropeWizardElement extends BaseElement {
       unwatch();
       unmount();
     };
+    finish();
   }
 }
 

@@ -1,4 +1,5 @@
 import { el, errorLine, setMessage } from "../shared/dom";
+import { instanceId } from "../shared/drawing";
 import { routedLink } from "../shared/link";
 import { keepFocus } from "../shared/keep-focus";
 import { renderControls } from "../shared/controls";
@@ -6,8 +7,6 @@ import { renderFields, renderValue } from "../shared/render-value";
 import { detailView } from "../detail/view";
 import type { ListDetailController } from "./core";
 import type { ListDetailRenderer } from "./renderer";
-
-let instanceCount = 0;
 
 /**
  * Plain semantic HTML. The list is a <ul> of real links (so they open in new tabs, work for
@@ -17,7 +16,7 @@ let instanceCount = 0;
  */
 export const htmlRenderer: ListDetailRenderer = {
   mount<Item>(host: HTMLElement, controller: ListDetailController<Item>) {
-    const id = `trope-ld-${++instanceCount}`;
+    const id = instanceId("trope-ld");
     const { resolved } = controller;
     const { config, labels, singular, plural } = resolved;
     const { list } = config;

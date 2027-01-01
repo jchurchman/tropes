@@ -17,6 +17,9 @@ header instead. Light DOM. Set `current` whenever your app navigates; it never w
 Frameworks add and remove an element's children by calling appendChild, insertBefore, removeChild and
 replaceChild on it. The shell has moved its children, so it carries those calls out where they went.
 
+A server puts the children in <main> itself (see tropes/server). Until `config` is set, that markup
+stays, and the shell tells a framework looking for its children, through `firstChild`, where they are.
+
 #### Extends
 
 - `BaseElement`
@@ -87,6 +90,22 @@ shell was drawn. Set it whenever your app navigates without loading a new page.
 ###### Returns
 
 `void`
+
+##### firstChild
+
+###### Get Signature
+
+> **get** **firstChild**(): `ChildNode` \| `null`
+
+The first of the page's own children, while a server's markup is still around them.
+
+###### Returns
+
+`ChildNode` \| `null`
+
+###### Overrides
+
+`BaseElement.firstChild`
 
 ##### renderer
 

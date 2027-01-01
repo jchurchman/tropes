@@ -18,7 +18,7 @@ const stripTags = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&[a-z#
  * sit under it, gives them GitHub-style ids, and points links at other docs to their pages.
  * Tags in the markdown show as text.
  */
-export function renderMarkdown(markdown: string, path: string, slugsByPath: Map<string, string>): string {
+export function renderMarkdown(markdown: string, path: string, hrefsByPath: Map<string, string>): string {
   // Repeated headings get -1, -2… like on GitHub, so generated #links still land.
   const seen = new Map<string, number>();
   const uniqueId = (text: string) => {
@@ -41,7 +41,7 @@ export function renderMarkdown(markdown: string, path: string, slugsByPath: Map<
       link({ href, title, tokens }) {
         const text = this.parser.parseInline(tokens);
         const t = title ? ` title="${title}"` : "";
-        return `<a href="${siteHref(href, path, slugsByPath)}"${t}>${text}</a>`;
+        return `<a href="${siteHref(href, path, hrefsByPath)}"${t}>${text}</a>`;
       },
     },
   });

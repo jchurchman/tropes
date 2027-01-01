@@ -3,7 +3,8 @@ import { createDetailController, type DetailController } from "./core";
 import { warnBeforeReset, watchUnsaved } from "../shared/unsaved";
 import { htmlRenderer } from "./html-renderer";
 import type { DetailRenderer, MountedDetail } from "./renderer";
-import { BaseElement, registerElement } from "../shared/element";
+import { BaseElement, isMoving, registerElement } from "../shared/element";
+import { serverMarkup, takeOver } from "../shared/server-markup";
 
 /**
  * <trope-detail>: one item on its own page. Give it a config, then set `item` (and `error`) from
@@ -38,7 +39,8 @@ export class TropeDetailElement extends BaseElement {
   set item(item: unknown) {
     if (item === this.#item) return;
     this.#item = item;
-    this.#controller?.setItem(item);
+    if (this.#controller) this.#controller.setItem(item);
+    else this.#remount();
   }
 
   /** A message to show, e.g. that loading failed. Undefined clears it. */
@@ -48,7 +50,8 @@ export class TropeDetailElement extends BaseElement {
   set error(message: string | undefined) {
     if (message === this.#error) return;
     this.#error = message;
-    this.#controller?.setError(message);
+    if (this.#controller) this.#controller.setError(message);
+    else this.#remount();
   }
 
   get renderer(): DetailRenderer {
@@ -78,10 +81,11 @@ export class TropeDetailElement extends BaseElement {
   }
 
   connectedCallback() {
-    this.#remount();
+    if (!isMoving()) this.#remount();
   }
 
   disconnectedCallback() {
+    if (isMoving()) return;
     this.#teardown();
   }
 
@@ -96,12 +100,16 @@ export class TropeDetailElement extends BaseElement {
   #remount() {
     this.#teardown();
     if (!this.isConnected || !this.#config) return;
+    // Rather than replace a server's drawing with "Loading…", leave it until there's something to show.
+    if (this.#item === undefined && this.#error === undefined && serverMarkup(this).length) return;
     const controller = createDetailController(this.#config);
     if (this.#error !== undefined) controller.setError(this.#error);
     controller.setItem(this.#item);
     this.#controller = controller;
+    const finish = takeOver(this);
     this.#mounted = this.#renderer.mount(this, controller);
     this.#unwatch = watchUnsaved(controller, this.#config.onUnsaved);
+    finish();
     if (this.#focusWanted) {
       this.#focusWanted = false;
       this.#mounted.focus();

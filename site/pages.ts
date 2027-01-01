@@ -16,7 +16,7 @@ export interface Page {
 }
 
 const tropes = ["auth", "form", "wizard", "list-detail", "detail", "table", "board", "shell", "command", "consent"];
-const guides = ["data", "navigation", "query", "renderers", "decisions", "prior-art", "refine"];
+const guides = ["data", "navigation", "server", "query", "renderers", "decisions", "prior-art", "refine"];
 const sections: Section[] = ["Start", "Tropes", "Guides", "Reference"];
 
 export function slugForPath(path: string): string {
@@ -90,23 +90,23 @@ export function buildPages(files: Record<string, string>): Page[] {
 
 /**
  * Where a link in one page's markdown should point once published: links to other docs go
- * through `to(slug, hash)`; anything else is left alone.
+ * through `to`, with what `byPath` has for them; anything else is left alone.
  */
 export function rewriteHref(
   href: string,
   fromPath: string,
-  slugsByPath: Map<string, string>,
-  to: (slug: string, hash: string) => string,
+  byPath: Map<string, string>,
+  to: (found: string, hash: string) => string,
 ): string {
   if (/^[a-z]+:/i.test(href) || href.startsWith("#")) return href;
   const url = new URL(href, `https://repo.invalid/${fromPath}`);
-  const slug = slugsByPath.get(url.pathname.slice(1));
-  return slug ? to(slug, url.hash) : href;
+  const found = byPath.get(url.pathname.slice(1));
+  return found ? to(found, url.hash) : href;
 }
 
-/** On the site, other docs are ?page= links (keeping their #anchor). */
-export const siteHref = (href: string, fromPath: string, slugsByPath: Map<string, string>) =>
-  rewriteHref(href, fromPath, slugsByPath, (slug, hash) => `?page=${slug}${hash}`);
+/** On the site, other docs are links to their pages (keeping their #anchor). */
+export const siteHref = (href: string, fromPath: string, hrefsByPath: Map<string, string>) =>
+  rewriteHref(href, fromPath, hrefsByPath, (page, hash) => page + hash);
 
 /** The page's markdown with links to other docs pointing at their copies under md/. */
 export function markdownCopy(page: Page, slugsByPath: Map<string, string>): string {

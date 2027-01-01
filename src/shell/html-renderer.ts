@@ -1,4 +1,5 @@
 import { el } from "../shared/dom";
+import { instanceId } from "../shared/drawing";
 import { routedLink } from "../shared/link";
 import { footerGroups, resolveLabels, samePath, type NavLink, type ShellConfig } from "./config";
 
@@ -27,8 +28,6 @@ export interface MountedShell {
   unmount(): void;
 }
 
-let instanceCount = 0;
-
 /**
  * Skip link, <header> with brand, primary <nav> (plus a menu button for small screens) and the page's actions,
  * optional <aside> with grouped section nav, <main>, and a <footer> with link groups. The
@@ -37,7 +36,7 @@ let instanceCount = 0;
  */
 export const htmlRenderer: ShellRenderer = {
   mount(host, config, content, current, actions) {
-    const id = `trope-shell-${++instanceCount}`;
+    const id = instanceId("trope-shell");
     const labels = resolveLabels(config);
     const isCurrent = config.isCurrent ?? samePath;
     const links: [HTMLAnchorElement, NavLink][] = [];

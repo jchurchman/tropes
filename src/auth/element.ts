@@ -1,10 +1,11 @@
 import { createFormController, type FormController, type FormState } from "../form/core";
 import { htmlRenderer, type FormRenderer } from "../form/html-renderer";
-import { el } from "../shared/dom";
-import { resolveLabels, type AuthConfig } from "./config";
+import type { AuthConfig } from "./config";
 import { authForm } from "./form";
+import { mountAuth } from "./view";
 import { warnBeforeReset } from "../shared/unsaved";
-import { BaseElement, registerElement } from "../shared/element";
+import { BaseElement, isMoving, registerElement } from "../shared/element";
+import { takeOver } from "../shared/server-markup";
 
 export interface AuthEventDetail {
   state: FormState;
@@ -45,10 +46,11 @@ export class TropeAuthElement extends BaseElement {
   }
 
   connectedCallback() {
-    this.#remount();
+    if (!isMoving()) this.#remount();
   }
 
   disconnectedCallback() {
+    if (isMoving()) return;
     this.#unmount?.();
     this.#unmount = undefined;
   }
@@ -60,40 +62,7 @@ export class TropeAuthElement extends BaseElement {
     if (!this.isConnected || !this.#config) return;
 
     const config = this.#config;
-    const labels = resolveLabels(config);
     const controller = createFormController(authForm(config));
-    const root = el("div", { className: "trope-auth" });
-    root.dataset.mode = config.mode;
-
-    const providers = config.mode === "sign-in" || config.mode === "sign-up" ? (config.providers ?? []) : [];
-    if (providers.length) {
-      const list = el(
-        "ul",
-        { className: "trope-auth__providers" },
-        ...providers.map((provider) => {
-          const button = el("button", { type: "button", className: "trope-auth__provider" }, `${labels.continueWith} ${provider.label}`);
-          button.dataset.provider = provider.id;
-          button.addEventListener("click", () => void config.onProvider?.(provider.id));
-          return el("li", {}, button);
-        }),
-      );
-      root.append(list, el("p", { className: "trope-auth__or" }, labels.or));
-    }
-
-    const formHost = el("div", { className: "trope-auth__form" });
-    root.append(formHost);
-
-    const links = linksFor(config, labels);
-    if (links.length) {
-      const nav = el(
-        "nav",
-        { className: "trope-auth__links" },
-        el("ul", {}, ...links.map(([href, text]) => el("li", {}, el("a", { href }, text)))),
-      );
-      nav.setAttribute("aria-label", labels.links);
-      root.append(nav);
-    }
-
     let previous = controller.getState().status;
     const stop = controller.subscribe((state) => {
       if (state.status === previous) return;
@@ -108,24 +77,15 @@ export class TropeAuthElement extends BaseElement {
         );
       }
     });
-    const unmountForm = this.#renderer.mount(formHost, controller);
-    this.append(root);
+    const finish = takeOver(this);
+    const unmount = mountAuth(this, config, controller, this.#renderer);
     this.#controller = controller;
     this.#unmount = () => {
       stop();
-      unmountForm();
-      root.remove();
+      unmount();
     };
+    finish();
   }
-}
-
-function linksFor(config: AuthConfig, labels: ReturnType<typeof resolveLabels>): [string, string][] {
-  const { links = {}, mode } = config;
-  const out: [string, string][] = [];
-  if (mode === "sign-in" && links.forgotPassword) out.push([links.forgotPassword, labels.forgotPassword]);
-  if (mode === "sign-in" && links.signUp) out.push([links.signUp, labels.signUp]);
-  if (mode !== "sign-in" && links.signIn) out.push([links.signIn, labels.signIn]);
-  return out;
 }
 
 export function defineAuthElement(tagName = "trope-auth"): void {

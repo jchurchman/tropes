@@ -574,3 +574,41 @@ file. Apps that don't import it never need React's types.
 
 A new config with unsaved changes still starts the element over, but warns in the console: comparing configs to
 guess whether one really changed can't work, because they're full of functions.
+
+## 49. Servers draw with the browser's renderers
+
+`tropes/server` runs the ordinary renderers against a stand-in for `document` and reads the result back as HTML.
+Separate renderers that return strings would be simpler to run, but every trope would be drawn in two places, and
+people's own renderers and `render` functions wouldn't work on a server at all. A test draws each trope both ways
+and compares them.
+
+The stand-in is ours, and has only what building elements needs. happy-dom or linkedom would do more, but tropes has no
+dependencies. It takes the global `document`'s place while drawing. That's safe because drawing never waits, so
+nothing else runs meanwhile. For the same reason, items have to be passed in.
+
+## 50. The browser draws over the server's HTML
+
+An element given its `config` draws itself as always, removes the server's markup in the same step, and carries over what
+someone did there first. Attaching to the existing nodes instead would save a little work, but every renderer,
+custom ones included, would need a second way to start, and any difference between server and browser would become a
+bug. Drawing again makes differences harmless, such as dates in another language.
+
+The shell is the exception: the content in its `<main>` is the page's own, so that moves. Tropes in it used to start
+over when moved, so a new shell config emptied a half-filled form. Now they don't notice.
+
+## 51. React gets components after all
+
+Changes 48. When React 19 takes over a server's HTML, it sets no properties on custom elements and attaches none of
+their events, so a server-rendered `<trope-table>` stayed empty for good. `tropes/react` now has a thin component for each
+element, which sets them itself. The JSX types stay, for apps that only run in the browser.
+
+React has to find the shell's children where it left them, but a server puts a header around them. Unwrapping them
+before React starts would make the header flash. So until it has a `config`, the shell reports the page's children as
+its own through `firstChild`, while the header stays on screen.
+
+Bundlers load a version without the server code for browsers, through the `browser` condition in `package.json`.
+
+## 52. The docs site has an address for every page
+
+Changes part of 19. Each doc is an HTML file of its own, drawn by the build with `tropes/server`, and reads without
+JavaScript. Old `?page=` links lead to the new addresses.

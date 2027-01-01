@@ -91,7 +91,7 @@ A link to the current page gets `aria-current="page"`. A link whose section is c
 while a batch is open:
 
 ```ts
-{ label: "Batches", href: "/batches", active: (current) => new URL(current, location.href).pathname.startsWith("/batches/") }
+{ label: "Batches", href: "/batches", active: (current) => new URL(current, "https://any.host").pathname.startsWith("/batches/") }
 ```
 
 tropes is unstyled, but there's an opt-in stylesheet for these two states. It uses weight and an
@@ -108,7 +108,8 @@ element is removed, or given a new config, it's all handed back first.
 
 Children can come and go. `appendChild`, `insertBefore`, `removeChild` and `replaceChild` on the shell act on
 `<main>` or the header, wherever the child belongs, and keep the order you gave them. Those are the methods
-frameworks use, so this works, page changes included:
+frameworks use, so this works, page changes included. If a server draws the page, use
+[`TropeShell`](server.md#in-react) instead.
 
 ```tsx
 <trope-shell config={config} current={pathname}>

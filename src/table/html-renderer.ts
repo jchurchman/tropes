@@ -1,5 +1,6 @@
 import { renderControls } from "../shared/controls";
 import { el, errorLine, setMessage } from "../shared/dom";
+import { instanceId } from "../shared/drawing";
 import { routedLink } from "../shared/link";
 import { keepFocus } from "../shared/keep-focus";
 import { renderValue } from "../shared/render-value";
@@ -8,8 +9,6 @@ import type { TableController } from "./core";
 export interface TableRenderer {
   mount<Item>(host: HTMLElement, controller: TableController<Item>): () => void;
 }
-
-let instanceCount = 0;
 
 /** Styling hooks for a cell: which field it shows, and that field's type. */
 function nameCell(cell: HTMLTableCellElement, column: { key: string; type: string }): HTMLTableCellElement {
@@ -26,7 +25,7 @@ function nameCell(cell: HTMLTableCellElement, column: { key: string; type: strin
  */
 export const htmlRenderer: TableRenderer = {
   mount<Item>(host: HTMLElement, controller: TableController<Item>) {
-    const id = `trope-table-${++instanceCount}`;
+    const id = instanceId("trope-table");
     const { resolved } = controller;
     const { config, labels, singular, plural, columns, rowHeader, sortable } = resolved;
 

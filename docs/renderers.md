@@ -89,6 +89,9 @@ The semantic-HTML renderers set the accessibility bar. A replacement should keep
 
 The tests under `src/*/` show the behavior each renderer is expected to keep.
 
+To draw on a server as well, a renderer can only build elements while it mounts, not search or measure the page. See
+[Custom drawing](server.md#custom-drawing).
+
 ## Example: a form renderer for a design system
 
 ```ts

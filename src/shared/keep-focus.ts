@@ -11,8 +11,8 @@ function targets(row: HTMLElement): HTMLElement[] {
  * without rows counts as one row. Does nothing when focus is somewhere else.
  */
 export function keepFocus(container: HTMLElement, redraw: () => void, fallback?: HTMLElement): void {
-  const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || !container.contains(active)) return redraw();
+  const active = document.activeElement as HTMLElement | null;
+  if (!active || !container.contains(active)) return redraw();
   const rows = () => [...container.querySelectorAll<HTMLElement>("[data-id]")];
   const row = active.closest<HTMLElement>("[data-id]");
   const id = row?.dataset.id;

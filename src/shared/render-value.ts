@@ -1,5 +1,6 @@
 import type { ResolvedCollection, ResolvedField } from "./collection";
 import { el } from "./dom";
+import { drawing } from "./drawing";
 import { formatDate } from "./format";
 import { optionLabel } from "./options";
 
@@ -42,7 +43,7 @@ export function renderValue<Item>(field: ResolvedField<Item>, item: Item, title:
           .map((para) => el("p", {}, para.trim())),
       );
     case "number":
-      return document.createTextNode(typeof value === "number" ? value.toLocaleString() : String(value));
+      return document.createTextNode(typeof value === "number" ? value.toLocaleString(drawing.locale) : String(value));
     case "date": {
       const date = value instanceof Date ? value : new Date(String(value));
       if (Number.isNaN(date.getTime())) return document.createTextNode(String(value));

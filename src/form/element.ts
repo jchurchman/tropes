@@ -2,7 +2,8 @@ import type { FormConfig } from "./config";
 import { createFormController, type FormController, type FormState } from "./core";
 import { htmlRenderer, type FormRenderer } from "./html-renderer";
 import { warnBeforeReset, watchUnsaved } from "../shared/unsaved";
-import { BaseElement, registerElement } from "../shared/element";
+import { BaseElement, isMoving, registerElement } from "../shared/element";
+import { takeOver } from "../shared/server-markup";
 
 export interface FormEventDetail {
   state: FormState;
@@ -47,10 +48,11 @@ export class TropeFormElement extends BaseElement {
   }
 
   connectedCallback() {
-    this.#remount();
+    if (!isMoving()) this.#remount();
   }
 
   disconnectedCallback() {
+    if (isMoving()) return;
     this.#teardown();
   }
 
@@ -80,6 +82,7 @@ export class TropeFormElement extends BaseElement {
         );
       }
     });
+    const finish = takeOver(this);
     const unmount = this.#renderer.mount(this, controller);
     const unwatch = watchUnsaved(controller, this.#config.onUnsaved);
     this.#controller = controller;
@@ -88,6 +91,7 @@ export class TropeFormElement extends BaseElement {
       unwatch();
       unmount();
     };
+    finish();
   }
 }
 

@@ -2,7 +2,9 @@ import type { TableConfig } from "./config";
 import { createTableController, type TableController } from "./core";
 import { htmlRenderer, type TableRenderer } from "./html-renderer";
 import type { TableQuery } from "../shared/held-query";
-import { BaseElement, registerElement } from "../shared/element";
+import { BaseElement, isMoving, registerElement } from "../shared/element";
+import { serverMarkup, takeOver } from "../shared/server-markup";
+import { startItems } from "../shared/start";
 
 /** <trope-table>: give it a config (and optionally a renderer) as properties. Light DOM. */
 export class TropeTableElement extends BaseElement {
@@ -34,6 +36,7 @@ export class TropeTableElement extends BaseElement {
     if (items === this.#items) return;
     this.#controller?.setItems(items);
     this.#items = items;
+    if (!this.#controller) this.#remount();
   }
 
   /**
@@ -56,7 +59,8 @@ export class TropeTableElement extends BaseElement {
   set error(message: string | undefined) {
     if (message === this.#error) return;
     this.#error = message;
-    this.#controller?.setError(message);
+    if (this.#controller) this.#controller.setError(message);
+    else this.#remount();
   }
 
   get renderer(): TableRenderer {
@@ -72,10 +76,11 @@ export class TropeTableElement extends BaseElement {
   }
 
   connectedCallback() {
-    this.#remount();
+    if (!isMoving()) this.#remount();
   }
 
   disconnectedCallback() {
+    if (isMoving()) return;
     this.#unmount?.();
     this.#unmount = undefined;
   }
@@ -85,13 +90,14 @@ export class TropeTableElement extends BaseElement {
     this.#unmount = undefined;
     this.#controller = undefined;
     if (!this.isConnected || !this.#config) return;
+    // Rather than replace a server's drawing with "Loading…", leave it until there's something to show.
+    if (this.#items === undefined && this.#error === undefined && !this.#config.items && serverMarkup(this).length) return;
     const controller = createTableController(this.#config);
-    controller.setQuery(this.#query);
-    if (this.#error !== undefined) controller.setError(this.#error);
-    if (this.#items) controller.setItems(this.#items);
-    else void controller.load();
+    startItems(controller, this.#config, { items: this.#items, query: this.#query, error: this.#error });
     this.#controller = controller;
+    const finish = takeOver(this);
     this.#unmount = this.#renderer.mount(this, controller);
+    finish();
   }
 }
 

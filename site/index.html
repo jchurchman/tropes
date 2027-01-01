@@ -5,17 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>tropes docs</title>
     <meta name="description" content="Docs for tropes: config-driven UI flows as Web Components, for people and agents." />
-    <link rel="alternate" type="text/plain" href="./llms.txt" title="llms.txt" />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="alternate" type="text/plain" href="%BASE_URL%llms.txt" title="llms.txt" />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <trope-shell>
-      <trope-list-detail></trope-list-detail>
-      <noscript>
-        <p>This site needs JavaScript. The same docs are plain markdown in the repository's
-          <code>docs/</code> folder, and listed in <a href="./llms.txt">llms.txt</a>.</p>
-      </noscript>
-    </trope-shell>
-    <script type="module" src="./main.ts"></script>
+    <!-- The build (vite.site.config.ts) puts each page's HTML here. -->
+    <trope-shell><trope-list-detail></trope-list-detail></trope-shell>
+    <script type="module" src="/main.ts"></script>
   </body>
 </html>

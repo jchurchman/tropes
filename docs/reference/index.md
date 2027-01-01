@@ -14,6 +14,7 @@
 - [form](form.md)
 - [list-detail](list-detail.md)
 - [query](query.md)
+- [server](server.md)
 - [shell](shell.md)
 - [table](table.md)
 - [wizard](wizard.md)
