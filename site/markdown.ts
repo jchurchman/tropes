@@ -16,7 +16,7 @@ const stripTags = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&[a-z#
  * One doc page as HTML for the site. Drops everything up to and including the page's H1 (the
  * site shows the title as the detail heading), moves the remaining headings down one level to
  * sit under it, gives them GitHub-style ids, and points links at other docs to their pages.
- * The markdown is the repo's own, so the HTML is trusted.
+ * Tags in the markdown show as text.
  */
 export function renderMarkdown(markdown: string, path: string, slugsByPath: Map<string, string>): string {
   // Repeated headings get -1, -2… like on GitHub, so generated #links still land.
@@ -29,6 +29,9 @@ export function renderMarkdown(markdown: string, path: string, slugsByPath: Map<
   };
   const marked = new Marked({
     gfm: true,
+    // Not recognizing HTML leaves it as text. Prose here says things like "a real <table>", and
+    // an actual one would swallow the rest of the page.
+    tokenizer: { html: () => undefined, tag: () => undefined },
     renderer: {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
