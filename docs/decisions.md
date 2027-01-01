@@ -145,7 +145,7 @@ so one collection can be shown both ways and handed to agents once
 list-detail's `list` block to the top level. Value rendering (`trope-value__*` classes), the
 search/filter controls, the query function and the agent tools are all shared.
 
-## 16. Table: worth a trope; what it adds over <table>
+## 16. Table: worth a trope; what it adds over `<table>`
 
 HTML has tables, but not sorting, searching, filtering, paging or the accessibility wiring
 around them. `<trope-table>` renders a real `<table>` with a `<caption>`, `scope`d column
@@ -173,7 +173,7 @@ Agent surface: `llmsTxt(config, baseUrl)` turns the same nav into an
 
 Not in v1: dropdown submenus, sticky/hiding headers (CSS), theme/dark-mode toggles.
 
-## 18. Modal: thin, awaitable, on native <dialog>
+## 18. Modal: thin, awaitable, on native `<dialog>`
 
 **Replaced by 42:** tropes no longer includes this.
 
