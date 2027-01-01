@@ -1,6 +1,7 @@
 import type { ShellConfig } from "./config";
 import { htmlRenderer, type MountedShell, type ShellRenderer } from "./html-renderer";
-import { BaseElement, registerElement } from "../shared/element";
+import { BaseElement, isMoving, keepDrawn, registerElement } from "../shared/element";
+import { ACTIONS, MAIN, SERVER, serverMarkup, takeOver } from "../shared/server-markup";
 
 const isAction = (node: Node) => node instanceof Element && node.getAttribute("slot") === "actions";
 
@@ -11,11 +12,16 @@ const isAction = (node: Node) => node instanceof Element && node.getAttribute("s
  *
  * Frameworks add and remove an element's children by calling appendChild, insertBefore, removeChild and
  * replaceChild on it. The shell has moved its children, so it carries those calls out where they went.
+ *
+ * A server puts the children in <main> itself (see tropes/server). Until `config` is set, that markup
+ * stays, and the shell tells a framework looking for its children, through `firstChild`, where they are.
  */
 export class TropeShellElement extends BaseElement {
   #config?: ShellConfig;
   #renderer: ShellRenderer = htmlRenderer;
   #mounted?: MountedShell;
+  /** What a server drew is still showing, and `#mounted` stands for it. */
+  #served = false;
   /** While mounted: the page's own children, actions included, in the order the page has them. */
   #children: Node[] = [];
   #current?: string;
@@ -49,11 +55,17 @@ export class TropeShellElement extends BaseElement {
   }
 
   connectedCallback() {
-    this.#remount();
+    if (!isMoving()) this.#remount();
   }
 
   disconnectedCallback() {
-    this.#unmount();
+    if (!this.#served && !isMoving()) this.#unmount();
+  }
+
+  /** The first of the page's own children, while a server's markup is still around them. */
+  override get firstChild(): ChildNode | null {
+    this.#adopt();
+    return this.#served ? ((this.#children[0] as ChildNode | undefined) ?? null) : super.firstChild;
   }
 
   override appendChild<T extends Node>(node: T): T {
@@ -61,6 +73,7 @@ export class TropeShellElement extends BaseElement {
   }
 
   override insertBefore<T extends Node>(node: T, before: Node | null): T {
+    this.#adopt();
     const mounted = this.#mounted;
     if (!mounted) return super.insertBefore(node, before);
     if (node === (before as Node | null)) return node;
@@ -82,6 +95,7 @@ export class TropeShellElement extends BaseElement {
   }
 
   override removeChild<T extends Node>(node: T): T {
+    this.#adopt();
     const box = this.#boxOf(node);
     if (!box) return super.removeChild(node);
     this.#children = this.#children.filter((child) => child !== node);
@@ -91,6 +105,7 @@ export class TropeShellElement extends BaseElement {
   }
 
   override replaceChild<T extends Node>(node: Node, old: T): T {
+    this.#adopt();
     if (!this.#mounted) return super.replaceChild(node, old);
     if (node === (old as Node)) return old;
     this.insertBefore(node, old);
@@ -107,6 +122,35 @@ export class TropeShellElement extends BaseElement {
     actions.hidden = !actions.hasChildNodes();
   }
 
+  /**
+   * Take a server's markup for the shell's own, until there's a config to draw from. Done when first needed,
+   * because an element can be connected before the browser has read what's inside it.
+   */
+  #adopt() {
+    if (this.#mounted || !this.isConnected) return;
+    const [root] = serverMarkup(this);
+    const main = root?.querySelector<HTMLElement>(`[${MAIN}]`);
+    const actions = root?.querySelector<HTMLElement>(`[${ACTIONS}]`);
+    if (!main || !actions) return;
+    this.#children = [...actions.childNodes, ...main.childNodes];
+    this.#served = true;
+    // From the last of the actions, a framework goes on to the content, as if they were side by side.
+    const last = actions.lastChild;
+    if (last) Object.defineProperty(last, "nextSibling", { configurable: true, get: () => main.firstChild });
+    this.#mounted = {
+      main,
+      actions,
+      setCurrent() {},
+      unmount: () => {
+        this.#served = false;
+        if (last) Reflect.deleteProperty(last, "nextSibling");
+        root!.removeAttribute(SERVER);
+        this.append(...actions.childNodes, ...main.childNodes);
+        root!.remove();
+      },
+    };
+  }
+
   #unmount() {
     const mounted = this.#mounted;
     if (!mounted) return;
@@ -118,12 +162,23 @@ export class TropeShellElement extends BaseElement {
   }
 
   #remount() {
+    if (!this.isConnected || !this.#config) {
+      if (!this.#served) this.#unmount();
+      return;
+    }
+    this.#adopt();
+    const finish = takeOver(this, this.#children);
+    const config = this.#config;
+    keepDrawn(() => this.#redraw(config));
+    finish();
+  }
+
+  #redraw(config: ShellConfig) {
     this.#unmount();
-    if (!this.isConnected || !this.#config) return;
     const nodes = [...this.childNodes];
     const content = nodes.filter((node) => !isAction(node));
     this.#children = nodes;
-    this.#mounted = this.#renderer.mount(this, this.#config, content, this.#current ?? location.href, nodes.filter(isAction));
+    this.#mounted = this.#renderer.mount(this, config, content, this.#current ?? location.href, nodes.filter(isAction));
     this.#syncActions();
   }
 }

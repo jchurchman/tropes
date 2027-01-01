@@ -114,8 +114,17 @@ list.config = defineListDetail({
 
 ## In React
 
-Elements take their properties as props in React 19. For TypeScript, import the types once, anywhere in your
-app. It's only types, so nothing is added to your bundle:
+There are two ways to use the elements. If a server draws your pages, use the [components](server.md#in-react):
+
+```tsx
+import { TropeTable } from "tropes/react";
+
+<TropeTable config={config} items={items} />;
+```
+
+If your app only runs in the browser, you can also write the elements themselves, because React 19 sets their
+properties from props. Register each one first (`defineTableElement()`). For TypeScript, import the types once,
+anywhere in your app. That adds nothing to your bundle:
 
 ```ts
 import type {} from "tropes/react";
@@ -147,7 +156,7 @@ function Projects({ projects }) {
   (`createBrowserRouter`), so `useMemo(…, [navigate])` isn't enough.
 - **`render` returns a DOM node or text,** not a React element, so an MUI chip can't go in a cell. Return text
   or a small element, and style it.
-- **Anything can go inside `<trope-shell>`,** an `<Outlet />` included. See [Your content](shell.md#your-content).
+- **Anything can go inside the shell,** an `<Outlet />` included. See [Your content](shell.md#your-content).
 
 ## The shell
 

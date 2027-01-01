@@ -11,6 +11,7 @@
     "src/detail/index.ts",
     "src/form/index.ts",
     "src/query/index.ts",
+    "src/server/index.ts",
     "src/wizard/index.ts"
   ],
   "tsconfig": "tsconfig.build.json",

@@ -118,5 +118,5 @@ the [query functions](query.md).
 In TypeScript, the types mention browser ones such as `HTMLElement`. If your server's `lib` leaves out
 `"DOM"`, turn on `skipLibCheck`.
 
-`defineTableElement()` and the others do nothing on a server, so shared code can call them. tropes doesn't
-render HTML on a server yet: the elements draw themselves once they're in a page.
+`defineTableElement()` and the others do nothing on a server, so shared code can call them. To draw the HTML
+there too, see [On a server](server.md).

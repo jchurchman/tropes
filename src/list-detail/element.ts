@@ -5,7 +5,9 @@ import { htmlRenderer } from "./html-renderer";
 import type { MountedDetail } from "../detail/renderer";
 import type { ListDetailRenderer } from "./renderer";
 import type { Query } from "../shared/query";
-import { BaseElement, registerElement } from "../shared/element";
+import { BaseElement, isMoving, registerElement } from "../shared/element";
+import { serverMarkup, takeOver } from "../shared/server-markup";
+import { startItems } from "../shared/start";
 
 /**
  * <trope-list-detail>: give it a config (and optionally a renderer) as properties, and set `items`
@@ -45,6 +47,7 @@ export class TropeListDetailElement extends BaseElement {
     if (items === this.#items) return;
     this.#controller?.setItems(items);
     this.#items = items;
+    if (!this.#controller) this.#remount();
   }
 
   /**
@@ -67,7 +70,8 @@ export class TropeListDetailElement extends BaseElement {
   set error(message: string | undefined) {
     if (message === this.#error) return;
     this.#error = message;
-    this.#controller?.setError(message);
+    if (this.#controller) this.#controller.setError(message);
+    else this.#remount();
   }
 
   /**
@@ -110,10 +114,11 @@ export class TropeListDetailElement extends BaseElement {
   }
 
   connectedCallback() {
-    this.#remount();
+    if (!isMoving()) this.#remount();
   }
 
   disconnectedCallback() {
+    if (isMoving()) return;
     this.#teardown();
   }
 
@@ -128,20 +133,21 @@ export class TropeListDetailElement extends BaseElement {
   #remount() {
     this.#teardown();
     if (!this.isConnected || !this.#config) return;
+    // Rather than replace a server's drawing with "Loading…", leave it until there's something to show.
+    if (this.#items === undefined && this.#error === undefined && !this.#config.items && serverMarkup(this).length) return;
 
     const controller = createListDetailController(this.#config);
-    controller.setQuery(this.#query);
-    if (this.#error !== undefined) controller.setError(this.#error);
-    if (this.#items) controller.setItems(this.#items);
-    else void controller.load();
+    startItems(controller, this.#config, { items: this.#items, query: this.#query, error: this.#error });
     controller.setOpenId(this.#openId);
+    const finish = takeOver(this);
     this.#mounted = this.#renderer.mount(this, controller);
     this.#unwatch = watchUnsaved(controller, this.#config.onUnsaved);
+    this.#controller = controller;
+    finish();
     if (this.#focusWanted) {
       this.#focusWanted = false;
       this.#mounted.focus();
     }
-    this.#controller = controller;
   }
 }
 

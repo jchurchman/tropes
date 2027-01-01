@@ -1,8 +1,8 @@
 // Checked by `npm run typecheck`, never run or shipped.
 import { createRef } from "react";
-import type { TropeTableElement } from "./table/index";
-import { defineTable } from "./table/index";
-import type {} from "./react";
+import type { TropeTableElement } from "../table/index";
+import { defineTable } from "../table/index";
+import { TropeListDetail, TropeShell, TropeTable } from "./index";
 
 const config = defineTable({ name: { singular: "item" }, id: "id", fields: [{ key: "id" }] });
 const ref = createRef<TropeTableElement>();
@@ -19,4 +19,14 @@ export const elements = [
   <trope-form items={[]} />,
   // @ts-expect-error the wrong type
   <trope-detail error={5} />,
+  <TropeTable ref={ref} className="wide" config={config} items={[]} query={{ page: 2 }} locale="en-GB" />,
+  <TropeShell config={{ brand: { label: "Site", href: "/" }, nav: [] }} current="/" actions={<button>Out</button>}>
+    <p>Page</p>
+  </TropeShell>,
+  // @ts-expect-error a config is needed
+  <TropeListDetail items={[]} />,
+  // @ts-expect-error a misspelled prop
+  <TropeTable config={config} itms={[]} />,
+  // @ts-expect-error a table draws its own children
+  <TropeTable config={config}>x</TropeTable>,
 ];

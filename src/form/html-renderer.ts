@@ -1,4 +1,5 @@
 import { el } from "../shared/dom";
+import { instanceId } from "../shared/drawing";
 import { isCheckboxGroup, isGroup, normalizeOptions, type FieldGroup, type FieldSpec } from "./config";
 import { controlToFocus } from "./focus";
 import { isEditable, type FormController, type ResolvedField } from "./core";
@@ -6,8 +7,6 @@ import { isEditable, type FormController, type ResolvedField } from "./core";
 export interface FormRenderer {
   mount(host: HTMLElement, controller: FormController): () => void;
 }
-
-let instanceCount = 0;
 
 /** Attributes passed from the config to the control as they are. */
 const ATTRIBUTES = ["autocomplete", "placeholder", "minlength", "maxlength", "inputmode", "spellcheck", "autocapitalize"] as const;
@@ -48,7 +47,7 @@ interface Parts {
  */
 export const htmlRenderer: FormRenderer = {
   mount(host, controller) {
-    const id = `trope-form-${++instanceCount}`;
+    const id = instanceId("trope-form");
     const { config, labels } = controller;
     const parts = new Map<string, Parts>();
     const groups: [FieldGroup, HTMLFieldSetElement][] = [];
@@ -178,7 +177,7 @@ export const htmlRenderer: FormRenderer = {
         if ("readOnly" in spec && spec.readOnly) input.toggleAttribute("readonly", true);
         input.required = !!spec.required;
 
-        const isText = !(input instanceof HTMLSelectElement);
+        const isText = spec.type !== "select";
         input.addEventListener(isText ? "input" : "change", () => {
           controller.setValue(spec.name, input.value);
           if (!isText) controller.touch(spec.name);

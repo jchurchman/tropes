@@ -2,22 +2,10 @@
 
 Record decisions in `docs/decisions.md`, and delete items here as they land.
 
-## 6. Server-side rendering and static site generation
+## Server rendering
 
-Today every trope draws itself in the browser, so a page has no content until JavaScript runs.
-
-- [ ] **Render to HTML on the server.** Produce each trope's markup as a string from its config and
-  data: rows as real links, the open item, the shell's nav with the current page marked. Decide
-  whether renderers grow a string mode or the server renderer is separate.
-- [ ] **Pick up server markup in the browser.** The element should adopt the existing HTML instead
-  of drawing over it, without moving focus or scroll, or at least redraw identical markup.
-- [ ] **Nothing reads the browser while rendering.** The shell's default `current` reads
-  `location.href`; the server has to pass it. Check for other reads of `location`, `document` and
-  `navigator`.
-- [ ] **Data the server rendered.** Decide how the browser gets the same `items`, `openId` and
-  `current` without asking for them again (the app's job, but document a way).
-- [ ] **Static site generation.** Use the docs site as the test: build one HTML page per doc that
-  reads without JavaScript.
+- [ ] **Try it in a Next.js app.** `TropeShell` in a layout, and React streaming with `<Suspense>`, which hasn't been
+  tested.
 
 ## Not doing
 

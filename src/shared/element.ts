@@ -9,3 +9,22 @@ export function registerElement(tagName: string, element: typeof HTMLElement): v
   if (!globalThis.customElements || customElements.get(tagName)) return;
   customElements.define(tagName, class extends element {});
 }
+
+let moving = false;
+
+/**
+ * Move elements around the page without the tropes among them noticing. To an element, a move looks
+ * like being removed and added again, and it would start over: a form would lose its answers.
+ */
+export function keepDrawn(move: () => void): void {
+  const before = moving;
+  moving = true;
+  try {
+    move();
+  } finally {
+    moving = before;
+  }
+}
+
+/** Whether an element is being connected or disconnected only because it's being moved. */
+export const isMoving = () => moving;

@@ -19,13 +19,17 @@ export default defineConfig({
         "form/index": "../src/form/index.ts",
         "query/index": "../src/query/index.ts",
         "wizard/index": "../src/wizard/index.ts",
+        "server/index": "../src/server/index.ts",
+        "react/index": "../src/react/index.ts",
+        "react/browser": "../src/react/browser.ts",
       },
       formats: ["es"],
     },
+    rolldownOptions: { external: ["react"] },
   },
   test: {
     root: ".",
     environment: "happy-dom",
-    include: ["src/**/*.test.ts", "site/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "site/**/*.test.ts"],
   },
 });

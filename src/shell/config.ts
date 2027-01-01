@@ -67,7 +67,7 @@ export function resolveLabels(config: ShellConfig): ShellLabels {
 /** Same path (ignoring a trailing slash and index.html) as the page we're on. */
 export function samePath(href: string, here: string = location.href): boolean {
   const normalize = (url: URL) => url.pathname.replace(/\/index\.html$/, "/").replace(/(.)\/$/, "$1");
-  const current = new URL(here, location.href);
+  const current = new URL(here, globalThis.location?.href ?? "https://server.invalid");
   const target = new URL(href, current);
   return target.origin === current.origin && normalize(target) === normalize(current);
 }

@@ -34,7 +34,7 @@ document.querySelector("trope-auth").config = defineAuth({
 ```
 
 In TypeScript (5.4 or later), form values are typed from the fields you configure, and field keys are
-checked against your item type. For JSX, add `import type {} from "tropes/react"` ([In React](docs/navigation.md#in-react)).
+checked against your item type. For React, there are components in `tropes/react` ([In React](docs/navigation.md#in-react)).
 
 Every trope renders plain, unstyled semantic HTML into light DOM, so your CSS styles it and
 password managers, screen readers and browser agents can read it. To draw a trope with another
@@ -65,6 +65,7 @@ and `step` mean what they do in HTML.
 - [Your data](docs/data.md): how to pass data in, show loading and errors, and update it.
 - [Navigation](docs/navigation.md): how to connect links and the open item to your app's URLs, with or
   without a router.
+- [On a server](docs/server.md): how to draw tropes as HTML ahead of time, with `tropes/server` or in React.
 - [Writing a renderer](docs/renderers.md): the adapter contract.
 - [API reference](docs/reference/index.md): every exported type and option, generated from
   the source by TypeDoc. Don't edit it by hand; run `npm run docs`.
